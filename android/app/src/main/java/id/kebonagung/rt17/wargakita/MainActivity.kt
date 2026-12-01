@@ -675,52 +675,109 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        private fun normalizeCalTitle(raw: String?): String {
+            return (raw ?: "")
+                .replace('\u2014', '-')
+                .replace('\u2013', '-')
+                .replace('\u2212', '-')
+                .replace(Regex("\\s+"), " ")
+                .trim()
+                .lowercase(Locale.ROOT)
+        }
+
+        private fun wibDateOf(ms: Long): String {
+            if (ms <= 0L) return ""
+            return try {
+                val sdf = java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US)
+                sdf.timeZone = TimeZone.getTimeZone("Asia/Jakarta")
+                sdf.format(java.util.Date(ms))
+            } catch (_: Exception) {
+                ""
+            }
+        }
+
+        private fun findWritablePrimaryCalendarId(): Long {
+            var writableId = -1L
+            var fallbackId = -1L
+            val proj = arrayOf(
+                CalendarContract.Calendars._ID,
+                CalendarContract.Calendars.IS_PRIMARY,
+                CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL
+            )
+            contentResolver.query(
+                CalendarContract.Calendars.CONTENT_URI,
+                proj,
+                "${CalendarContract.Calendars.VISIBLE} = 1",
+                null,
+                null
+            )?.use { cur ->
+                while (cur.moveToNext()) {
+                    val id = cur.getLong(0)
+                    val isPrimary = if (!cur.isNull(1)) cur.getInt(1) == 1 else false
+                    val access = if (!cur.isNull(2)) cur.getInt(2) else CalendarContract.Calendars.CAL_ACCESS_OWNER
+                    if (fallbackId == -1L || isPrimary) fallbackId = id
+                    if (access >= CalendarContract.Calendars.CAL_ACCESS_CONTRIBUTOR) {
+                        if (writableId == -1L || isPrimary) writableId = id
+                    }
+                }
+            }
+            return if (writableId != -1L) writableId else fallbackId
+        }
+
         @JavascriptInterface
         fun addCalendarEvent(title: String, location: String, description: String, startMillis: Long, endMillis: Long): Boolean {
             val hasWrite = ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.WRITE_CALENDAR) == PackageManager.PERMISSION_GRANTED
             val hasRead = ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
             if (hasWrite && hasRead) {
-                try {
-                    var calId: Long? = null
-                    val proj = arrayOf(CalendarContract.Calendars._ID, CalendarContract.Calendars.IS_PRIMARY)
-                    contentResolver.query(
-                        CalendarContract.Calendars.CONTENT_URI,
-                        proj,
-                        "${CalendarContract.Calendars.VISIBLE} = 1",
-                        null,
-                        null
-                    )?.use { cur ->
-                        while (cur.moveToNext()) {
-                            val id = cur.getLong(0)
-                            val isPrimary = if (!cur.isNull(1)) cur.getInt(1) == 1 else false
-                            if (calId == null || isPrimary) calId = id
-                        }
-                    }
-                    if (calId != null) {
-                        val evValues = ContentValues().apply {
-                            put(CalendarContract.Events.DTSTART, startMillis)
-                            put(CalendarContract.Events.DTEND, endMillis)
-                            put(CalendarContract.Events.TITLE, title)
-                            put(CalendarContract.Events.EVENT_LOCATION, location)
-                            put(CalendarContract.Events.DESCRIPTION, description)
-                            put(CalendarContract.Events.CALENDAR_ID, calId)
-                            put(CalendarContract.Events.EVENT_TIMEZONE, TimeZone.getDefault().id)
-                            put(CalendarContract.Events.HAS_ALARM, 1)
-                        }
-                        val inserted = contentResolver.insert(CalendarContract.Events.CONTENT_URI, evValues)
-                        val eventId = inserted?.lastPathSegment?.toLongOrNull()
-                        if (eventId != null) {
-                            val remValues = ContentValues().apply {
-                                put(CalendarContract.Reminders.MINUTES, 60)
-                                put(CalendarContract.Reminders.EVENT_ID, eventId)
-                                put(CalendarContract.Reminders.METHOD, CalendarContract.Reminders.METHOD_ALERT)
+                synchronized(calSyncLock) {
+                    try {
+                        val calId = findWritablePrimaryCalendarId()
+                        if (calId != -1L) {
+                            val normTarget = normalizeCalTitle(title)
+                            contentResolver.query(
+                                CalendarContract.Events.CONTENT_URI,
+                                arrayOf(CalendarContract.Events._ID, CalendarContract.Events.TITLE, CalendarContract.Events.DTSTART),
+                                "${CalendarContract.Events.DTSTART} >= ? AND ${CalendarContract.Events.DTSTART} <= ?",
+                                arrayOf((startMillis - 900_000L).toString(), (startMillis + 900_000L).toString()),
+                                null
+                            )?.use { cur ->
+                                while (cur.moveToNext()) {
+                                    val evId = cur.getLong(0)
+                                    val exTitle = normalizeCalTitle(cur.getString(1))
+                                    if (exTitle.isNotEmpty() && exTitle == normTarget) {
+                                        contentResolver.delete(
+                                            CalendarContract.Events.CONTENT_URI,
+                                            "${CalendarContract.Events._ID} = ?",
+                                            arrayOf(evId.toString())
+                                        )
+                                    }
+                                }
                             }
-                            contentResolver.insert(CalendarContract.Reminders.CONTENT_URI, remValues)
-                            showNotification("Tersimpan ke Kalender HP", "$title ($location) dengan pengingat 60 menit sebelum acara.")
-                            return true
+                            val evValues = ContentValues().apply {
+                                put(CalendarContract.Events.DTSTART, startMillis)
+                                put(CalendarContract.Events.DTEND, endMillis)
+                                put(CalendarContract.Events.TITLE, title)
+                                put(CalendarContract.Events.EVENT_LOCATION, location)
+                                put(CalendarContract.Events.DESCRIPTION, description)
+                                put(CalendarContract.Events.CALENDAR_ID, calId)
+                                put(CalendarContract.Events.EVENT_TIMEZONE, TimeZone.getDefault().id)
+                                put(CalendarContract.Events.HAS_ALARM, 1)
+                            }
+                            val inserted = contentResolver.insert(CalendarContract.Events.CONTENT_URI, evValues)
+                            val eventId = inserted?.lastPathSegment?.toLongOrNull()
+                            if (eventId != null) {
+                                val remValues = ContentValues().apply {
+                                    put(CalendarContract.Reminders.MINUTES, 60)
+                                    put(CalendarContract.Reminders.EVENT_ID, eventId)
+                                    put(CalendarContract.Reminders.METHOD, CalendarContract.Reminders.METHOD_ALERT)
+                                }
+                                contentResolver.insert(CalendarContract.Reminders.CONTENT_URI, remValues)
+                                showNotification("Tersimpan ke Kalender HP", "$title ($location) dengan pengingat 60 menit sebelum acara.")
+                                return true
+                            }
                         }
-                    }
-                } catch (_: Exception) {}
+                    } catch (_: Exception) {}
+                }
             } else {
                 runOnUiThread {
                     multiPermLauncher.launch(arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR))
@@ -794,19 +851,32 @@ class MainActivity : ComponentActivity() {
                         val arr = org.json.JSONArray(eventsJson)
                         val activeKeys = HashSet<String>()
                         val desiredByKey = HashMap<String, org.json.JSONObject>()
-                        val desiredSignatures = HashSet<String>()
+                        val desiredSigKeys = HashSet<String>()
+                        val desiredStartByNormTitle = HashMap<String, MutableList<Long>>()
+                        val desiredRondaDates = HashSet<String>()
                         val desired = ArrayList<org.json.JSONObject>()
                         for (i in 0 until arr.length()) {
                             val obj = arr.getJSONObject(i)
                             val key = obj.optString("key", "").trim()
                             val startMs = obj.optLong("startMs", 0L)
                             val endMs = obj.optLong("endMs", startMs + 3600_000L)
+                            val normTitle = normalizeCalTitle(obj.optString("title", ""))
+                            val isRonda = key.startsWith("ev_ronda_") || normTitle.startsWith("ronda malam")
+                            val rondaDateKey = if (isRonda) "ronda|${wibDateOf(startMs)}" else ""
+                            val sigKey = if (rondaDateKey.isNotEmpty()) rondaDateKey else "$normTitle|$startMs"
                             if (key.isNotEmpty() && startMs > 0L && endMs > nowMs && activeKeys.add(key)) {
+                                if (normTitle.isNotEmpty() && !desiredSigKeys.add(sigKey)) {
+                                    activeKeys.remove(key)
+                                    continue
+                                }
                                 desiredByKey[key] = obj
                                 desired.add(obj)
-                                val normTitle = obj.optString("title", "").trim().lowercase(Locale.ROOT)
                                 if (normTitle.isNotEmpty()) {
-                                    desiredSignatures.add("$normTitle|$startMs")
+                                    desiredStartByNormTitle.getOrPut(normTitle) { mutableListOf() }.add(startMs)
+                                }
+                                if (isRonda) {
+                                    val wd = wibDateOf(startMs)
+                                    if (wd.isNotEmpty()) desiredRondaDates.add(wd)
                                 }
                             }
                         }
@@ -817,58 +887,61 @@ class MainActivity : ComponentActivity() {
                             )
                         )
 
-                        // 1. Find primary visible calendar
-                        var calId = -1L
-                        val calCursor = contentResolver.query(
-                            CalendarContract.Calendars.CONTENT_URI,
-                            arrayOf(CalendarContract.Calendars._ID, CalendarContract.Calendars.IS_PRIMARY),
-                            "${CalendarContract.Calendars.VISIBLE} = 1",
-                            null, null
-                        )
-                        calCursor?.use {
-                            while (it.moveToNext()) {
-                                val id = it.getLong(0)
-                                val primary = it.getInt(1)
-                                if (calId == -1L || primary == 1) calId = id
-                            }
-                        }
+                        // 1. Find primary writable visible calendar
+                        val calId = findWritablePrimaryCalendarId()
                         if (calId == -1L) {
                             EventReminderReceiver.saveAndSchedule(this@MainActivity, eventsJson)
                             return@synchronized
                         }
 
-                        // 2. Scan existing events in target device calendar: delete expired, removed, untagged duplicates, or modified
+                        // 2. Scan ALL calendars for WargaKITA/RT 17 events: clean up expired, secondary-cal duplicates, untagged duplicates, or modified
                         val existingKeys = HashSet<String>()
-                        val seenInCursor = HashSet<String>()
+                        val seenKeysInCal = HashSet<String>()
+                        val seenSigsInCal = HashSet<String>()
                         val evCursor = contentResolver.query(
                             CalendarContract.Events.CONTENT_URI,
                             arrayOf(
                                 CalendarContract.Events._ID,
+                                CalendarContract.Events.CALENDAR_ID,
                                 CalendarContract.Events.DESCRIPTION,
                                 CalendarContract.Events.DTSTART,
                                 CalendarContract.Events.DTEND,
                                 CalendarContract.Events.TITLE,
                                 CalendarContract.Events.EVENT_LOCATION
                             ),
-                            "${CalendarContract.Events.CALENDAR_ID} = ?",
-                            arrayOf(calId.toString()),
-                            null
+                            "${CalendarContract.Events.DESCRIPTION} LIKE ? OR ${CalendarContract.Events.DESCRIPTION} LIKE ? OR ${CalendarContract.Events.DESCRIPTION} LIKE ? OR ${CalendarContract.Events.EVENT_LOCATION} LIKE ? OR ${CalendarContract.Events.TITLE} LIKE ?",
+                            arrayOf("%[WK_SYNC:%", "%WargaKITA%", "%RT 17%", "%RT 17%", "Ronda Malam%"),
+                            "${CalendarContract.Events._ID} ASC"
                         )
                         evCursor?.use {
                             val rx = Regex("\\[WK_SYNC:([^\\]]+)\\]")
                             while (it.moveToNext()) {
                                 val evId = it.getLong(0)
-                                val desc = it.getString(1) ?: ""
-                                val dtStart = it.getLong(2)
-                                val dtEnd = it.getLong(3)
-                                val existingTitle = it.getString(4) ?: ""
-                                val existingLoc = it.getString(5) ?: ""
+                                val evCalId = it.getLong(1)
+                                val desc = it.getString(2) ?: ""
+                                val dtStart = it.getLong(3)
+                                val dtEnd = it.getLong(4)
+                                val existingTitle = it.getString(5) ?: ""
+                                val existingLoc = it.getString(6) ?: ""
+                                val normExistingTitle = normalizeCalTitle(existingTitle)
+                                val effectiveEnd = if (dtEnd > 0L) dtEnd else (dtStart + 3600_000L)
+                                val expired = dtStart > 0L && effectiveEnd <= nowMs
+                                val isWkMeta = desc.contains("WargaKITA", ignoreCase = true) ||
+                                    desc.contains("RT 17", ignoreCase = true) ||
+                                    desc.contains("Agenda Resmi", ignoreCase = true) ||
+                                    desc.contains("Jadwal Ronda", ignoreCase = true) ||
+                                    existingLoc.contains("RT 17", ignoreCase = true) ||
+                                    existingLoc.contains("Kebonagung", ignoreCase = true)
                                 val m = rx.find(desc)
                                 if (m == null) {
-                                    val sig = "${existingTitle.trim().lowercase(Locale.ROOT)}|$dtStart"
-                                    val isLegacyDup = desiredSignatures.contains(sig) &&
-                                        (desc.contains("WargaKITA", ignoreCase = true) || existingLoc.contains("RT 17", ignoreCase = true))
-                                    if (isLegacyDup) {
+                                    val matchesDesiredTime = desiredStartByNormTitle[normExistingTitle]?.any { ds ->
+                                        kotlin.math.abs(ds - dtStart) <= 900_000L
+                                    } == true
+                                    val isRondaTitle = normExistingTitle.startsWith("ronda malam")
+                                    val matchesRondaDate = isRondaTitle && desiredRondaDates.contains(wibDateOf(dtStart))
+                                    val isWkExpired = expired && isWkMeta
+                                    val isLegacyDup = isWkMeta && (matchesDesiredTime || matchesRondaDate)
+                                    if (isWkExpired || isLegacyDup) {
                                         contentResolver.delete(
                                             CalendarContract.Events.CONTENT_URI,
                                             "${CalendarContract.Events._ID} = ?",
@@ -877,15 +950,17 @@ class MainActivity : ComponentActivity() {
                                     }
                                     continue
                                 }
-                                val k = m.groupValues.getOrNull(1) ?: ""
-                                val effectiveEnd = if (dtEnd > 0L) dtEnd else (dtStart + 3600_000L)
-                                val expired = dtStart > 0L && effectiveEnd <= nowMs
-                                val isDupInCal = k.isNotEmpty() && !seenInCursor.add(k)
+                                val k = m.groupValues.getOrNull(1)?.trim() ?: ""
+                                val isPrimaryCal = (evCalId == calId)
+                                val isDupKey = k.isNotEmpty() && !seenKeysInCal.add(k)
+                                val isRondaKey = k.startsWith("ev_ronda_") || normExistingTitle.startsWith("ronda malam")
+                                val evSigKey = if (isRondaKey) "ronda|${wibDateOf(dtStart)}" else "$normExistingTitle|$dtStart"
+                                val isDupSig = isPrimaryCal && !expired && k.isNotEmpty() && activeKeys.contains(k) && normExistingTitle.isNotEmpty() && !seenSigsInCal.add(evSigKey)
                                 val desiredObj = desiredByKey[k]
                                 var reminderMatches = true
-                                if (desiredObj != null && !isDupInCal) {
+                                if (desiredObj != null && isPrimaryCal && !expired && !isDupKey && !isDupSig) {
                                     val wantRem = desiredObj.optInt("reminderMinutes", 60)
-                                    var foundRem = false
+                                    val remList = ArrayList<Int>()
                                     contentResolver.query(
                                         CalendarContract.Reminders.CONTENT_URI,
                                         arrayOf(CalendarContract.Reminders.MINUTES),
@@ -894,10 +969,10 @@ class MainActivity : ComponentActivity() {
                                         null
                                     )?.use { rc ->
                                         while (rc.moveToNext()) {
-                                            if (rc.getInt(0) == wantRem) foundRem = true
+                                            remList.add(rc.getInt(0))
                                         }
                                     }
-                                    reminderMatches = foundRem
+                                    reminderMatches = (remList.size == 1 && remList[0] == wantRem)
                                 }
                                 val desiredDesc = if (desiredObj != null) {
                                     (desiredObj.optString("description", "") + "\n[WK_SYNC:$k]").trim()
@@ -913,19 +988,23 @@ class MainActivity : ComponentActivity() {
                                     desiredDesc != desc.trim() ||
                                     !reminderMatches
                                 )
-                                if (expired || isDupInCal || k.isEmpty() || !activeKeys.contains(k) || changed) {
+                                if (!isPrimaryCal || expired || isDupKey || isDupSig || k.isEmpty() || !activeKeys.contains(k) || changed) {
                                     contentResolver.delete(
                                         CalendarContract.Events.CONTENT_URI,
                                         "${CalendarContract.Events._ID} = ?",
                                         arrayOf(evId.toString())
                                     )
+                                    if (isPrimaryCal && !expired && !isDupKey && !isDupSig && changed) {
+                                        seenSigsInCal.remove(evSigKey)
+                                        seenKeysInCal.remove(k)
+                                    }
                                 } else {
                                     existingKeys.add(k)
                                 }
                             }
                         }
 
-                        // 3. Insert missing or updated active events chronologically with 60-min default reminder
+                        // 3. Insert missing or updated active events chronologically with exact single reminder
                         for (obj in desired) {
                             val key = obj.optString("key", "").trim()
                             if (existingKeys.contains(key)) continue
@@ -941,7 +1020,7 @@ class MainActivity : ComponentActivity() {
                                 put(CalendarContract.Events.EVENT_LOCATION, loc)
                                 put(CalendarContract.Events.DESCRIPTION, desc)
                                 put(CalendarContract.Events.CALENDAR_ID, calId)
-                                put(CalendarContract.Events.EVENT_TIMEZONE, java.util.TimeZone.getDefault().id)
+                                put(CalendarContract.Events.EVENT_TIMEZONE, TimeZone.getDefault().id)
                                 put(CalendarContract.Events.HAS_ALARM, 1)
                             }
                             val inserted = contentResolver.insert(CalendarContract.Events.CONTENT_URI, evValues)

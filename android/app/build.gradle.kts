@@ -8,10 +8,10 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.wargakita17.fsw"
+        applicationId = "id.kebonagung.rt17.wargakita"
         minSdk = 23
         targetSdk = 35
-        versionCode = 31
+        versionCode = 32
         versionName = "1.17.0"
 
         buildConfigField("String", "SUPABASE_URL", "\"https://mcezxhdabiuckeztrftm.supabase.co\"")
