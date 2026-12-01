@@ -1,10 +1,10 @@
-## [1.17.1] — 2026-12-01 (`applicationId = com.wargakita17.fsw`, `versionCode = 30`, Owner: `itsmefsw`)
+## [1.17.1] — 2026-12-01 (`applicationId = com.wargakita17.fsw`, `versionCode = 31`, Owner: `itsmefsw`)
 
-- **Detail Aplikasi:** Application ID `com.wargakita17.fsw` • Owner `itsmefsw` • Portofolio `https://itsmefsw-portfolio.ai.studio/`
+- **Detail Aplikasi:** Application ID `com.wargakita17.fsw` • Owner `itsmefsw` (hyperlink ke portofolio `https://itsmefsw-portfolio.ai.studio/`)
 
-### Pembaruan Antarmuka & Detail Aplikasi
-- **Menu Dropdown Mengambang Bersih (`openBlurSelectPicker`):** Mengganti modal layar penuh bertema gelap/radio-button menjadi menu dropdown mengambang yang langsung menempel di bawah/atas tombol pemilih secara responsif, tanpa header/tombol silang/lingkaran radio, dengan sorotan item aktif yang lembut, animasi halus, serta penutupan otomatis saat klik di luar, gulir, Escape, atau tombol Back Android.
-- **Identitas Aplikasi Baru:** Memperbarui `applicationId = "com.wargakita17.fsw"` pada konfigurasi Android Gradle dan menampilkan detail **Application ID**, **Owner (`itsmefsw`)**, serta tautan **Portofolio (`https://itsmefsw-portfolio.ai.studio/`)** di kartu informasi aplikasi tab **Lainnya** dan layar masuk.
+### Pembaruan Antarmuka & Build CI
+- **Menu Dropdown Mengambang Adaptif Tema & Responsif Sentuhan (`openBlurSelectPicker`):** Memadukan latar pop-up sedikit transparan (*frosted blur*) dan panel mengambang yang warnanya mengikuti palet Material You aktif (*Samudra, Zamrud Asri, Violet Senja, Koral Hangat*) di mode Terang maupun Gelap, dengan animasi halus, umpan balik sentuhan instan, dan penutupan otomatis saat klik di luar, gulir, Escape, atau Back Android.
+- **Identitas Aplikasi & Build Gradle Lengkap (`versionCode = 31`):** Memperbarui `applicationId = "com.wargakita17.fsw"`, `versionCode = 31`, menambahkan `android/build.gradle.kts`, `android/settings.gradle.kts`, dan `android/gradle.properties` agar GitHub Actions membangun APK langsung dari folder `android/`, serta menjadikan teks `itsmefsw` sebagai hyperlink ke portofolio tanpa baris terpisah.
 
 ### Pembaruan Integrasi Kalender & Sinkronisasi Android
 Integrasi kalender sudah ditinjau dan diperbaiki agar setiap jadwal kegiatan hanya muncul satu kali secara kronologis, baik di daftar Kalender Kegiatan Warga maupun di form/NawakAI dengan pencegahan input ganda dan zona waktu WIB. Pada sisi Android, sinkronisasi ke kalender HP kini berjalan terurut dengan penguncian agar entri duplikat di kalender sistem terhapus otomatis dan pengingat 60 menit sebelum acara tidak terpicu dua kali antara kalender sistem dan notifikasi aplikasi

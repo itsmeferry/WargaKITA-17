@@ -21,6 +21,14 @@ CREATE TABLE IF NOT EXISTS public.community_events (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+ALTER TABLE public.community_events
+  ADD COLUMN IF NOT EXISTS event_time TEXT,
+  ADD COLUMN IF NOT EXISTS location TEXT,
+  ADD COLUMN IF NOT EXISTS description TEXT,
+  ADD COLUMN IF NOT EXISTS created_by UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
+
 ALTER TABLE public.community_events ENABLE ROW LEVEL SECURITY;
 
 CREATE INDEX IF NOT EXISTS idx_community_events_date
@@ -38,11 +46,13 @@ ALTER TABLE public.cash_transactions
   ADD COLUMN IF NOT EXISTS idempotency_key TEXT;
 
 ALTER TABLE public.audit_logs
-  ADD COLUMN IF NOT EXISTS "timestamp" TIMESTAMPTZ NOT NULL DEFAULT NOW();
+  ADD COLUMN IF NOT EXISTS "timestamp" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
 
 UPDATE public.audit_logs
-SET "timestamp" = COALESCE("timestamp", created_at, NOW())
-WHERE "timestamp" IS NULL;
+SET "timestamp" = COALESCE("timestamp", created_at, NOW()),
+    created_at = COALESCE(created_at, "timestamp", NOW())
+WHERE "timestamp" IS NULL OR created_at IS NULL;
 
 CREATE OR REPLACE FUNCTION public.fn_sync_audit_logs_timestamp()
 RETURNS TRIGGER

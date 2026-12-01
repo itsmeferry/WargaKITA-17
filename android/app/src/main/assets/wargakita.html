@@ -309,103 +309,127 @@
       border-color: #2a3950;
       color: #f8fafc;
     }
+    @keyframes wkBackdropFadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes wkBackdropFadeOut {
+      from { opacity: 1; }
+      to { opacity: 0; }
+    }
     @keyframes wkDropDownIn {
-      from { opacity: 0; transform: translate3d(0, -6px, 0) scaleY(0.96); }
-      to { opacity: 1; transform: translate3d(0, 0, 0) scaleY(1); }
+      from { opacity: 0; transform: translate3d(0, -8px, 0) scale(0.97); }
+      to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
     }
     @keyframes wkDropUpIn {
-      from { opacity: 0; transform: translate3d(0, 6px, 0) scaleY(0.96); }
-      to { opacity: 1; transform: translate3d(0, 0, 0) scaleY(1); }
+      from { opacity: 0; transform: translate3d(0, 8px, 0) scale(0.97); }
+      to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
     }
     @keyframes wkDropOut {
-      from { opacity: 1; transform: translate3d(0, 0, 0) scaleY(1); }
-      to { opacity: 0; transform: translate3d(0, -4px, 0) scaleY(0.97); }
+      from { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+      to { opacity: 0; transform: translate3d(0, -4px, 0) scale(0.98); }
     }
     .wk-select-backdrop {
       position: fixed;
       inset: 0;
       z-index: 120;
-      background: transparent;
+      background: rgba(15, 23, 42, 0.24);
+      backdrop-filter: blur(7px);
+      -webkit-backdrop-filter: blur(7px);
+      animation: wkBackdropFadeIn 150ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      will-change: opacity;
+    }
+    html.wk-dark .wk-select-backdrop {
+      background: rgba(4, 10, 18, 0.44);
+    }
+    .wk-select-backdrop.is-closing {
+      animation: wkBackdropFadeOut 120ms ease-in forwards;
+      pointer-events: none;
     }
     .wk-select-menu {
       position: fixed;
       margin: 0;
-      background: #ffffff;
-      color: #0f172a;
-      border: 1px solid rgba(15, 23, 42, 0.08);
-      border-radius: 14px;
-      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16), 0 2px 8px rgba(15, 23, 42, 0.06);
+      background: var(--wk-select-bg, rgba(255, 255, 255, 0.88));
+      color: var(--color-text, #0f172a);
+      border: 1px solid var(--color-border, #dce4f0);
+      border-radius: 16px;
+      backdrop-filter: blur(20px) saturate(1.25);
+      -webkit-backdrop-filter: blur(20px) saturate(1.25);
+      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.20), 0 2px 10px rgba(15, 23, 42, 0.08);
       overflow: hidden;
       will-change: transform, opacity;
       transform-origin: top center;
-      animation: wkDropDownIn 160ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      animation: wkDropDownIn 175ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
     .wk-select-menu.open-up {
       transform-origin: bottom center;
-      animation: wkDropUpIn 160ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      animation: wkDropUpIn 175ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
     .wk-select-menu.is-closing {
-      animation: wkDropOut 110ms ease-in forwards;
+      animation: wkDropOut 115ms ease-in forwards;
       pointer-events: none;
     }
     html.wk-dark .wk-select-menu {
-      background: #1a2438;
-      color: #f8fafc;
-      border-color: #2b3c58;
-      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.48), 0 4px 12px rgba(0, 0, 0, 0.25);
+      background: var(--wk-select-bg, rgba(18, 27, 45, 0.88));
+      color: var(--color-text, #f8fafc);
+      border-color: var(--color-border, #25344f);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.50), 0 4px 12px rgba(0, 0, 0, 0.28);
     }
     .wk-select-list {
       overflow-y: auto;
       overscroll-behavior: contain;
+      touch-action: pan-y;
       -webkit-overflow-scrolling: touch;
       padding: 6px 0;
       scrollbar-width: thin !important;
-      scrollbar-color: rgba(100, 116, 139, 0.35) transparent !important;
+      scrollbar-color: var(--color-muted, rgba(100, 116, 139, 0.4)) transparent !important;
     }
     .wk-select-list::-webkit-scrollbar {
       display: block !important;
       width: 4px !important;
     }
     .wk-select-list::-webkit-scrollbar-thumb {
-      background: rgba(100, 116, 139, 0.35);
+      background: var(--color-muted, rgba(100, 116, 139, 0.4));
       border-radius: 999px;
+      opacity: 0.5;
+    }
+    select[data-wk-blur-bound="1"] {
+      transition: transform 110ms var(--motion-ease), filter 110ms ease;
+    }
+    select[data-wk-blur-bound="1"].wk-trigger-pressing {
+      transform: scale(0.98);
+      filter: brightness(0.96);
     }
     .wk-select-item {
       width: 100%;
       min-height: 46px;
-      padding: 10px 16px;
+      padding: 11px 16px;
       display: flex;
       align-items: center;
       text-align: left;
       font-size: 13.5px;
       line-height: 1.35;
       font-weight: 400;
-      color: inherit;
+      color: var(--color-text, inherit);
       background: transparent;
       border: none;
       cursor: pointer;
-      transition: background-color 120ms ease;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+      transition: background-color 100ms ease, color 100ms ease, transform 90ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     .wk-select-item:hover:not(:disabled) {
-      background: rgba(15, 23, 42, 0.045);
+      background: var(--wk-select-hover, rgba(15, 23, 42, 0.05));
     }
+    .wk-select-item.is-pressing:not(:disabled),
     .wk-select-item:active:not(:disabled) {
-      background: rgba(15, 23, 42, 0.08);
+      background: var(--wk-select-press, rgba(15, 23, 42, 0.09));
+      transform: scale(0.985);
     }
     .wk-select-item.is-selected {
-      background: #eceef2;
-      color: #0f172a;
-      font-weight: 600;
-    }
-    html.wk-dark .wk-select-item:hover:not(:disabled) {
-      background: rgba(255, 255, 255, 0.06);
-    }
-    html.wk-dark .wk-select-item:active:not(:disabled) {
-      background: rgba(255, 255, 255, 0.1);
-    }
-    html.wk-dark .wk-select-item.is-selected {
-      background: rgba(96, 165, 250, 0.22);
-      color: #f8fafc;
+      background: var(--wk-select-active-bg, var(--md-primary-container, #dbeafe));
+      color: var(--wk-select-active-fg, var(--md-on-primary-container, #1e3a8a));
       font-weight: 600;
     }
     .wk-select-item:disabled {
@@ -1100,7 +1124,7 @@ function saveProfileExtra(uid, obj) {
 }
 
 const APP_VERSION = "v1.17.0";
-const APP_VERSION_CODE = 30;
+const APP_VERSION_CODE = 31;
 const APP_BUILD_EPOCH = 1795778800000;
 const APP_APPLICATION_ID = "com.wargakita17.fsw";
 const APP_OWNER = "itsmefsw";
@@ -1715,6 +1739,15 @@ function applyMaterialPaletteCSS(isDark) {
       fill: ${pal.swatch} !important;
       stroke: ${tokens.primaryContainer} !important;
     }
+    html .wk-select-menu, html.wk-dark .wk-select-menu {
+      --wk-select-bg: ${tokens.surface}e0;
+      --wk-select-hover: ${tokens.accent}12;
+      --wk-select-press: ${tokens.accent}22;
+      --wk-select-active-bg: ${tokens.primaryContainer}d9;
+      --wk-select-active-fg: ${tokens.onPrimaryContainer};
+      border-color: ${tokens.border} !important;
+      color: ${tokens.text} !important;
+    }
   `;
 }
 
@@ -1842,9 +1875,9 @@ function openBlurSelectPicker(sel) {
   menu.style.width = `${Math.round(menuWidth)}px`;
   menu.style.left = `${Math.round(left)}px`;
   if (openUp) {
-    menu.style.bottom = `${Math.round(Math.max(12, window.innerHeight - rect.top + 4))}px`;
+    menu.style.bottom = `${Math.round(Math.max(12, window.innerHeight - rect.top + 6))}px`;
   } else {
-    menu.style.top = `${Math.round(Math.min(vpTop + vh - 152, Math.max(12, rect.bottom + 4)))}px`;
+    menu.style.top = `${Math.round(Math.min(vpTop + vh - 152, Math.max(12, rect.bottom + 6)))}px`;
   }
 
   const list = document.createElement("div");
@@ -1876,8 +1909,9 @@ function openBlurSelectPicker(sel) {
       ov.remove();
       return;
     }
+    ov.classList.add("is-closing");
     menu.classList.add("is-closing");
-    setTimeout(() => ov.remove(), 115);
+    setTimeout(() => ov.remove(), 120);
   };
   ov._wkClose = closeMenu;
 
@@ -1900,15 +1934,46 @@ function openBlurSelectPicker(sel) {
 
   ov.addEventListener("click", (e) => {
     if (e.target === ov) {
-      if (Date.now() - openedAt < 120) return;
+      if (Date.now() - openedAt < 100) return;
       closeMenu(false);
     }
   });
 
+  let optTouchStartY = 0;
+  let optTouchMoved = false;
+  const clearPressing = () => {
+    list.querySelectorAll(".wk-select-item.is-pressing").forEach(el => el.classList.remove("is-pressing"));
+  };
+  list.addEventListener("touchstart", (e) => {
+    const pt = e.touches && e.touches[0];
+    optTouchStartY = pt ? pt.clientY : 0;
+    optTouchMoved = false;
+  }, { passive: true });
+  list.addEventListener("touchmove", (e) => {
+    const pt = e.touches && e.touches[0];
+    if (pt && Math.abs(pt.clientY - optTouchStartY) > 6) {
+      optTouchMoved = true;
+      clearPressing();
+    }
+  }, { passive: true });
+
   list.querySelectorAll("[data-blur-opt]").forEach(btn => {
+    btn.addEventListener("pointerdown", () => {
+      if (!btn.disabled && !optTouchMoved) btn.classList.add("is-pressing");
+    }, { passive: true });
+    btn.addEventListener("pointerup", () => btn.classList.remove("is-pressing"), { passive: true });
+    btn.addEventListener("pointercancel", () => btn.classList.remove("is-pressing"), { passive: true });
+    btn.addEventListener("pointerleave", () => btn.classList.remove("is-pressing"), { passive: true });
+
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
       if (btn.disabled) return;
+      list.querySelectorAll(".wk-select-item.is-selected").forEach(el => {
+        el.classList.remove("is-selected");
+        el.setAttribute("aria-selected", "false");
+      });
+      btn.classList.add("is-selected");
+      btn.setAttribute("aria-selected", "true");
       const idx = Number(btn.getAttribute("data-blur-opt"));
       const chosen = opts[idx];
       if (chosen) {
@@ -1916,7 +1981,7 @@ function openBlurSelectPicker(sel) {
         sel.value = chosen.value;
         if (changed) sel.dispatchEvent(new Event("change", { bubbles: true }));
       }
-      closeMenu(false);
+      setTimeout(() => closeMenu(false), 55);
     });
   });
 
@@ -1942,7 +2007,7 @@ function setupCustomSelectPickers(root = document) {
   root.querySelectorAll("select").forEach(sel => {
     if (sel.dataset.wkBlurBound) return;
     sel.dataset.wkBlurBound = "1";
-    let tStartX = 0, tStartY = 0, tStartTime = 0, tMoved = false, lastTouchEnd = 0;
+    let tStartX = 0, tStartY = 0, tStartTime = 0, tMoved = false, lastTouchEnd = 0, lastTouchOpenTs = 0;
 
     sel.addEventListener("touchstart", (e) => {
       if (sel.disabled) return;
@@ -1952,6 +2017,7 @@ function setupCustomSelectPickers(root = document) {
       tStartY = pt.clientY;
       tStartTime = Date.now();
       tMoved = false;
+      sel.classList.add("wk-trigger-pressing");
     }, { passive: true });
 
     sel.addEventListener("touchmove", (e) => {
@@ -1960,31 +2026,57 @@ function setupCustomSelectPickers(root = document) {
       if (!pt) return;
       if (Math.hypot(pt.clientX - tStartX, pt.clientY - tStartY) > 8) {
         tMoved = true;
+        sel.classList.remove("wk-trigger-pressing");
         window.__wkLastScrollTs = Date.now();
       }
     }, { passive: true });
 
-    sel.addEventListener("touchend", () => {
-      lastTouchEnd = Date.now();
+    sel.addEventListener("touchcancel", () => {
+      sel.classList.remove("wk-trigger-pressing");
     }, { passive: true });
+
+    sel.addEventListener("touchend", (e) => {
+      sel.classList.remove("wk-trigger-pressing");
+      lastTouchEnd = Date.now();
+      if (sel.disabled) return;
+      if (tMoved) { tMoved = false; return; }
+      if (lastTouchEnd - tStartTime > 650) return;
+      if (lastTouchEnd - (window.__wkLastScrollTs || 0) < 160) return;
+      if (lastTouchEnd - (window.__wkLastBlurSelectTs || 0) < 180) return;
+      e.preventDefault();
+      e.stopPropagation();
+      sel.blur();
+      lastTouchOpenTs = lastTouchEnd;
+      openBlurSelectPicker(sel);
+    });
 
     sel.addEventListener("mousedown", (e) => {
       if (sel.disabled) return;
-      // Suppress native Android/browser select spinner without blocking touch-scroll
       e.preventDefault();
+      sel.classList.add("wk-trigger-pressing");
       sel.blur();
     });
 
+    sel.addEventListener("mouseup", () => {
+      sel.classList.remove("wk-trigger-pressing");
+    });
+
+    sel.addEventListener("mouseleave", () => {
+      sel.classList.remove("wk-trigger-pressing");
+    });
+
     sel.addEventListener("click", (e) => {
+      sel.classList.remove("wk-trigger-pressing");
       if (sel.disabled) return;
       e.preventDefault();
       e.stopPropagation();
       sel.blur();
       const now = Date.now();
+      if (now - lastTouchOpenTs < 400) return;
       if (tMoved) { tMoved = false; return; }
       if (lastTouchEnd && (now - tStartTime > 650) && (now - lastTouchEnd < 120)) return;
-      if (now - (window.__wkLastScrollTs || 0) < 260) return;
-      if (now - (window.__wkLastBlurSelectTs || 0) < 260) return;
+      if (now - (window.__wkLastScrollTs || 0) < 180) return;
+      if (now - (window.__wkLastBlurSelectTs || 0) < 180) return;
       openBlurSelectPicker(sel);
     });
 
@@ -3679,10 +3771,9 @@ function renderLoginScreen() {
           <button id="loginSubmitBtn" type="submit" class="w-full h-12 btn-accent font-semibold text-sm">${state.loading ? 'Memverifikasi...' : 'Masuk'}</button>
         </form>
         <p class="text-[11px] text-slate-400 flex items-center justify-center gap-1">${IC.lock("w-3.5 h-3.5")} Akses terbatas untuk pengurus RT yang berwenang</p>
-        <div class="text-center text-[10.5px] text-slate-400 space-y-0.5 pt-1">
-          <p class="font-mono">${APP_APPLICATION_ID} • Owner: <span class="font-semibold text-slate-500">${APP_OWNER}</span></p>
-          <p><a href="${APP_PORTFOLIO_URL}" target="_blank" rel="noopener noreferrer" class="underline hover:text-[#1d4ed8]">${APP_PORTFOLIO_URL}</a></p>
-        </div>
+        <p class="text-center text-[10.5px] text-slate-400 font-mono pt-1">
+          ${APP_APPLICATION_ID} • Owner: <a href="${APP_PORTFOLIO_URL}" target="_blank" rel="noopener noreferrer" class="font-semibold text-slate-500 hover:text-[#1d4ed8] underline-offset-2 hover:underline">${APP_OWNER}</a>
+        </p>
       </div>
     </div>
   `;
@@ -4844,11 +4935,7 @@ function renderLainnya() {
           </div>
           <div class="flex items-center justify-between gap-2">
             <span class="text-slate-500 shrink-0">Owner</span>
-            <span class="font-semibold text-slate-800 truncate">${APP_OWNER}</span>
-          </div>
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-slate-500 shrink-0">Portofolio</span>
-            <a href="${APP_PORTFOLIO_URL}" target="_blank" rel="noopener noreferrer" class="font-semibold text-[#1d4ed8] underline truncate">itsmefsw-portfolio.ai.studio</a>
+            <a href="${APP_PORTFOLIO_URL}" target="_blank" rel="noopener noreferrer" class="font-semibold text-[#1d4ed8] hover:underline truncate">${APP_OWNER}</a>
           </div>
         </div>
         ${state.updateInfo ? `<div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2.5 text-xs"><div class="flex items-center gap-2 font-semibold text-emerald-800 min-w-0">${IC.spark("w-4 h-4 shrink-0")}<span class="truncate">Update <strong>${escHtml(state.updateInfo.version)}${state.updateInfo.versionCode ? ` (VC ${Number(state.updateInfo.versionCode)})` : ''}</strong> tersedia!</span></div><button id="openUpdateModalBtn" type="button" class="px-3 py-1 rounded-xl bg-emerald-600 text-white font-semibold shrink-0">Lihat</button></div>` : ''}
