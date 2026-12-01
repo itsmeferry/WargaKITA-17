@@ -1,3 +1,13 @@
+## [1.17.3] — 2026-12-01 (`applicationId = id.kebonagung.rt17.wargakita`, `versionCode = 33`, Owner: `itsmefsw`)
+
+- **Detail Aplikasi:** Application ID `id.kebonagung.rt17.wargakita` • Owner `itsmefsw` (hyperlink ke portofolio `https://itsmefsw-portfolio.ai.studio/`)
+
+### Perbaikan Kontras Mode Gelap, Kalender Hari Ini, & NawakAI Android 17
+- **Kontras Mode Gelap Rincian Tunggakan & Piutang (`index.html` & `wargakita.html`):** Menambahkan dukungan CSS gelap `.wk-arrears-box`, `.wk-arrears-year-card`, serta aturan `.bg-white/90` & `.bg-rose-50/90` agar kotak **Rincian Piutang Lintas Tahun** dan detail iuran tetap kontras dan terbaca jelas pada tema Gelap di seluruh palet warna.
+- **Kalender Default Tanggal Hari Ini:** Saat aplikasi pertama kali dibuka, kalender dashboard otomatis memilih tanggal WIB hari ini (`selectedCalDate`) sehingga langsung menampilkan agenda dan ulang tahun hari berjalan (dengan tombol *Lihat Semua* untuk membuka agenda satu bulan penuh).
+- **NawakAI Bubble Expressive, Animasi Muncul & Pelacakan Posisi (`syncNawakLayout`):** Memperbarui bubble sapaan dan balon chat NawakAI menggunakan gaya **Material 3 Expressive / Android 17** yang selaras dengan 4 palet warna Material You, menambahkan animasi muncul langsung dari ikon NawakAI, serta menyatukan sistem koordinat tombol + bubble (`offsetParent`) agar bubble selalu mengikuti pergeseran secara akurat dan posisi terakhir (`wk_nawak_pos`) dipulihkan tepat saat aplikasi dibuka kembali.
+- **Ringkasan Teks Tombol Unduh APK:** Menyederhanakan label tombol `#directDownloadApkBtn` menjadi `"Unduh APK Terbaru"` tanpa tambahan teks versi dan *version code*.
+
 ## [1.17.2] — 2026-12-01 (`applicationId = id.kebonagung.rt17.wargakita`, `versionCode = 32`, Owner: `itsmefsw`)
 
 - **Detail Aplikasi:** Application ID `id.kebonagung.rt17.wargakita` • Owner `itsmefsw` (hyperlink ke portofolio `https://itsmefsw-portfolio.ai.studio/`)

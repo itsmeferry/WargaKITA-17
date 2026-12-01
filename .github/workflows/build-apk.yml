@@ -105,11 +105,11 @@ jobs:
             - **WargaKITA RT-17 v1.17.0 Version Code: 29** (`WargaKITA-RT17-v1.17.0.apk`) — *Rilis Awal v1.17.0*
 
             ### Pembaruan Version Code ${{ env.VER_CODE }} (v${{ env.VER_NAME }})
-            - **Perbaikan Paket Tunggal, Ikon Asli & Anti Duplikat Kalender:** Mengembalikan Application ID resmi `id.kebonagung.rt17.wargakita` dan ikon asli WargaKITA 17 agar pembaruan menimpa aplikasi lama dengan bersih tanpa menimbulkan 2 APK terpisah, serta pembersihan duplikat kalender lintas-kalender dan dropdown adaptif tema Material You.
-            - **Deteksi Update Sub-APK Multi-Build (`Version Code`):** Menampilkan `v${{ env.VER_NAME }} (Version Code: ${{ env.VER_CODE }})` di dalam aplikasi, mengarahkan seluruh versi terdahulu ke sub-APK dengan Version Code tertinggi, popup **"Apa yang Baru"** otomatis di Dashboard saat membuka aplikasi, serta notifikasi Android latar belakang setiap 30 menit bagi perangkat yang belum dibuka.
-            - **Anti Auto-Scroll ke Atas Saat Gulir ke Bawah:** Mempertahankan posisi gulir `#scrollArea` dan fokus input ketik saat sinkronisasi *real-time* berjalan di latar belakang.
-            - **Tombol Back Menutup Dropdown Terbuka Lebih Dulu:** Menekan tombol Back Android saat menu dropdown terbuka kini menutup dropdown tersebut tanpa berpindah ke menu/tab sebelumnya.
-            - **Warna Ikon Refresh/Reload Mengikuti Tema Aktif:** Indikator *pull-to-refresh* kini selaras otomatis dengan 4 palet Material You (*Samudra, Zamrud Asri, Violet Senja, Koral Hangat*) maupun Mode Gelap.
+            - **Kontras Mode Gelap Rincian Piutang & Kalender Hari Ini:** Memperbaiki kontras kartu *Rincian Piutang Lintas Tahun* pada mode gelap di semua palet Material You serta mengatur kalender dashboard agar langsung menampilkan agenda & ulang tahun hari ini saat aplikasi dibuka.
+            - **NawakAI Bubble Android 17, Animasi Muncul & Posisi Terakhir:** Tampilan bubble sapaan dan chat NawakAI kini imut, ekspresif, dan mengikuti warna tema aktif, muncul beranimasi langsung dari ikon NawakAI, selalu mengikuti tombol saat digeser, dan memulihkan posisi terakhir saat aplikasi dibuka ulang.
+            - **Tombol Unduh APK Ringkas:** Menyederhanakan label tombol menjadi **Unduh APK Terbaru**.
+            - **Perbaikan Paket Tunggal, Ikon Asli & Anti Duplikat Kalender:** Menggunakan Application ID resmi `id.kebonagung.rt17.wargakita` dan ikon asli WargaKITA 17, serta pembersihan duplikat kalender lintas-kalender dan dropdown adaptif tema Material You.
+            - **Deteksi Update Sub-APK Multi-Build (`Version Code`):** Menampilkan `v${{ env.VER_NAME }} (Version Code: ${{ env.VER_CODE }})` di dalam aplikasi, popup **"Apa yang Baru"**, notifikasi update latar belakang, anti auto-scroll, tombol Back menutup dropdown, dan warna ikon refresh adaptif tema.
 
             ### Fitur Utama v1.17.0
             - **Desain Android 17 (Material 3 Expressive) & Dark Mode Dinamis:** Redesign 5 tab utama, *Desktop Navigation Rail*, dan 4 palet warna Material You.
