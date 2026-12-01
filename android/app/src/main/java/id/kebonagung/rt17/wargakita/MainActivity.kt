@@ -1,0 +1,1246 @@
+package id.kebonagung.rt17.wargakita
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.app.AlarmManager
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.ContentValues
+import android.content.Intent
+import android.content.res.Configuration
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import java.io.ByteArrayOutputStream
+import java.net.HttpURLConnection
+import java.net.URL
+import android.os.Build
+import android.os.Bundle
+import android.widget.Toast
+import android.provider.MediaStore
+import android.provider.Settings
+import java.io.FileOutputStream
+import android.os.Environment
+import android.os.Handler
+import android.os.Looper
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import android.speech.tts.TextToSpeech
+import org.json.JSONObject
+import java.util.Locale
+import android.view.ViewGroup
+import android.view.WindowInsets
+import android.provider.CalendarContract
+import android.util.Base64
+import android.webkit.JavascriptInterface
+import android.webkit.PermissionRequest
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebResourceRequest
+import android.webkit.WebViewClient
+import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
+import java.io.File
+import java.util.TimeZone
+
+class MainActivity : ComponentActivity() {
+    private lateinit var webView: WebView
+    private var filePathCallback: ValueCallback<Array<Uri>>? = null
+    private var cameraPhotoUri: Uri? = null
+    private var tts: TextToSpeech? = null
+    private var ttsReady: Boolean = false
+    private var speechRecognizer: SpeechRecognizer? = null
+
+    private val audioPermLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            startInlineSpeechRecognizer()
+        } else {
+            evalJsSafe("window.onNawakVoiceError && window.onNawakVoiceError('permission_denied');")
+        }
+    }
+
+    private fun startInlineSpeechRecognizer() {
+        runOnUiThread {
+            try {
+                speechRecognizer?.destroy()
+                speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this)
+                speechRecognizer?.setRecognitionListener(object : RecognitionListener {
+                    override fun onReadyForSpeech(params: Bundle?) {}
+                    override fun onBeginningOfSpeech() {}
+                    override fun onRmsChanged(rmsdB: Float) {
+                        val norm = ((rmsdB + 2f) / 12f).coerceIn(0.15f, 1.0f)
+                        evalJsSafe("window.onNawakVoiceRms && window.onNawakVoiceRms($norm);")
+                    }
+                    override fun onBufferReceived(buffer: ByteArray?) {}
+                    override fun onEndOfSpeech() {}
+                    override fun onError(error: Int) {
+                        evalJsSafe("window.onNawakVoiceError && window.onNawakVoiceError('err_$error');")
+                    }
+                    override fun onResults(results: Bundle?) {
+                        val list = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                        val spoken = list?.firstOrNull()?.trim() ?: ""
+                        val quoted = JSONObject.quote(spoken)
+                        evalJsSafe("window.onNawakVoiceResult && window.onNawakVoiceResult($quoted);")
+                    }
+                    override fun onPartialResults(partialResults: Bundle?) {
+                        val list = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                        val partial = list?.firstOrNull()?.trim() ?: ""
+                        if (partial.isNotEmpty()) {
+                            val quoted = JSONObject.quote(partial)
+                            evalJsSafe("window.onNawakVoicePartial && window.onNawakVoicePartial($quoted);")
+                        }
+                    }
+                    override fun onEvent(eventType: Int, params: Bundle?) {}
+                })
+                val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE, "id-ID")
+                    putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+                    putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+                }
+                speechRecognizer?.startListening(intent)
+            } catch (_: Exception) {
+                evalJsSafe("window.onNawakVoiceError && window.onNawakVoiceError('init_failed');")
+            }
+        }
+    }
+
+    private fun evalJsSafe(js: String) {
+        runOnUiThread {
+            try {
+                if (::webView.isInitialized) {
+                    webView.evaluateJavascript(js, null)
+                }
+            } catch (_: Exception) {}
+        }
+    }
+
+    private var pendingApkDownloadUrl: String? = null
+    private var pendingApkVersion: String? = null
+
+    private val installUnknownAppsLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) {
+        val url = pendingApkDownloadUrl
+        val ver = pendingApkVersion ?: "v1.17.0"
+        if (!url.isNullOrBlank()) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || packageManager.canRequestPackageInstalls()) {
+                pendingApkDownloadUrl = null
+                pendingApkVersion = null
+                startInAppApkDownload(url, ver)
+            } else {
+                emitApkProgress("permission", 0, 0L, 0L, "Izin pasang APK belum aktif. Aktifkan 'Izinkan dari sumber ini' lalu ketuk lagi.")
+            }
+        }
+    }
+
+    private fun emitApkProgress(status: String, pct: Int, downloaded: Long, total: Long, message: String) {
+        val qs = JSONObject.quote(status)
+        val qm = JSONObject.quote(message)
+        evalJsSafe("window.wkOnApkDownloadProgress && window.wkOnApkDownloadProgress($qs, $pct, $downloaded, $total, $qm);")
+    }
+
+    private fun isAllowedApkUrl(rawUrl: String): Boolean {
+        return try {
+            val u = URL(rawUrl.trim())
+            if (!u.protocol.equals("https", ignoreCase = true)) return false
+            val host = (u.host ?: "").lowercase(Locale.ROOT)
+            val path = u.path ?: ""
+            when (host) {
+                "github.com" -> path.startsWith("/itsmeferry/WargaKITA-17/")
+                "objects.githubusercontent.com",
+                "release-assets.githubusercontent.com",
+                "github-releases.githubusercontent.com",
+                "api.github.com" -> true
+                else -> false
+            }
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun isAllowedDriveUrl(rawUrl: String): Boolean {
+        return try {
+            val u = URL(rawUrl.trim())
+            if (!u.protocol.equals("https", ignoreCase = true)) return false
+            val host = (u.host ?: "").lowercase(Locale.ROOT)
+            host in setOf(
+                "drive.google.com",
+                "docs.google.com",
+                "drive.usercontent.google.com",
+                "lh3.googleusercontent.com"
+            )
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun startInAppApkDownload(apkUrl: String, versionLabel: String) {
+        Thread {
+            var conn: HttpURLConnection? = null
+            try {
+                if (!isAllowedApkUrl(apkUrl)) {
+                    throw Exception("Sumber unduhan APK tidak diizinkan.")
+                }
+                emitApkProgress("downloading", 2, 0L, 0L, "Menghubungkan ke server unduhan...")
+                var currentUrl = apkUrl
+                var redirects = 0
+                while (redirects < 6) {
+                    if (!isAllowedApkUrl(currentUrl)) {
+                        throw Exception("Tujuan redirect unduhan APK tidak diizinkan.")
+                    }
+                    val c = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
+                        instanceFollowRedirects = false
+                        connectTimeout = 15000
+                        readTimeout = 60000
+                        setRequestProperty("User-Agent", "WargaKITA-Android")
+                        setRequestProperty("Accept", "application/vnd.android.package-archive, application/octet-stream, */*")
+                    }
+                    val code = c.responseCode
+                    if (code in listOf(301, 302, 303, 307, 308)) {
+                        val loc = c.getHeaderField("Location")
+                        c.disconnect()
+                        if (loc.isNullOrBlank()) throw Exception("Redirect unduhan tidak valid.")
+                        val resolved = URL(URL(currentUrl), loc).toString()
+                        if (!isAllowedApkUrl(resolved)) {
+                            throw Exception("Tujuan redirect unduhan APK tidak diizinkan.")
+                        }
+                        currentUrl = resolved
+                        redirects++
+                    } else {
+                        conn = c
+                        break
+                    }
+                }
+                val activeConn = conn ?: throw Exception("Terlalu banyak pengalihan saat mengunduh APK.")
+                val code = activeConn.responseCode
+                if (code !in 200..299) {
+                    throw Exception("Gagal mengunduh APK (HTTP $code).")
+                }
+                val totalBytes = activeConn.getHeaderField("Content-Length")?.toLongOrNull()
+                    ?: activeConn.contentLength.toLong().let { if (it > 0) it else 0L }
+                val outFile = File(cacheDir, "WargaKITA-update.apk")
+                if (outFile.exists()) outFile.delete()
+
+                var downloaded = 0L
+                var lastPct = -1
+                var lastEmitTime = 0L
+                activeConn.inputStream.use { input ->
+                    FileOutputStream(outFile).use { output ->
+                        val buf = ByteArray(16384)
+                        while (true) {
+                            val read = input.read(buf)
+                            if (read == -1) break
+                            output.write(buf, 0, read)
+                            downloaded += read
+                            val now = System.currentTimeMillis()
+                            val pct = if (totalBytes > 0L) {
+                                ((downloaded * 99L) / totalBytes).toInt().coerceIn(3, 99)
+                            } else {
+                                minOf(95, 5 + (downloaded / (300L * 1024L)).toInt() * 3)
+                            }
+                            if (pct != lastPct && (now - lastEmitTime >= 110L || pct - lastPct >= 2)) {
+                                lastPct = pct
+                                lastEmitTime = now
+                                emitApkProgress("downloading", pct, downloaded, totalBytes, "")
+                            }
+                        }
+                        output.flush()
+                    }
+                }
+                activeConn.disconnect()
+                conn = null
+
+                if (!outFile.exists() || outFile.length() < 100_000L) {
+                    throw Exception("Berkas APK tidak lengkap atau bukan paket APK yang valid.")
+                }
+
+                emitApkProgress("installing", 100, downloaded, if (totalBytes > 0L) totalBytes else downloaded, "Unduhan selesai! Membuka pemasang APK...")
+                runOnUiThread {
+                    try {
+                        val apkUri = FileProvider.getUriForFile(this@MainActivity, "${BuildConfig.APPLICATION_ID}.fileprovider", outFile)
+                        val installIntent = Intent(Intent.ACTION_VIEW).apply {
+                            setDataAndType(apkUri, "application/vnd.android.package-archive")
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        startActivity(installIntent)
+                    } catch (e: Exception) {
+                        emitApkProgress("error", 0, downloaded, totalBytes, e.message ?: "Gagal membuka pemasang APK Android.")
+                    }
+                }
+            } catch (e: Exception) {
+                emitApkProgress("error", 0, 0L, 0L, e.message ?: "Gagal mengunduh pembaruan APK.")
+            } finally {
+                try { conn?.disconnect() } catch (_: Exception) {}
+            }
+        }.start()
+    }
+
+    private var askedCalPermOnce = false
+    private val calSyncLock = Any()
+    private val multiPermLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { perms ->
+        val calOk = (perms[Manifest.permission.WRITE_CALENDAR] == true) ||
+            (ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_CALENDAR) == PackageManager.PERMISSION_GRANTED)
+        if (calOk) {
+            evalJsSafe("window.cleanupExpiredEventsAndSyncCalendar && window.cleanupExpiredEventsAndSyncCalendar();")
+        }
+    }
+
+    private var nativeCameraForNawak: Boolean = false
+
+    private val cameraPermLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) launchDirectCamera() else {
+            if (nativeCameraForNawak) {
+                nativeCameraForNawak = false
+                runOnUiThread {
+                    webView.evaluateJavascript("window.onNawakNativePhotoError && window.onNawakNativePhotoError('Izin kamera ditolak.');", null)
+                }
+            } else {
+                filePathCallback?.onReceiveValue(null)
+                filePathCallback = null
+            }
+        }
+    }
+
+    private val cameraLauncher = registerForActivityResult(
+        ActivityResultContracts.TakePicture()
+    ) { success ->
+        if (nativeCameraForNawak) {
+            nativeCameraForNawak = false
+            val uri = cameraPhotoUri
+            if (success && uri != null) {
+                Thread {
+                    try {
+                        val rawBytes = contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                        if (rawBytes != null && rawBytes.isNotEmpty()) {
+                            val bmp = BitmapFactory.decodeByteArray(rawBytes, 0, rawBytes.size)
+                            val outBytes = if (bmp != null) {
+                                val maxSide = 1280
+                                val scale = minOf(1f, maxSide.toFloat() / maxOf(bmp.width, bmp.height).toFloat())
+                                val scaled = if (scale < 1f) Bitmap.createScaledBitmap(bmp, (bmp.width * scale).toInt(), (bmp.height * scale).toInt(), true) else bmp
+                                val bos = ByteArrayOutputStream()
+                                scaled.compress(Bitmap.CompressFormat.JPEG, 82, bos)
+                                if (scaled !== bmp) scaled.recycle()
+                                bmp.recycle()
+                                bos.toByteArray()
+                            } else rawBytes
+                            val b64 = Base64.encodeToString(outBytes, Base64.NO_WRAP)
+                            val dataUrl = "data:image/jpeg;base64,$b64"
+                            val fname = "Kamera_${System.currentTimeMillis()}.jpg"
+                            val qUrl = JSONObject.quote(dataUrl)
+                            val qName = JSONObject.quote(fname)
+                            runOnUiThread {
+                                webView.evaluateJavascript("window.onNawakNativePhoto && window.onNawakNativePhoto($qUrl, $qName);", null)
+                            }
+                        }
+                    } catch (_: Exception) {
+                        runOnUiThread {
+                            webView.evaluateJavascript("window.onNawakNativePhotoError && window.onNawakNativePhotoError('Gagal membaca hasil foto.');", null)
+                        }
+                    }
+                }.start()
+            }
+            return@registerForActivityResult
+        }
+        val res = if (success && cameraPhotoUri != null) arrayOf(cameraPhotoUri!!) else null
+        filePathCallback?.onReceiveValue(res)
+        filePathCallback = null
+    }
+
+    private val drivePickerLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val uri = result.data?.data ?: return@registerForActivityResult
+            Thread {
+                try {
+                    val mime = contentResolver.getType(uri) ?: "application/octet-stream"
+                    var fname = "File_GoogleDrive"
+                    contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                        if (c.moveToFirst()) fname = c.getString(0) ?: fname
+                    }
+                    val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: ByteArray(0)
+                    if (bytes.size > 6 * 1024 * 1024) {
+                        runOnUiThread {
+                            webView.evaluateJavascript("window.onNawakDriveLinkResult && window.onNawakDriveLinkResult(false, '', '', 'Ukuran file melebihi batas 6 MB.');", null)
+                        }
+                        return@Thread
+                    }
+                    val isText = mime.startsWith("text/") || fname.endsWith(".txt", true) || fname.endsWith(".csv", true) || fname.endsWith(".md", true) || fname.endsWith(".json", true)
+                    val payload = if (isText) String(bytes, Charsets.UTF_8) else Base64.encodeToString(bytes, Base64.NO_WRAP)
+                    val qName = JSONObject.quote(fname)
+                    val qMime = JSONObject.quote(mime)
+                    val qPayload = JSONObject.quote(payload)
+                    runOnUiThread {
+                        webView.evaluateJavascript("window.onNawakDriveFile && window.onNawakDriveFile($qName, $qMime, $qPayload, ${!isText});", null)
+                    }
+                } catch (e: Exception) {
+                    val qErr = JSONObject.quote(e.message ?: "Gagal membaca file dari Drive.")
+                    runOnUiThread {
+                        webView.evaluateJavascript("window.onNawakDriveLinkResult && window.onNawakDriveLinkResult(false, '', '', $qErr);", null)
+                    }
+                }
+            }.start()
+        }
+    }
+
+
+    private val galleryLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val uris = if (result.resultCode == Activity.RESULT_OK && result.data != null) {
+            WebChromeClient.FileChooserParams.parseResult(result.resultCode, result.data)
+        } else null
+        filePathCallback?.onReceiveValue(uris)
+        filePathCallback = null
+    }
+
+    private fun launchDirectCamera() {
+        val photoFile = File(cacheDir, "bukti_${System.currentTimeMillis()}.jpg")
+        val photoUri = FileProvider.getUriForFile(this, "${BuildConfig.APPLICATION_ID}.fileprovider", photoFile)
+        cameraPhotoUri = photoUri
+        cameraLauncher.launch(photoUri)
+    }
+
+    private fun createNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val ch = NotificationChannel("wargakita_channel", "Notifikasi WargaKITA", NotificationManager.IMPORTANCE_HIGH)
+            val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+            nm.createNotificationChannel(ch)
+        }
+        EventReminderReceiver.ensureChannel(this)
+    }
+
+    private fun requestInitialPermissions() {
+        val needed = mutableListOf<String>()
+        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            needed.add(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CALENDAR) != PackageManager.PERMISSION_GRANTED) {
+            needed.add(Manifest.permission.READ_CALENDAR)
+        }
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_CALENDAR) != PackageManager.PERMISSION_GRANTED) {
+            needed.add(Manifest.permission.WRITE_CALENDAR)
+        }
+        if (needed.isNotEmpty()) {
+            multiPermLauncher.launch(needed.toTypedArray())
+        }
+    }
+
+    inner class AndroidBridge {
+        @JavascriptInterface
+        fun getBuildEpochMs(): Long = BuildConfig.BUILD_EPOCH_MS
+
+        @JavascriptInterface
+        fun getVersionCode(): Int = BuildConfig.VERSION_CODE
+
+        @JavascriptInterface
+        fun downloadAndInstallApk(apkUrl: String, versionLabel: String): Boolean {
+            if (apkUrl.isBlank() || !isAllowedApkUrl(apkUrl)) {
+                emitApkProgress("error", 0, 0L, 0L, "URL unduhan APK tidak diizinkan.")
+                return false
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
+                pendingApkDownloadUrl = apkUrl
+                pendingApkVersion = versionLabel
+                emitApkProgress("permission", 0, 0L, 0L, "Mohon aktifkan izin 'Izinkan dari sumber ini' untuk WargaKITA.")
+                runOnUiThread {
+                    try {
+                        val permIntent = Intent(
+                            Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                            Uri.parse("package:$packageName")
+                        )
+                        installUnknownAppsLauncher.launch(permIntent)
+                    } catch (_: Exception) {
+                        emitApkProgress("error", 0, 0L, 0L, "Aktifkan izin pasang aplikasi tidak dikenal di Pengaturan Android.")
+                    }
+                }
+                return true
+            }
+            startInAppApkDownload(apkUrl, versionLabel)
+            return true
+        }
+
+        @JavascriptInterface
+        fun openDirectCamera(): Boolean {
+            return try {
+                nativeCameraForNawak = true
+                if (ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                    runOnUiThread { launchDirectCamera() }
+                } else {
+                    runOnUiThread { cameraPermLauncher.launch(Manifest.permission.CAMERA) }
+                }
+                true
+            } catch (_: Exception) {
+                nativeCameraForNawak = false
+                false
+            }
+        }
+
+        @JavascriptInterface
+        fun openGoogleDrivePicker(): Boolean {
+            return try {
+                val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "*/*"
+                    putExtra(Intent.EXTRA_ALLOW_MULTIPLE, false)
+                }
+                runOnUiThread { drivePickerLauncher.launch(intent) }
+                true
+            } catch (_: Exception) {
+                false
+            }
+        }
+
+        @JavascriptInterface
+        fun fetchGoogleDriveLink(rawUrl: String): Boolean {
+            Thread {
+                var activeConn: HttpURLConnection? = null
+                try {
+                    if (!isAllowedDriveUrl(rawUrl)) {
+                        val qErr = JSONObject.quote("Link tidak valid atau bukan domain resmi Google Drive.")
+                        runOnUiThread { webView.evaluateJavascript("window.onNawakDriveLinkResult && window.onNawakDriveLinkResult(false, '', '', $qErr);", null) }
+                        return@Thread
+                    }
+                    var currentUrl = rawUrl.trim()
+                    var redirects = 0
+                    while (redirects <= 5) {
+                        if (!isAllowedDriveUrl(currentUrl)) {
+                            val qErr = JSONObject.quote("Pengalihan link di luar domain resmi Google Drive diblokir.")
+                            runOnUiThread { webView.evaluateJavascript("window.onNawakDriveLinkResult && window.onNawakDriveLinkResult(false, '', '', $qErr);", null) }
+                            return@Thread
+                        }
+                        val c = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
+                            instanceFollowRedirects = false
+                            connectTimeout = 12000
+                            readTimeout = 15000
+                            setRequestProperty("User-Agent", "Mozilla/5.0 WargaKITA/1.17")
+                        }
+                        val code = c.responseCode
+                        if (code in listOf(301, 302, 303, 307, 308)) {
+                            val loc = c.getHeaderField("Location")
+                            c.disconnect()
+                            if (loc.isNullOrBlank()) throw Exception("Redirect Google Drive tidak valid.")
+                            currentUrl = URL(URL(currentUrl), loc).toString()
+                            redirects++
+                        } else {
+                            activeConn = c
+                            break
+                        }
+                    }
+                    val conn = activeConn ?: throw Exception("Terlalu banyak pengalihan dari link Google Drive.")
+                    val code = conn.responseCode
+                    val ct = (conn.contentType ?: "").lowercase()
+                    val bytes = (if (code in 200..299) conn.inputStream else conn.errorStream)?.use { it.readBytes() } ?: ByteArray(0)
+                    conn.disconnect()
+                    activeConn = null
+                    if (code !in 200..299) {
+                        val qErr = JSONObject.quote("Gagal membuka link (HTTP $code). Pastikan akses file diatur ke 'Siapa saja yang memiliki link'.")
+                        runOnUiThread { webView.evaluateJavascript("window.onNawakDriveLinkResult && window.onNawakDriveLinkResult(false, '', '', $qErr);", null) }
+                        return@Thread
+                    }
+                    val txt = String(bytes, Charsets.UTF_8)
+                    if (ct.contains("text/html") && (txt.contains("accounts.google.com") || txt.contains("ServiceLogin"))) {
+                        val qErr = JSONObject.quote("File Google Drive masih terkunci (Privat). Ubah akses ke 'Siapa saja yang memiliki link' atau pilih lewat Aplikasi Drive HP.")
+                        runOnUiThread { webView.evaluateJavascript("window.onNawakDriveLinkResult && window.onNawakDriveLinkResult(false, '', '', $qErr);", null) }
+                        return@Thread
+                    }
+                    val trimmed = if (txt.length > 25000) txt.substring(0, 25000) + "\n...[dipotong]" else txt
+                    val qTxt = JSONObject.quote(trimmed)
+                    val qTitle = JSONObject.quote("Dokumen_Google_Drive.txt")
+                    runOnUiThread { webView.evaluateJavascript("window.onNawakDriveLinkResult && window.onNawakDriveLinkResult(true, $qTitle, $qTxt, '');", null) }
+                } catch (e: Exception) {
+                    val qErr = JSONObject.quote(e.message ?: "Gagal mengunduh dari link Google Drive.")
+                    runOnUiThread { webView.evaluateJavascript("window.onNawakDriveLinkResult && window.onNawakDriveLinkResult(false, '', '', $qErr);", null) }
+                } finally {
+                    try { activeConn?.disconnect() } catch (_: Exception) {}
+                }
+            }.start()
+            return true
+        }
+
+        @JavascriptInterface
+        fun startVoiceInput(): Boolean {
+            return try {
+                if (!SpeechRecognizer.isRecognitionAvailable(this@MainActivity)) return false
+                val hasAudio = ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+                if (!hasAudio) {
+                    runOnUiThread { audioPermLauncher.launch(Manifest.permission.RECORD_AUDIO) }
+                } else {
+                    startInlineSpeechRecognizer()
+                }
+                true
+            } catch (_: Exception) {
+                false
+            }
+        }
+
+        @JavascriptInterface
+        fun stopVoiceInput() {
+            runOnUiThread {
+                try {
+                    speechRecognizer?.stopListening()
+                    speechRecognizer?.cancel()
+                } catch (_: Exception) {}
+            }
+        }
+
+        @JavascriptInterface
+        fun speakJavanese(text: String) {
+            if (!ttsReady || tts == null || text.isBlank()) return
+            runOnUiThread {
+                try {
+                    tts?.setPitch(1.12f)
+                    tts?.setSpeechRate(1.02f)
+                    tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "nawak_${System.currentTimeMillis()}")
+                } catch (_: Exception) {}
+            }
+        }
+
+        @JavascriptInterface
+        fun stopSpeak() {
+            runOnUiThread {
+                try { tts?.stop() } catch (_: Exception) {}
+            }
+        }
+
+        @JavascriptInterface
+        fun getDevicePaletteJson(): String {
+            return try {
+                if (Build.VERSION.SDK_INT >= 31) {
+                    val isDark = isDeviceDarkMode()
+                    val accent = ContextCompat.getColor(this@MainActivity, if (isDark) android.R.color.system_accent1_200 else android.R.color.system_accent1_700)
+                    val accentBg = ContextCompat.getColor(this@MainActivity, if (isDark) android.R.color.system_accent1_600 else android.R.color.system_accent1_600)
+                    val accentSoft = ContextCompat.getColor(this@MainActivity, if (isDark) android.R.color.system_accent1_900 else android.R.color.system_accent1_100)
+                    val accentSoftText = ContextCompat.getColor(this@MainActivity, if (isDark) android.R.color.system_accent1_100 else android.R.color.system_accent1_800)
+                    val bgApp = ContextCompat.getColor(this@MainActivity, if (isDark) android.R.color.system_neutral2_900 else android.R.color.system_neutral2_50)
+                    val bgCard = ContextCompat.getColor(this@MainActivity, if (isDark) android.R.color.system_neutral2_800 else android.R.color.white)
+                    val bgSurface = ContextCompat.getColor(this@MainActivity, if (isDark) android.R.color.system_accent2_900 else android.R.color.system_neutral2_100)
+                    val borderCol = ContextCompat.getColor(this@MainActivity, if (isDark) android.R.color.system_neutral2_700 else android.R.color.system_neutral2_200)
+                    val mutedText = ContextCompat.getColor(this@MainActivity, if (isDark) android.R.color.system_neutral2_300 else android.R.color.system_neutral2_600)
+                    fun hex(c: Int) = String.format("#%06X", 0xFFFFFF and c)
+                    "{\"supported\":true,\"isDark\":$isDark,\"accent\":\"${hex(accentBg)}\",\"accentText\":\"${hex(accent)}\",\"accentSoft\":\"${hex(accentSoft)}\",\"accentSoftText\":\"${hex(accentSoftText)}\",\"bgApp\":\"${hex(bgApp)}\",\"bgCard\":\"${hex(bgCard)}\",\"bgSurface\":\"${hex(bgSurface)}\",\"border\":\"${hex(borderCol)}\",\"muted\":\"${hex(mutedText)}\"}"
+                } else "{}"
+            } catch (_: Exception) { "{}" }
+        }
+
+        @JavascriptInterface
+        fun setMaxScreenBrightness(enable: Boolean) {
+            runOnUiThread {
+                try {
+                    val lp = window.attributes
+                    lp.screenBrightness = if (enable) 1.0f else android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+                    window.attributes = lp
+                } catch (_: Exception) {}
+            }
+        }
+
+        @JavascriptInterface
+        fun isDeviceDarkMode(): Boolean {
+            return (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        }
+
+        @JavascriptInterface
+        fun showNotification(title: String, body: String) {
+            runOnUiThread {
+                val intent = Intent(this@MainActivity, MainActivity::class.java)
+                val pi = PendingIntent.getActivity(this@MainActivity, 0, intent, PendingIntent.FLAG_IMMUTABLE)
+                val notif = NotificationCompat.Builder(this@MainActivity, "wargakita_channel")
+                    .setSmallIcon(R.mipmap.ic_launcher)
+                    .setContentTitle(title)
+                    .setContentText(body)
+                    .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+                    .setPriority(NotificationCompat.PRIORITY_HIGH)
+                    .setAutoCancel(true)
+                    .setContentIntent(pi)
+                    .build()
+                val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+                nm.notify((System.currentTimeMillis() % 10000).toInt(), notif)
+            }
+        }
+
+        @JavascriptInterface
+        fun addCalendarEvent(title: String, location: String, description: String, startMillis: Long, endMillis: Long): Boolean {
+            val hasWrite = ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.WRITE_CALENDAR) == PackageManager.PERMISSION_GRANTED
+            val hasRead = ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
+            if (hasWrite && hasRead) {
+                try {
+                    var calId: Long? = null
+                    val proj = arrayOf(CalendarContract.Calendars._ID, CalendarContract.Calendars.IS_PRIMARY)
+                    contentResolver.query(
+                        CalendarContract.Calendars.CONTENT_URI,
+                        proj,
+                        "${CalendarContract.Calendars.VISIBLE} = 1",
+                        null,
+                        null
+                    )?.use { cur ->
+                        while (cur.moveToNext()) {
+                            val id = cur.getLong(0)
+                            val isPrimary = if (!cur.isNull(1)) cur.getInt(1) == 1 else false
+                            if (calId == null || isPrimary) calId = id
+                        }
+                    }
+                    if (calId != null) {
+                        val evValues = ContentValues().apply {
+                            put(CalendarContract.Events.DTSTART, startMillis)
+                            put(CalendarContract.Events.DTEND, endMillis)
+                            put(CalendarContract.Events.TITLE, title)
+                            put(CalendarContract.Events.EVENT_LOCATION, location)
+                            put(CalendarContract.Events.DESCRIPTION, description)
+                            put(CalendarContract.Events.CALENDAR_ID, calId)
+                            put(CalendarContract.Events.EVENT_TIMEZONE, TimeZone.getDefault().id)
+                            put(CalendarContract.Events.HAS_ALARM, 1)
+                        }
+                        val inserted = contentResolver.insert(CalendarContract.Events.CONTENT_URI, evValues)
+                        val eventId = inserted?.lastPathSegment?.toLongOrNull()
+                        if (eventId != null) {
+                            val remValues = ContentValues().apply {
+                                put(CalendarContract.Reminders.MINUTES, 60)
+                                put(CalendarContract.Reminders.EVENT_ID, eventId)
+                                put(CalendarContract.Reminders.METHOD, CalendarContract.Reminders.METHOD_ALERT)
+                            }
+                            contentResolver.insert(CalendarContract.Reminders.CONTENT_URI, remValues)
+                            showNotification("Tersimpan ke Kalender HP", "$title ($location) dengan pengingat 60 menit sebelum acara.")
+                            return true
+                        }
+                    }
+                } catch (_: Exception) {}
+            } else {
+                runOnUiThread {
+                    multiPermLauncher.launch(arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR))
+                }
+            }
+            runOnUiThread {
+                val calIntent = Intent(Intent.ACTION_INSERT).apply {
+                    data = CalendarContract.Events.CONTENT_URI
+                    putExtra(CalendarContract.Events.TITLE, title)
+                    putExtra(CalendarContract.Events.EVENT_LOCATION, location)
+                    putExtra(CalendarContract.Events.DESCRIPTION, description)
+                    putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, startMillis)
+                    putExtra(CalendarContract.EXTRA_EVENT_END_TIME, endMillis)
+                }
+                startActivity(calIntent)
+            }
+            return true
+        }
+
+        private fun saveBytesToDeviceStorage(bytes: ByteArray, fileName: String, mimeType: String): String {
+            return try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    val isImg = mimeType.startsWith("image/")
+                    val collection = if (isImg) MediaStore.Images.Media.EXTERNAL_CONTENT_URI else MediaStore.Downloads.EXTERNAL_CONTENT_URI
+                    val relDir = (if (isImg) Environment.DIRECTORY_PICTURES else Environment.DIRECTORY_DOWNLOADS) + "/WargaKITA"
+                    val values = ContentValues().apply {
+                        put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
+                        put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
+                        put(MediaStore.MediaColumns.RELATIVE_PATH, relDir)
+                    }
+                    val itemUri = contentResolver.insert(collection, values)
+                    if (itemUri != null) {
+                        contentResolver.openOutputStream(itemUri)?.use { it.write(bytes) }
+                        return relDir
+                    }
+                } else {
+                    val dlDir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "WargaKITA")
+                    if (!dlDir.exists()) dlDir.mkdirs()
+                    File(dlDir, fileName).writeBytes(bytes)
+                    return "Download/WargaKITA"
+                }
+                ""
+            } catch (_: Exception) {
+                ""
+            }
+        }
+
+
+        @JavascriptInterface
+        fun syncWargaKITAEvents(eventsJson: String) {
+            val hasWrite = ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.WRITE_CALENDAR) == PackageManager.PERMISSION_GRANTED
+            val hasRead = ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
+            if (!hasWrite || !hasRead) {
+                Thread {
+                    synchronized(calSyncLock) {
+                        EventReminderReceiver.saveAndSchedule(this@MainActivity, eventsJson)
+                    }
+                }.start()
+                if (!askedCalPermOnce) {
+                    askedCalPermOnce = true
+                    runOnUiThread {
+                        multiPermLauncher.launch(arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR))
+                    }
+                }
+                return
+            }
+            Thread {
+                synchronized(calSyncLock) {
+                    try {
+                        val nowMs = System.currentTimeMillis()
+                        val arr = org.json.JSONArray(eventsJson)
+                        val activeKeys = HashSet<String>()
+                        val desiredByKey = HashMap<String, org.json.JSONObject>()
+                        val desiredSignatures = HashSet<String>()
+                        val desired = ArrayList<org.json.JSONObject>()
+                        for (i in 0 until arr.length()) {
+                            val obj = arr.getJSONObject(i)
+                            val key = obj.optString("key", "").trim()
+                            val startMs = obj.optLong("startMs", 0L)
+                            val endMs = obj.optLong("endMs", startMs + 3600_000L)
+                            if (key.isNotEmpty() && startMs > 0L && endMs > nowMs && activeKeys.add(key)) {
+                                desiredByKey[key] = obj
+                                desired.add(obj)
+                                val normTitle = obj.optString("title", "").trim().lowercase(Locale.ROOT)
+                                if (normTitle.isNotEmpty()) {
+                                    desiredSignatures.add("$normTitle|$startMs")
+                                }
+                            }
+                        }
+                        desired.sortWith(
+                            compareBy<org.json.JSONObject>(
+                                { it.optLong("startMs", 0L) },
+                                { it.optString("title", "") }
+                            )
+                        )
+
+                        // 1. Find primary visible calendar
+                        var calId = -1L
+                        val calCursor = contentResolver.query(
+                            CalendarContract.Calendars.CONTENT_URI,
+                            arrayOf(CalendarContract.Calendars._ID, CalendarContract.Calendars.IS_PRIMARY),
+                            "${CalendarContract.Calendars.VISIBLE} = 1",
+                            null, null
+                        )
+                        calCursor?.use {
+                            while (it.moveToNext()) {
+                                val id = it.getLong(0)
+                                val primary = it.getInt(1)
+                                if (calId == -1L || primary == 1) calId = id
+                            }
+                        }
+                        if (calId == -1L) {
+                            EventReminderReceiver.saveAndSchedule(this@MainActivity, eventsJson)
+                            return@synchronized
+                        }
+
+                        // 2. Scan existing events in target device calendar: delete expired, removed, untagged duplicates, or modified
+                        val existingKeys = HashSet<String>()
+                        val seenInCursor = HashSet<String>()
+                        val evCursor = contentResolver.query(
+                            CalendarContract.Events.CONTENT_URI,
+                            arrayOf(
+                                CalendarContract.Events._ID,
+                                CalendarContract.Events.DESCRIPTION,
+                                CalendarContract.Events.DTSTART,
+                                CalendarContract.Events.DTEND,
+                                CalendarContract.Events.TITLE,
+                                CalendarContract.Events.EVENT_LOCATION
+                            ),
+                            "${CalendarContract.Events.CALENDAR_ID} = ?",
+                            arrayOf(calId.toString()),
+                            null
+                        )
+                        evCursor?.use {
+                            val rx = Regex("\\[WK_SYNC:([^\\]]+)\\]")
+                            while (it.moveToNext()) {
+                                val evId = it.getLong(0)
+                                val desc = it.getString(1) ?: ""
+                                val dtStart = it.getLong(2)
+                                val dtEnd = it.getLong(3)
+                                val existingTitle = it.getString(4) ?: ""
+                                val existingLoc = it.getString(5) ?: ""
+                                val m = rx.find(desc)
+                                if (m == null) {
+                                    val sig = "${existingTitle.trim().lowercase(Locale.ROOT)}|$dtStart"
+                                    val isLegacyDup = desiredSignatures.contains(sig) &&
+                                        (desc.contains("WargaKITA", ignoreCase = true) || existingLoc.contains("RT 17", ignoreCase = true))
+                                    if (isLegacyDup) {
+                                        contentResolver.delete(
+                                            CalendarContract.Events.CONTENT_URI,
+                                            "${CalendarContract.Events._ID} = ?",
+                                            arrayOf(evId.toString())
+                                        )
+                                    }
+                                    continue
+                                }
+                                val k = m.groupValues.getOrNull(1) ?: ""
+                                val effectiveEnd = if (dtEnd > 0L) dtEnd else (dtStart + 3600_000L)
+                                val expired = dtStart > 0L && effectiveEnd <= nowMs
+                                val isDupInCal = k.isNotEmpty() && !seenInCursor.add(k)
+                                val desiredObj = desiredByKey[k]
+                                var reminderMatches = true
+                                if (desiredObj != null && !isDupInCal) {
+                                    val wantRem = desiredObj.optInt("reminderMinutes", 60)
+                                    var foundRem = false
+                                    contentResolver.query(
+                                        CalendarContract.Reminders.CONTENT_URI,
+                                        arrayOf(CalendarContract.Reminders.MINUTES),
+                                        "${CalendarContract.Reminders.EVENT_ID} = ?",
+                                        arrayOf(evId.toString()),
+                                        null
+                                    )?.use { rc ->
+                                        while (rc.moveToNext()) {
+                                            if (rc.getInt(0) == wantRem) foundRem = true
+                                        }
+                                    }
+                                    reminderMatches = foundRem
+                                }
+                                val desiredDesc = if (desiredObj != null) {
+                                    (desiredObj.optString("description", "") + "\n[WK_SYNC:$k]").trim()
+                                } else ""
+                                val desiredEnd = if (desiredObj != null) {
+                                    desiredObj.optLong("endMs", desiredObj.optLong("startMs", 0L) + 3600_000L)
+                                } else 0L
+                                val changed = desiredObj != null && (
+                                    desiredObj.optLong("startMs", 0L) != dtStart ||
+                                    desiredEnd != dtEnd ||
+                                    desiredObj.optString("title", "") != existingTitle ||
+                                    desiredObj.optString("location", "") != existingLoc ||
+                                    desiredDesc != desc.trim() ||
+                                    !reminderMatches
+                                )
+                                if (expired || isDupInCal || k.isEmpty() || !activeKeys.contains(k) || changed) {
+                                    contentResolver.delete(
+                                        CalendarContract.Events.CONTENT_URI,
+                                        "${CalendarContract.Events._ID} = ?",
+                                        arrayOf(evId.toString())
+                                    )
+                                } else {
+                                    existingKeys.add(k)
+                                }
+                            }
+                        }
+
+                        // 3. Insert missing or updated active events chronologically with 60-min default reminder
+                        for (obj in desired) {
+                            val key = obj.optString("key", "").trim()
+                            if (existingKeys.contains(key)) continue
+                            val title = obj.optString("title", "Agenda WargaKITA")
+                            val loc = obj.optString("location", "RT 17 Kebonagung")
+                            val desc = (obj.optString("description", "") + "\n[WK_SYNC:$key]").trim()
+                            val startMs = obj.optLong("startMs", 0L)
+                            val endMs = obj.optLong("endMs", startMs + 3600_000L)
+                            val evValues = ContentValues().apply {
+                                put(CalendarContract.Events.DTSTART, startMs)
+                                put(CalendarContract.Events.DTEND, endMs)
+                                put(CalendarContract.Events.TITLE, title)
+                                put(CalendarContract.Events.EVENT_LOCATION, loc)
+                                put(CalendarContract.Events.DESCRIPTION, desc)
+                                put(CalendarContract.Events.CALENDAR_ID, calId)
+                                put(CalendarContract.Events.EVENT_TIMEZONE, java.util.TimeZone.getDefault().id)
+                                put(CalendarContract.Events.HAS_ALARM, 1)
+                            }
+                            val inserted = contentResolver.insert(CalendarContract.Events.CONTENT_URI, evValues)
+                            val eventId = inserted?.lastPathSegment?.toLongOrNull()
+                            if (eventId != null) {
+                                val remValues = ContentValues().apply {
+                                    put(CalendarContract.Reminders.MINUTES, obj.optInt("reminderMinutes", 60))
+                                    put(CalendarContract.Reminders.EVENT_ID, eventId)
+                                    put(CalendarContract.Reminders.METHOD, CalendarContract.Reminders.METHOD_ALERT)
+                                }
+                                contentResolver.insert(CalendarContract.Reminders.CONTENT_URI, remValues)
+                            }
+                        }
+                        // Native CalendarContract handles 60-min alerts cleanly; clear fallback alarms to avoid dual notifications
+                        EventReminderReceiver.cancelAll(this@MainActivity)
+                    } catch (_: Exception) {}
+                }
+            }.start()
+        }
+
+        @JavascriptInterface
+        fun scheduleRondaReminders(rondaJson: String) {
+            Thread {
+                RondaReminderReceiver.saveAndSchedule(this@MainActivity, rondaJson)
+            }.start()
+        }
+
+        @JavascriptInterface
+        fun saveAndShareBase64(base64Data: String, fileName: String, mimeType: String) {
+            runOnUiThread {
+                try {
+                    val bytes = Base64.decode(base64Data, Base64.DEFAULT)
+                    val savedDir = saveBytesToDeviceStorage(bytes, fileName, mimeType)
+                    val outFile = File(cacheDir, fileName)
+                    outFile.writeBytes(bytes)
+                    val uri = FileProvider.getUriForFile(this@MainActivity, "${BuildConfig.APPLICATION_ID}.fileprovider", outFile)
+                    if (savedDir.isNotEmpty()) {
+                        Toast.makeText(this@MainActivity, "Tersimpan di $savedDir/$fileName", Toast.LENGTH_SHORT).show()
+                    }
+                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                        type = mimeType
+                        putExtra(Intent.EXTRA_STREAM, uri)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    startActivity(Intent.createChooser(shareIntent, "Bagikan $fileName"))
+                } catch (_: Exception) {}
+            }
+        }
+
+        @JavascriptInterface
+        fun saveAndShareMultipleBase64(filesJson: String, mimeType: String) {
+            runOnUiThread {
+                try {
+                    val arr = org.json.JSONArray(filesJson)
+                    val uris = ArrayList<android.net.Uri>()
+                    var lastDir = ""
+                    for (i in 0 until arr.length()) {
+                        val obj = arr.getJSONObject(i)
+                        val name = obj.optString("name", "Laporan_${i + 1}.png")
+                        val b64 = obj.optString("base64", "")
+                        if (b64.isNotEmpty()) {
+                            val bytes = Base64.decode(b64, Base64.DEFAULT)
+                            val d = saveBytesToDeviceStorage(bytes, name, mimeType)
+                            if (d.isNotEmpty()) lastDir = d
+                            val outFile = File(cacheDir, name)
+                            outFile.writeBytes(bytes)
+                            uris.add(FileProvider.getUriForFile(this@MainActivity, "${BuildConfig.APPLICATION_ID}.fileprovider", outFile))
+                        }
+                    }
+                    if (lastDir.isNotEmpty() && uris.isNotEmpty()) {
+                        Toast.makeText(this@MainActivity, "${uris.size} file tersimpan di $lastDir", Toast.LENGTH_SHORT).show()
+                    }
+                    if (uris.size == 1) {
+                        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                            type = mimeType
+                            putExtra(Intent.EXTRA_STREAM, uris[0])
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        startActivity(Intent.createChooser(shareIntent, "Bagikan Laporan WargaKITA"))
+                    } else if (uris.size > 1) {
+                        val shareIntent = Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+                            type = mimeType
+                            putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        startActivity(Intent.createChooser(shareIntent, "Bagikan ${uris.size} Halaman Laporan"))
+                    }
+                } catch (_: Exception) {}
+            }
+        }
+    }
+
+    private val notifHandler = Handler(Looper.getMainLooper())
+    private val notifRunnable = object : Runnable {
+        override fun run() {
+            if (::webView.isInitialized) {
+                webView.evaluateJavascript("window.wkCheckPeriodicNotifications && window.wkCheckPeriodicNotifications()", null)
+            }
+            notifHandler.postDelayed(this, 1800000L)
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.getBooleanExtra("open_update", false)) {
+            intent.removeExtra("open_update")
+            evalJsSafe("setTimeout(function(){ window.wkCheckUpdateNow && window.wkCheckUpdateNow(); }, 400);")
+        }
+        if (intent.getBooleanExtra("open_calendar", false)) {
+            intent.removeExtra("open_calendar")
+            evalJsSafe("setTimeout(function(){ window.wkOpenCalendarSection && window.wkOpenCalendarSection(); }, 400);")
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::webView.isInitialized) {
+            webView.evaluateJavascript("window.wkCheckPeriodicNotifications && window.wkCheckPeriodicNotifications()", null)
+        }
+    }
+
+    override fun onDestroy() {
+        notifHandler.removeCallbacks(notifRunnable)
+        try { speechRecognizer?.stopListening(); speechRecognizer?.cancel(); speechRecognizer?.destroy(); speechRecognizer = null } catch (_: Exception) {}
+        try { tts?.stop(); tts?.shutdown() } catch (_: Exception) {}
+        super.onDestroy()
+    }
+
+    private var lastNightModeMask: Int = -1
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        val curNight = newConfig.uiMode and Configuration.UI_MODE_NIGHT_MASK
+        if (lastNightModeMask != -1 && curNight != lastNightModeMask && ::webView.isInitialized) {
+            webView.evaluateJavascript("window.wkOnDeviceThemeChange && window.wkOnDeviceThemeChange()", null)
+        }
+        lastNightModeMask = curNight
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        lastNightModeMask = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+        try { createNotificationChannel() } catch (_: Exception) {}
+        try {
+            tts = TextToSpeech(this) { status ->
+                if (status == TextToSpeech.SUCCESS) {
+                    val res = tts?.setLanguage(Locale("id", "ID"))
+                    ttsReady = res != TextToSpeech.LANG_MISSING_DATA && res != TextToSpeech.LANG_NOT_SUPPORTED
+                }
+            }
+        } catch (_: Exception) {}
+        try { UpdateCheckReceiver.schedulePeriodicCheck(this) } catch (_: Exception) {}
+
+        webView = WebView(this).apply {
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.allowFileAccess = false
+            @Suppress("DEPRECATION")
+            settings.allowFileAccessFromFileURLs = false
+            @Suppress("DEPRECATION")
+            settings.allowUniversalAccessFromFileURLs = false
+            settings.databaseEnabled = true
+            settings.mediaPlaybackRequiresUserGesture = false
+            settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            addJavascriptInterface(AndroidBridge(), "AndroidBridge")
+            webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+                    val uri = request?.url ?: return false
+                    val url = uri.toString()
+                    val scheme = uri.scheme?.lowercase() ?: ""
+                    if (url.lowercase(Locale.ROOT).contains(".apk") && isAllowedApkUrl(url)) {
+                        AndroidBridge().downloadAndInstallApk(url, "")
+                        return true
+                    }
+                    if (scheme in listOf("tel", "whatsapp", "mailto", "sms") ||
+                        url.startsWith("https://wa.me/") ||
+                        url.startsWith("https://api.whatsapp.com/") ||
+                        url.startsWith("https://github.com/")) {
+                        return try {
+                            startActivity(Intent(if (scheme == "tel") Intent.ACTION_DIAL else Intent.ACTION_VIEW, uri))
+                            true
+                        } catch (_: Exception) {
+                            true
+                        }
+                    }
+                    if (scheme == "intent") {
+                        return try {
+                            val parsedIntent = Intent.parseUri(url, Intent.URI_INTENT_SCHEME)
+                            parsedIntent.component = null
+                            parsedIntent.selector = null
+                            parsedIntent.addCategory(Intent.CATEGORY_BROWSABLE)
+                            val dataScheme = parsedIntent.data?.scheme?.lowercase(Locale.ROOT) ?: ""
+                            if (dataScheme !in setOf("http", "https", "tel", "mailto", "whatsapp", "sms")) {
+                                return true
+                            }
+                            startActivity(parsedIntent)
+                            true
+                        } catch (_: Exception) {
+                            true
+                        }
+                    }
+                    return false
+                }
+                override fun onPageFinished(view: WebView?, url: String?) {
+                    super.onPageFinished(view, url)
+                    if (intent?.getBooleanExtra("open_update", false) == true) {
+                        intent?.removeExtra("open_update")
+                        evalJsSafe("setTimeout(function(){ window.wkCheckUpdateNow && window.wkCheckUpdateNow(); }, 950);")
+                    }
+                    if (intent?.getBooleanExtra("open_calendar", false) == true) {
+                        intent?.removeExtra("open_calendar")
+                        evalJsSafe("setTimeout(function(){ window.wkOpenCalendarSection && window.wkOpenCalendarSection(); }, 950);")
+                    }
+                }
+            }
+            webChromeClient = object : WebChromeClient() {
+                override fun onPermissionRequest(request: PermissionRequest?) {
+                    runOnUiThread {
+                        try {
+                            if (request == null) return@runOnUiThread
+                            val origin = request.origin?.toString() ?: ""
+                            if (origin.startsWith("file://") || origin.startsWith("https://appassets.androidplatform.net")) {
+                                request.grant(request.resources)
+                            } else {
+                                request.deny()
+                            }
+                        } catch (_: Exception) {}
+                    }
+                }
+                override fun onShowFileChooser(
+                    webView: WebView?,
+                    filePathCallback: ValueCallback<Array<Uri>>?,
+                    fileChooserParams: FileChooserParams?
+                ): Boolean {
+                    this@MainActivity.filePathCallback?.onReceiveValue(null)
+                    this@MainActivity.filePathCallback = filePathCallback
+                    if (fileChooserParams?.isCaptureEnabled == true) {
+                        if (ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                            launchDirectCamera()
+                        } else {
+                            cameraPermLauncher.launch(Manifest.permission.CAMERA)
+                        }
+                        return true
+                    }
+                    val intent = fileChooserParams?.createIntent() ?: Intent(Intent.ACTION_GET_CONTENT).apply {
+                        addCategory(Intent.CATEGORY_OPENABLE)
+                        type = "image/*"
+                    }
+                    return try {
+                        galleryLauncher.launch(intent)
+                        true
+                    } catch (e: Exception) {
+                        this@MainActivity.filePathCallback = null
+                        false
+                    }
+                }
+            }
+        }
+        val resId = resources.getIdentifier("status_bar_height", "dimen", "android")
+        val fallbackTop = if (resId > 0) resources.getDimensionPixelSize(resId) else 0
+        setContentView(webView)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            webView.setOnApplyWindowInsetsListener { v, insets ->
+                val bars = insets.getInsets(WindowInsets.Type.systemBars())
+                val ime = insets.getInsets(WindowInsets.Type.ime())
+                val topM = if (bars.top > 0) bars.top else fallbackTop
+                val bottomM = maxOf(bars.bottom, ime.bottom)
+                (v.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp ->
+                    if (lp.topMargin != topM || lp.bottomMargin != bottomM || lp.leftMargin != bars.left || lp.rightMargin != bars.right) {
+                        lp.setMargins(bars.left, topM, bars.right, bottomM)
+                        v.layoutParams = lp
+                    }
+                }
+                insets
+            }
+        } else {
+            @Suppress("DEPRECATION")
+            webView.setOnApplyWindowInsetsListener { v, insets ->
+                (v.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp ->
+                    lp.setMargins(insets.systemWindowInsetLeft, insets.systemWindowInsetTop, insets.systemWindowInsetRight, insets.systemWindowInsetBottom)
+                    v.layoutParams = lp
+                }
+                insets
+            }
+        }
+        webView.loadUrl("file:///android_asset/wargakita.html")
+        try { requestInitialPermissions() } catch (_: Exception) {}
+        notifHandler.postDelayed(notifRunnable, 15000L)
+
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                webView.evaluateJavascript("(window.wkHandleBack ? window.wkHandleBack() : false)") { res ->
+                    if (res == "false" || res == "null") {
+                        if (webView.canGoBack()) webView.goBack() else finish()
+                    }
+                }
+            }
+        })
+    }
+}

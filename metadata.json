@@ -1,0 +1,6 @@
+{
+  "name": "WargaKITA 17 — RT 17 / RW 03 Kebonagung",
+  "description": "Aplikasi manajemen warga, kartu keluarga, kas RT, pelaporan keluhan warga real-time, notifikasi status laporan, dan asisten NawakAI untuk RT 17 / RW 03 Kebonagung.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

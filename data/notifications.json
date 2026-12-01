@@ -1,0 +1,44 @@
+[
+  {
+    "id": "wk-update-v1-17-0-vc30",
+    "type": "pengumuman",
+    "title": "Update WargaKITA v1.17.0 (Version Code: 30)",
+    "body": "Pembaruan terbaru WargaKITA v1.17.0 (Version Code: 30) telah dirilis! Ketuk atau buka aplikasi untuk unduh & pasang otomatis.",
+    "sender": "Developer WargaKITA",
+    "role": "developer_admin",
+    "meta": {
+      "isUpdateSignal": true,
+      "version": "v1.17.0",
+      "versionCode": 30
+    },
+    "createdAt": "2026-11-27T11:43:30.000Z"
+  },
+  {
+    "id": "wk-1795740835114-98dfq",
+    "type": "pengumuman",
+    "title": "Pembaruan WargaKITA v1.17.0 Tersedia",
+    "body": "Pembaruan terbaru WargaKITA v1.17.0 (Unduh & Pasang APK langsung di aplikasi, perbaikan dropdown & NawakAI) sudah rilis! Ketuk Tab Lainnya > Unduh APK Terbaru atau Cek Update Aplikasi.",
+    "sender": "DEVELOPER",
+    "role": "developer_admin",
+    "meta": {
+      "isUpdateSignal": true,
+      "version": "v1.17.0",
+      "pushedAt": "2026-11-27T00:53:55.114Z"
+    },
+    "createdAt": "2026-11-27T00:53:55.114Z"
+  },
+  {
+    "id": "wk-1795740814632-5mh1b",
+    "type": "pengumuman",
+    "title": "Pembaruan WargaKITA v1.17.0 Tersedia",
+    "body": "Pembaruan terbaru WargaKITA v1.17.0 (Unduh & Pasang APK langsung di aplikasi, perbaikan dropdown & NawakAI) sudah tersedia! Buka Tab Lainnya > Unduh APK Terbaru atau Cek Update Aplikasi.",
+    "sender": "DEVELOPER",
+    "role": "developer_admin",
+    "meta": {
+      "isUpdateSignal": true,
+      "version": "v1.17.0",
+      "pushedAt": "2026-11-27T00:53:34.632Z"
+    },
+    "createdAt": "2026-11-27T00:53:34.632Z"
+  }
+]

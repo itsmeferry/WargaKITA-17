@@ -1,3 +1,20 @@
+## [1.17.1] — 2026-12-01 (`applicationId = com.wargakita17.fsw`, `versionCode = 30`, Owner: `itsmefsw`)
+
+- **Detail Aplikasi:** Application ID `com.wargakita17.fsw` • Owner `itsmefsw` • Portofolio `https://itsmefsw-portfolio.ai.studio/`
+
+### Pembaruan Antarmuka & Detail Aplikasi
+- **Menu Dropdown Mengambang Bersih (`openBlurSelectPicker`):** Mengganti modal layar penuh bertema gelap/radio-button menjadi menu dropdown mengambang yang langsung menempel di bawah/atas tombol pemilih secara responsif, tanpa header/tombol silang/lingkaran radio, dengan sorotan item aktif yang lembut, animasi halus, serta penutupan otomatis saat klik di luar, gulir, Escape, atau tombol Back Android.
+- **Identitas Aplikasi Baru:** Memperbarui `applicationId = "com.wargakita17.fsw"` pada konfigurasi Android Gradle dan menampilkan detail **Application ID**, **Owner (`itsmefsw`)**, serta tautan **Portofolio (`https://itsmefsw-portfolio.ai.studio/`)** di kartu informasi aplikasi tab **Lainnya** dan layar masuk.
+
+### Pembaruan Integrasi Kalender & Sinkronisasi Android
+Integrasi kalender sudah ditinjau dan diperbaiki agar setiap jadwal kegiatan hanya muncul satu kali secara kronologis, baik di daftar Kalender Kegiatan Warga maupun di form/NawakAI dengan pencegahan input ganda dan zona waktu WIB. Pada sisi Android, sinkronisasi ke kalender HP kini berjalan terurut dengan penguncian agar entri duplikat di kalender sistem terhapus otomatis dan pengingat 60 menit sebelum acara tidak terpicu dua kali antara kalender sistem dan notifikasi aplikasi
+
+### Perbaikan Audit Menyeluruh (Kritis, Sedang & Rendah)
+- **Keamanan Backend & Real-Time (`server.ts`, `.env.example`, `vite.config.ts`):** Menambahkan verifikasi token Bearer/JWT Supabase aktif (`verifySupabaseUser`) dan otorisasi peran (RBAC) pada endpoint `/api/notifications/recent`, `/api/notifications/broadcast`, dan seluruh event WebSocket `/ws`, menimpa `sender`/`role` di sisi server, serta mengganti `__dirname` dengan `import.meta.dirname`.
+- **Android APK (`android/`):** Mengatur `applicationId = "com.wargakita17.fsw"`, menyesuaikan otoritas `FileProvider` ke `${BuildConfig.APPLICATION_ID}.fileprovider`, menambahkan ikon launcher adaptif + PNG semua densitas & `file_paths.xml`, memperketat allowlist host HTTPS + batas redirect unduhan APK/Drive, membersihkan `intent:` URI & izin WebView berbasis origin, menambahkan timeout jaringan pada `UpdateCheckReceiver`, serta mengamankan pemetaan request code & jadwal `EventReminderReceiver` / `RondaReminderReceiver` dengan penguncian terurut.
+- **Migrasi Database & RPC (`supabase/005_developer_user_management.sql` & `011_audit_fixes_and_missing_rpcs.sql`):** Menambahkan verifikasi akun aktif & allowlist role pada manajemen user, tabel `community_events`, kolom opsional yang sebelumnya hilang (`residents.notes`, `cash_transactions.{payment_method, approval_status, approved_by, approved_at, idempotency_key}`, `audit_logs.timestamp`), `households.household_number` nullable dengan validasi 16 digit opsional, RPC `complete_first_password_change`, `developer_reset_user_password`, `developer_reset_monthly_data`, `record_payments_batch_atomic` (1 kuitansi per transaksi batch termasuk metode `QRIS`, dengan penentuan `approval_status` otomatis di server), serta kebijakan RLS lengkap.
+- **Frontend & Sinkronisasi Asset (`index.html` & `android/app/src/main/assets/wargakita.html`):** Menyeragamkan seluruh tanggal/periode ke WIB (`UTC+7`), menerapkan paginasi `fetchAllRows` tanpa batas keras 150/1000 baris, memuat transaksi `pending` lintas bulan secara konsisten, menerapkan pelolosan HTML (`escHtml`) & validasi URL media aman (`isSafeMediaUrl`, dukungan PDF nota) di seluruh modal dan daftar, memperbarui NawakAI dengan izin granular & RPC batch, menghilangkan kedipan saat pencarian Cash RT, serta menyinkronkan penuh `wargakita.html` dengan `index.html`.
+
 ## [1.17.0] — 2026-11-27 (`versionCode = 30`)
 
 ### Desain Android 17 (Material 3 Expressive), Dark Mode & Navigasi Responsif

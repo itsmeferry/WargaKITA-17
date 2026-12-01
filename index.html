@@ -309,6 +309,109 @@
       border-color: #2a3950;
       color: #f8fafc;
     }
+    @keyframes wkDropDownIn {
+      from { opacity: 0; transform: translate3d(0, -6px, 0) scaleY(0.96); }
+      to { opacity: 1; transform: translate3d(0, 0, 0) scaleY(1); }
+    }
+    @keyframes wkDropUpIn {
+      from { opacity: 0; transform: translate3d(0, 6px, 0) scaleY(0.96); }
+      to { opacity: 1; transform: translate3d(0, 0, 0) scaleY(1); }
+    }
+    @keyframes wkDropOut {
+      from { opacity: 1; transform: translate3d(0, 0, 0) scaleY(1); }
+      to { opacity: 0; transform: translate3d(0, -4px, 0) scaleY(0.97); }
+    }
+    .wk-select-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      background: transparent;
+    }
+    .wk-select-menu {
+      position: fixed;
+      margin: 0;
+      background: #ffffff;
+      color: #0f172a;
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      border-radius: 14px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16), 0 2px 8px rgba(15, 23, 42, 0.06);
+      overflow: hidden;
+      will-change: transform, opacity;
+      transform-origin: top center;
+      animation: wkDropDownIn 160ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .wk-select-menu.open-up {
+      transform-origin: bottom center;
+      animation: wkDropUpIn 160ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .wk-select-menu.is-closing {
+      animation: wkDropOut 110ms ease-in forwards;
+      pointer-events: none;
+    }
+    html.wk-dark .wk-select-menu {
+      background: #1a2438;
+      color: #f8fafc;
+      border-color: #2b3c58;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.48), 0 4px 12px rgba(0, 0, 0, 0.25);
+    }
+    .wk-select-list {
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      padding: 6px 0;
+      scrollbar-width: thin !important;
+      scrollbar-color: rgba(100, 116, 139, 0.35) transparent !important;
+    }
+    .wk-select-list::-webkit-scrollbar {
+      display: block !important;
+      width: 4px !important;
+    }
+    .wk-select-list::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.35);
+      border-radius: 999px;
+    }
+    .wk-select-item {
+      width: 100%;
+      min-height: 46px;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      text-align: left;
+      font-size: 13.5px;
+      line-height: 1.35;
+      font-weight: 400;
+      color: inherit;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      transition: background-color 120ms ease;
+    }
+    .wk-select-item:hover:not(:disabled) {
+      background: rgba(15, 23, 42, 0.045);
+    }
+    .wk-select-item:active:not(:disabled) {
+      background: rgba(15, 23, 42, 0.08);
+    }
+    .wk-select-item.is-selected {
+      background: #eceef2;
+      color: #0f172a;
+      font-weight: 600;
+    }
+    html.wk-dark .wk-select-item:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.06);
+    }
+    html.wk-dark .wk-select-item:active:not(:disabled) {
+      background: rgba(255, 255, 255, 0.1);
+    }
+    html.wk-dark .wk-select-item.is-selected {
+      background: rgba(96, 165, 250, 0.22);
+      color: #f8fafc;
+      font-weight: 600;
+    }
+    .wk-select-item:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
     html.wk-dark .nawak-gemini-modal textarea#nawakInput::placeholder,
     .nawak-gemini-modal textarea#nawakInput::placeholder {
       color: var(--ng-done-step) !important;
@@ -999,6 +1102,9 @@ function saveProfileExtra(uid, obj) {
 const APP_VERSION = "v1.17.0";
 const APP_VERSION_CODE = 30;
 const APP_BUILD_EPOCH = 1795778800000;
+const APP_APPLICATION_ID = "com.wargakita17.fsw";
+const APP_OWNER = "itsmefsw";
+const APP_PORTFOLIO_URL = "https://itsmefsw-portfolio.ai.studio/";
 const GITHUB_REPO_URL = "https://github.com/itsmeferry/WargaKITA-17";
 const GITHUB_RELEASE_URL = "https://github.com/itsmeferry/WargaKITA-17/releases/latest";
 const GITHUB_API_LATEST_URL = "https://api.github.com/repos/itsmeferry/WargaKITA-17/releases/latest";
@@ -1325,10 +1431,10 @@ const state = {
   profile: null,
   activeTab: "dashboard",
   selectedHouseholdId: null,
-  periodMonth: new Date().getMonth() + 1,
-  periodYear: new Date().getFullYear(),
-  calMonth: new Date().getMonth() + 1,
-  calYear: new Date().getFullYear(),
+  periodMonth: new Date(Date.now() + 7 * 3600000).getUTCMonth() + 1,
+  periodYear: new Date(Date.now() + 7 * 3600000).getUTCFullYear(),
+  calMonth: new Date(Date.now() + 7 * 3600000).getUTCMonth() + 1,
+  calYear: new Date(Date.now() + 7 * 3600000).getUTCFullYear(),
   selectedCalDate: "",
   openingBalance: 0,
   feeCategories: [],
@@ -1339,6 +1445,7 @@ const state = {
   payments: [],
   allocations: [],
   cashTransactions: [],
+  pendingCashTransactions: [],
   communityEvents: [],
   auditLogs: [],
   lastRealtimeSyncAt: null,
@@ -1450,14 +1557,14 @@ function sanitizeFilePart(str) {
 }
 
 function buildReceiptStoragePath(txType, fileNameBase, origFileName) {
-  const now = new Date();
-  const yr = now.getFullYear();
-  const moNum = String(now.getMonth() + 1).padStart(2, "0");
-  const moName = MONTHS[now.getMonth()] || moNum;
+  const wib = new Date(Date.now() + 7 * 3600000);
+  const yr = wib.getUTCFullYear();
+  const moNum = String(wib.getUTCMonth() + 1).padStart(2, "0");
+  const moName = MONTHS[wib.getUTCMonth()] || moNum;
   const folderType = txType === "expense" ? "PENGELUARAN" : "PEMASUKKAN";
   const extMatch = String(origFileName || "foto.jpg").match(/\.([a-zA-Z0-9]+)$/);
   const ext = extMatch ? extMatch[1].toLowerCase() : "jpg";
-  const stamp = String(now.getHours()).padStart(2,"0") + String(now.getMinutes()).padStart(2,"0") + String(now.getSeconds()).padStart(2,"0");
+  const stamp = String(wib.getUTCHours()).padStart(2,"0") + String(wib.getUTCMinutes()).padStart(2,"0") + String(wib.getUTCSeconds()).padStart(2,"0");
   return `${yr}/${moNum}-${moName}/${folderType}/${fileNameBase}_${stamp}.${ext}`;
 }
 
@@ -1484,7 +1591,7 @@ let cashDonutInstance = null;
 function formatRp(n) { return "Rp " + Number(n || 0).toLocaleString("id-ID"); }
 function maskLast4(val) { return val ? "••••" + String(val).slice(-4) : "-"; }
 function greetingText() {
-  const h = new Date().getHours();
+  const h = new Date(Date.now() + 7 * 3600000).getUTCHours();
   if (h < 11) return "Selamat Pagi,";
   if (h < 15) return "Selamat Siang,";
   if (h < 18) return "Selamat Sore,";
@@ -1693,62 +1800,135 @@ function showConfirmModal({ title = "Konfirmasi Tindakan", message = "Apakah And
 function openBlurSelectPicker(sel) {
   if (!sel || sel.disabled) return;
   const ex = document.getElementById("wkBlurSelectOverlay");
-  if (ex) ex.remove();
+  if (ex) {
+    const sameTarget = ex._wkTargetSelect === sel;
+    if (typeof ex._wkClose === "function") ex._wkClose(true);
+    else ex.remove();
+    if (sameTarget) return;
+  }
   const opts = Array.from(sel.options || []);
   if (!opts.length) return;
-  let title = sel.getAttribute("aria-label") || "";
-  if (!title) {
-    const prevLbl = sel.previousElementSibling;
-    if (prevLbl && prevLbl.tagName === "LABEL") title = prevLbl.textContent.trim();
-  }
-  if (!title) title = "Pilih Opsi";
 
   const openedAt = Date.now();
   window.__wkLastBlurSelectTs = openedAt;
   try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (_) {}
 
+  const rect = sel.getBoundingClientRect();
+  const vv = window.visualViewport;
+  const vw = (vv ? vv.width : window.innerWidth) || document.documentElement.clientWidth || 360;
+  const vh = (vv ? vv.height : window.innerHeight) || document.documentElement.clientHeight || 640;
+  const vpTop = vv ? vv.offsetTop : 0;
+  const vpLeft = vv ? vv.offsetLeft : 0;
+
+  const menuWidth = Math.min(vw - 24, Math.max(rect.width, 210));
+  let left = rect.left;
+  if (left + menuWidth > vpLeft + vw - 12) left = vpLeft + vw - 12 - menuWidth;
+  if (left < vpLeft + 12) left = vpLeft + 12;
+
+  const spaceBelow = (vpTop + vh) - rect.bottom - 12;
+  const spaceAbove = rect.top - vpTop - 12;
+  const estHeight = Math.min(312, opts.length * 46 + 12);
+  const openUp = spaceBelow < Math.min(200, estHeight) && spaceAbove > spaceBelow;
+  const maxHeight = Math.max(140, Math.min(312, openUp ? spaceAbove : spaceBelow));
+
   const ov = document.createElement("div");
   ov.id = "wkBlurSelectOverlay";
-  ov.className = "fixed inset-0 z-[100] wk-blur-backdrop flex items-center justify-center p-4";
-  ov.innerHTML = `
-    <div class="wk-blur-sheet w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden transition-transform duration-150">
-      <div class="px-4 py-3 border-b border-slate-200/70 dark:border-slate-700/60 flex items-center justify-between">
-        <p class="text-xs font-bold text-slate-800 truncate">${title}</p>
-        <button type="button" id="wkBlurSelClose" class="w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 flex items-center justify-center text-xs font-bold">✕</button>
-      </div>
-      <div class="max-h-[62vh] overflow-y-auto divide-y divide-slate-200/60 dark:divide-slate-700/50">
-        ${opts.map((o, i) => {
-          const active = o.value === sel.value;
-          return `
-            <button type="button" data-blur-opt="${i}" class="w-full px-4 py-3 flex items-center justify-between gap-3 text-left text-xs transition ${active ? 'bg-[#eff6ff] text-[#1d4ed8] font-bold' : 'text-slate-700 hover:bg-slate-100/60'}">
-              <span class="leading-snug">${o.textContent}</span>
-              <span class="w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${active ? 'border-[#1d4ed8]' : 'border-slate-400'}">
-                ${active ? '<span class="w-2 h-2 rounded-full bg-[#1d4ed8]"></span>' : ''}
-              </span>
-            </button>
-          `;
-        }).join("")}
-      </div>
-    </div>
-  `;
+  ov.className = "wk-select-backdrop";
+  ov._wkTargetSelect = sel;
+
+  const menu = document.createElement("div");
+  menu.className = "wk-select-menu" + (openUp ? " open-up" : "");
+  menu.setAttribute("role", "listbox");
+  menu.style.width = `${Math.round(menuWidth)}px`;
+  menu.style.left = `${Math.round(left)}px`;
+  if (openUp) {
+    menu.style.bottom = `${Math.round(Math.max(12, window.innerHeight - rect.top + 4))}px`;
+  } else {
+    menu.style.top = `${Math.round(Math.min(vpTop + vh - 152, Math.max(12, rect.bottom + 4)))}px`;
+  }
+
+  const list = document.createElement("div");
+  list.className = "wk-select-list";
+  list.style.maxHeight = `${Math.round(maxHeight)}px`;
+  list.innerHTML = opts.map((o, i) => {
+    const active = o.value === sel.value;
+    const isDisabled = !!o.disabled;
+    return `<button type="button" role="option" aria-selected="${active ? "true" : "false"}" data-blur-opt="${i}" ${isDisabled ? "disabled" : ""} class="wk-select-item ${active ? "is-selected" : ""}"><span class="truncate w-full">${escHtml(o.textContent || "")}</span></button>`;
+  }).join("");
+
+  menu.appendChild(list);
+  ov.appendChild(menu);
   document.body.appendChild(ov);
-  ov.onclick = (e) => {
-    if (Date.now() - openedAt < 220) return;
-    if (e.target === ov) ov.remove();
+  sel.dataset.wkSelectOpen = "1";
+
+  let closed = false;
+  const cleanupListeners = () => {
+    document.removeEventListener("keydown", onKeyDown, true);
+    document.removeEventListener("scroll", onOuterScroll, true);
+    window.removeEventListener("resize", onResize);
+    delete sel.dataset.wkSelectOpen;
   };
-  document.getElementById("wkBlurSelClose").onclick = () => ov.remove();
-  ov.querySelectorAll("[data-blur-opt]").forEach(btn => {
-    btn.onclick = () => {
-      if (Date.now() - openedAt < 180) return;
+  const closeMenu = (immediate = false) => {
+    if (closed) return;
+    closed = true;
+    cleanupListeners();
+    if (immediate) {
+      ov.remove();
+      return;
+    }
+    menu.classList.add("is-closing");
+    setTimeout(() => ov.remove(), 115);
+  };
+  ov._wkClose = closeMenu;
+
+  const onKeyDown = (e) => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      closeMenu(false);
+    }
+  };
+  const onOuterScroll = (e) => {
+    if (list.contains(e.target)) return;
+    closeMenu(true);
+  };
+  const onResize = () => closeMenu(true);
+
+  document.addEventListener("keydown", onKeyDown, true);
+  document.addEventListener("scroll", onOuterScroll, true);
+  window.addEventListener("resize", onResize, { passive: true });
+
+  ov.addEventListener("click", (e) => {
+    if (e.target === ov) {
+      if (Date.now() - openedAt < 120) return;
+      closeMenu(false);
+    }
+  });
+
+  list.querySelectorAll("[data-blur-opt]").forEach(btn => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (btn.disabled) return;
       const idx = Number(btn.getAttribute("data-blur-opt"));
       const chosen = opts[idx];
       if (chosen) {
+        const changed = sel.value !== chosen.value;
         sel.value = chosen.value;
-        sel.dispatchEvent(new Event("change", { bubbles: true }));
+        if (changed) sel.dispatchEvent(new Event("change", { bubbles: true }));
       }
-      ov.remove();
-    };
+      closeMenu(false);
+    });
   });
+
+  const activeItem = list.querySelector(".wk-select-item.is-selected");
+  if (activeItem) {
+    requestAnimationFrame(() => {
+      try {
+        const targetScroll = activeItem.offsetTop - (list.clientHeight / 2) + (activeItem.offsetHeight / 2);
+        list.scrollTop = Math.max(0, targetScroll);
+      } catch (_) {}
+    });
+  }
 }
 
 if (!window.__wkSelectScrollGuardInit) {
@@ -1916,6 +2096,19 @@ async function logUserActivity(action, entityType, entityId, reason) {
 function escHtml(v) {
   return String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
+function isSafeMediaUrl(url) {
+  const s = String(url || "").trim();
+  if (!s) return "";
+  if (/^https:\/\//i.test(s) || /^data:image\/(png|jpe?g|webp|gif|svg\+xml);base64,/i.test(s) || /^data:application\/pdf;base64,/i.test(s)) {
+    return s;
+  }
+  return "";
+}
+function isPdfMediaUrl(url, fileName = "") {
+  const s = String(url || "").trim().toLowerCase();
+  const fn = String(fileName || "").trim().toLowerCase();
+  return s.startsWith("data:application/pdf") || /\.pdf($|[?#])/.test(s) || fn.endsWith(".pdf");
+}
 function getDisplayFamilyRole(m) {
   if (!m) return "-";
   const rel = String(m.family_relationship || "").trim();
@@ -1980,7 +2173,7 @@ function getNikBirthDateIso(nik, relRank) {
   const yy = parseInt(clean.slice(10, 12), 10);
   if (dd > 40) dd -= 40;
   if (dd < 1 || dd > 31 || mm < 1 || mm > 12 || isNaN(yy)) return "";
-  const nowYear = new Date().getFullYear();
+  const nowYear = Number(getWibTodayIso().slice(0, 4));
   const curYY = nowYear % 100;
   let yyyy = yy > curYY ? (1900 + yy) : (2000 + yy);
   if (yyyy > 2000 && (nowYear - yyyy) < 20 && (relRank <= 2 || relRank === 6 || relRank === 7)) {
@@ -1992,6 +2185,175 @@ function getSortableBirthDate(m) {
   const direct = normalizeBirthDateIso(m?.birth_date);
   if (direct) return direct;
   return getNikBirthDateIso(m?.nik, Math.floor(getFamilyRoleRank(m)));
+}
+
+function validateIndonesianNik(rawNik, options = {}) {
+  const {
+    required = true,
+    excludeResidentId = null,
+    batchNiks = null,
+    residents = (typeof state !== "undefined" && Array.isArray(state.residents) ? state.residents : [])
+  } = options;
+  const rawStr = String(rawNik || "").trim();
+  if (!rawStr) {
+    return {
+      valid: !required,
+      nik: "",
+      code: "EMPTY",
+      error: required ? "NIK (16 digit) wajib diisi sebelum disimpan." : "",
+      infoText: required ? "" : "Opsional (kosong)"
+    };
+  }
+  if (/\D/.test(rawStr)) {
+    return {
+      valid: false,
+      nik: rawStr,
+      code: "NON_DIGIT",
+      error: "NIK hanya boleh berisi 16 digit angka (0–9)."
+    };
+  }
+  if (rawStr.length !== 16) {
+    return {
+      valid: false,
+      nik: rawStr,
+      code: "LENGTH",
+      error: `NIK harus tepat 16 digit (terisi ${rawStr.length}/16 digit).`
+    };
+  }
+  if (/^(\d)\1{15}$/.test(rawStr)) {
+    return {
+      valid: false,
+      nik: rawStr,
+      code: "REPEATED",
+      error: "NIK tidak valid (tidak boleh angka berulang semua)."
+    };
+  }
+  const prov = rawStr.slice(0, 2);
+  const kab = rawStr.slice(2, 4);
+  const kec = rawStr.slice(4, 6);
+  if (prov === "00" || kab === "00" || kec === "00") {
+    return {
+      valid: false,
+      nik: rawStr,
+      code: "WILAYAH",
+      error: "Kode wilayah NIK (6 digit awal) tidak valid."
+    };
+  }
+  const ddRaw = parseInt(rawStr.slice(6, 8), 10);
+  const mm = parseInt(rawStr.slice(8, 10), 10);
+  const yy = parseInt(rawStr.slice(10, 12), 10);
+  const isFemale = ddRaw > 40;
+  const dd = isFemale ? ddRaw - 40 : ddRaw;
+  if (mm < 1 || mm > 12 || dd < 1 || dd > 31) {
+    return {
+      valid: false,
+      nik: rawStr,
+      code: "DATE_RANGE",
+      error: "Tanggal/bulan lahir pada digit 7–12 NIK tidak valid."
+    };
+  }
+  const nowYear = Number(getWibTodayIso().slice(0, 4));
+  const curYY = nowYear % 100;
+  const yyyy = yy > curYY ? (1900 + yy) : (2000 + yy);
+  const maxDay = new Date(yyyy, mm, 0).getDate();
+  const isLeapSpecial = (mm === 2 && dd === 29 && yy === 0);
+  if (!isLeapSpecial && dd > maxDay) {
+    return {
+      valid: false,
+      nik: rawStr,
+      code: "CALENDAR_DATE",
+      error: `Tanggal lahir pada NIK (${String(dd).padStart(2, "0")}/${String(mm).padStart(2, "0")}) tidak valid.`
+    };
+  }
+  const seq = rawStr.slice(12, 16);
+  if (seq === "0000") {
+    return {
+      valid: false,
+      nik: rawStr,
+      code: "SEQ",
+      error: "4 digit nomor urut NIK terakhir tidak boleh 0000."
+    };
+  }
+  if (batchNiks && ((batchNiks instanceof Set && batchNiks.has(rawStr)) || (Array.isArray(batchNiks) && batchNiks.includes(rawStr)))) {
+    return {
+      valid: false,
+      nik: rawStr,
+      code: "DUP_BATCH",
+      error: "NIK ganda dengan anggota keluarga lain di form ini."
+    };
+  }
+  const dup = (residents || []).find(r =>
+    String(r.nik || "").trim() === rawStr &&
+    String(r.id || "") !== String(excludeResidentId || "")
+  );
+  if (dup) {
+    return {
+      valid: false,
+      nik: rawStr,
+      code: "DUPLICATE",
+      error: `NIK sudah terdaftar atas nama ${dup.full_name || "warga lain"}.`
+    };
+  }
+  const gender = isFemale ? "Perempuan" : "Laki-laki";
+  const ddStr = String(dd).padStart(2, "0");
+  const mmStr = String(mm).padStart(2, "0");
+  return {
+    valid: true,
+    nik: rawStr,
+    wilayahCode: rawStr.slice(0, 6),
+    gender,
+    birthDateIso: `${yyyy}-${mmStr}-${ddStr}`,
+    birthDateDisplay: `${ddStr}/${mmStr}/${yyyy}`,
+    serial: seq,
+    infoText: `NIK valid • ${gender} • Lahir ${ddStr}/${mmStr}/${yyyy}`
+  };
+}
+
+function bindLiveNikField(inputEl, feedbackEl, opts = {}) {
+  if (!inputEl) return () => ({ valid: false });
+  const renderFeedback = (valOverride) => {
+    const cleaned = String(valOverride !== undefined ? valOverride : inputEl.value || "").replace(/\D/g, "").slice(0, 16);
+    if (inputEl.value !== cleaned) inputEl.value = cleaned;
+    const res = validateIndonesianNik(cleaned, {
+      required: opts.required !== false,
+      excludeResidentId: opts.excludeResidentId || null,
+      batchNiks: typeof opts.getBatchNiks === "function" ? opts.getBatchNiks() : null
+    });
+    inputEl.classList.remove("border-slate-200", "border-emerald-500", "border-amber-400", "border-rose-500", "ring-2", "ring-rose-200");
+    if (!cleaned) {
+      inputEl.classList.add("border-slate-200");
+      if (feedbackEl) {
+        feedbackEl.className = "text-[10.5px] mt-1 text-slate-400";
+        feedbackEl.textContent = "Wajib 16 digit angka sesuai KTP/KK (0/16)";
+      }
+    } else if (res.valid) {
+      inputEl.classList.add("border-emerald-500");
+      if (feedbackEl) {
+        feedbackEl.className = "text-[10.5px] mt-1 font-semibold text-emerald-600";
+        feedbackEl.textContent = `✓ ${res.infoText}`;
+      }
+      if (typeof opts.onValidNik === "function") opts.onValidNik(res);
+    } else if (cleaned.length < 16) {
+      inputEl.classList.add("border-amber-400");
+      if (feedbackEl) {
+        feedbackEl.className = "text-[10.5px] mt-1 font-medium text-amber-600";
+        feedbackEl.textContent = `${cleaned.length}/16 digit — kurang ${16 - cleaned.length} digit`;
+      }
+    } else {
+      inputEl.classList.add("border-rose-500");
+      if (feedbackEl) {
+        feedbackEl.className = "text-[10.5px] mt-1 font-semibold text-rose-600";
+        feedbackEl.textContent = `✕ ${res.error}`;
+      }
+    }
+    return res;
+  };
+  inputEl.addEventListener("input", () => {
+    if (typeof opts.onBeforeValidate === "function") opts.onBeforeValidate(inputEl.value);
+    renderFeedback();
+  });
+  renderFeedback();
+  return renderFeedback;
 }
 function sortKKMembers(members, effectiveHead = null) {
   const list = [...(members || [])];
@@ -2111,7 +2473,7 @@ function updateRealtimeHeaderBadge() {
   }
   const bellBadge = document.getElementById("wkBellBadge");
   const pendingCount = getPerms().canApprove
-    ? enrichCashTransactions().filter(t => t._approval === "pending").length
+    ? getAllPendingCashTransactions().length
     : 0;
   const totalNotif = pendingCount + (state.unreadLiveNotifCount || 0);
   if (bellBadge) {
@@ -2173,12 +2535,30 @@ function handleIncomingNeighborhoodNotif(item, silent = false) {
   }
 }
 
+function disconnectNeighborhoodWS() {
+  if (__wkWSPingTimer) { clearInterval(__wkWSPingTimer); __wkWSPingTimer = null; }
+  if (__wkWSReconnectTimer) { clearTimeout(__wkWSReconnectTimer); __wkWSReconnectTimer = null; }
+  if (__wkWS) {
+    try { __wkWS.onclose = null; __wkWS.onerror = null; __wkWS.close(); } catch (_) {}
+    __wkWS = null;
+  }
+  state.wsConnected = false;
+  updateRealtimeHeaderBadge();
+}
+
 function connectNeighborhoodWS() {
   if (typeof WebSocket === "undefined") return;
+  if (!/^https?:$/.test(window.location.protocol)) {
+    state.wsConnected = false;
+    updateRealtimeHeaderBadge();
+    return;
+  }
+  const token = state.session?.access_token;
+  if (!token) return;
   if (__wkWS && (__wkWS.readyState === WebSocket.OPEN || __wkWS.readyState === WebSocket.CONNECTING)) return;
   try {
     const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
-    const wsUrl = `${proto}//${window.location.host}/ws`;
+    const wsUrl = `${proto}//${window.location.host}/ws?token=${encodeURIComponent(token)}`;
     const ws = new WebSocket(wsUrl);
     __wkWS = ws;
     ws.onopen = () => {
@@ -2220,9 +2600,10 @@ function connectNeighborhoodWS() {
       if (__wkWSPingTimer) { clearInterval(__wkWSPingTimer); __wkWSPingTimer = null; }
       updateRealtimeHeaderBadge();
       if (__wkWSReconnectTimer) clearTimeout(__wkWSReconnectTimer);
+      if (!state.session?.access_token || !/^https?:$/.test(window.location.protocol)) return;
       __wkWSReconnectTimer = setTimeout(() => {
         __wkWSRetryMs = Math.min(20000, Math.round(__wkWSRetryMs * 1.6));
-        if (state.session) connectNeighborhoodWS();
+        if (state.session?.access_token) connectNeighborhoodWS();
       }, __wkWSRetryMs);
     };
     ws.onerror = () => {
@@ -2258,16 +2639,22 @@ async function broadcastNeighborhoodEvent({ type = "pengumuman", title, body, me
       sentOverWS = true;
     } catch (_) {}
   }
-  if (!sentOverWS) {
+  if (!sentOverWS && /^https?:$/.test(window.location.protocol) && state.session?.access_token) {
     try {
-      await fetch("/api/notifications/broadcast", {
+      const resp = await fetch("/api/notifications/broadcast", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${state.session.access_token}`
+        },
         body: JSON.stringify(payload)
       });
+      if (!resp.ok) handleIncomingNeighborhoodNotif(payload, false);
     } catch (_) {
       handleIncomingNeighborhoodNotif(payload, false);
     }
+  } else if (!sentOverWS) {
+    handleIncomingNeighborhoodNotif(payload, false);
   }
   if (__wkRealtimeChannel) {
     try {
@@ -2356,7 +2743,7 @@ function enrichCashTransactions(sourceList = state.cashTransactions) {
       if (pay) {
         householdId = pay.household_id;
         residentName = headName;
-        const isQris = (pay.notes || "").toUpperCase().includes("QRIS");
+        const isQris = String(pay.payment_method || "").toUpperCase() === "QRIS" || (pay.notes || "").toUpperCase().includes("QRIS");
         methodLabel = isQris ? "QRIS" : (pay.payment_method || "Tunai");
         const uniqueCats = Array.from(new Set(allocBreakdown.map(x => x.categoryName).filter(Boolean)));
         if (uniqueCats.length > 1) {
@@ -2400,6 +2787,17 @@ function enrichCashTransactions(sourceList = state.cashTransactions) {
   });
 }
 
+function getAllPendingCashTransactions() {
+  const byId = new Map();
+  enrichCashTransactions(state.pendingCashTransactions || []).forEach(tx => {
+    if (tx && tx.id && tx._approval === "pending") byId.set(tx.id, tx);
+  });
+  enrichCashTransactions(state.cashTransactions || []).forEach(tx => {
+    if (tx && tx.id && tx._approval === "pending" && !byId.has(tx.id)) byId.set(tx.id, tx);
+  });
+  return Array.from(byId.values()).sort((a, b) => new Date(b.transaction_date) - new Date(a.transaction_date));
+}
+
 function parseEventStartMs(eventDate, eventTime) {
   if (!eventDate) return 0;
   const tmMatch = String(eventTime || "").match(/(\d{1,2})[:.](\d{2})/);
@@ -2409,69 +2807,161 @@ function parseEventStartMs(eventDate, eventTime) {
   return isNaN(ms) ? 0 : ms;
 }
 
+function getWibTodayIso(nowMs = Date.now()) {
+  return new Date(nowMs + 7 * 3600000).toISOString().slice(0, 10);
+}
+
+function getEventSignature(ev) {
+  if (!ev || !ev.event_date) return "";
+  const isRonda = !!(ev._isRonda || String(ev.id || "").startsWith("ronda_") || /ronda/i.test(ev.title || ""));
+  if (isRonda) return `${ev.event_date}|__ronda__`;
+  const normTitle = String(ev.title || "").toLowerCase().replace(/\s+/g, " ").trim();
+  const tmMatch = String(ev.event_time || "").match(/(\d{1,2})[:.](\d{2})/);
+  const normTime = tmMatch ? `${String(Number(tmMatch[1])).padStart(2, "0")}:${tmMatch[2]}` : "all";
+  return `${ev.event_date}|${normTitle}|${normTime}`;
+}
+
+function isEventExpired(ev, nowMs = Date.now()) {
+  if (!ev || !ev.event_date) return false;
+  const startMs = parseEventStartMs(ev.event_date, ev.event_time);
+  const isRonda = !!(ev._isRonda || String(ev.id || "").startsWith("ronda_") || /ronda/i.test(ev.title || ""));
+  const endMs = startMs + (isRonda ? 19800000 : 3600000);
+  return startMs > 0 && endMs <= nowMs;
+}
+
+function dedupeCommunityEvents(list) {
+  const seenIds = new Set();
+  const seenSigs = new Set();
+  const out = [];
+  (list || []).forEach(ev => {
+    if (!ev || !ev.event_date) return;
+    const idStr = ev.id !== undefined && ev.id !== null ? String(ev.id) : "";
+    if (idStr && seenIds.has(idStr)) return;
+    const sig = getEventSignature(ev);
+    if (sig && seenSigs.has(sig)) return;
+    if (idStr) seenIds.add(idStr);
+    if (sig) seenSigs.add(sig);
+    out.push(ev);
+  });
+  return out.sort((a, b) => {
+    const dCmp = String(a.event_date || "").localeCompare(String(b.event_date || ""));
+    if (dCmp !== 0) return dCmp;
+    return parseEventStartMs(a.event_date, a.event_time) - parseEventStartMs(b.event_date, b.event_time);
+  });
+}
+
+window.wkOpenCalendarSection = function() {
+  state.activeTab = "dashboard";
+  render();
+  setTimeout(() => {
+    const el = document.getElementById("wkCalendarCard");
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, 150);
+};
+
+function checkUpcoming60MinEventReminders() {
+  if (!state.session) return;
+  const nowMs = Date.now();
+  dedupeCommunityEvents(state.communityEvents || []).forEach(ev => {
+    const isAutoRonda = !!(ev._isRonda || String(ev.id || "").startsWith("ronda_"));
+    if (isAutoRonda) return;
+    const startMs = parseEventStartMs(ev.event_date, ev.event_time);
+    if (!startMs || startMs <= nowMs) return;
+    const diffMs = startMs - nowMs;
+    if (diffMs <= 60 * 60 * 1000) {
+      const alertKey = `wk_ev_60m_${ev.id || getEventSignature(ev)}_${startMs}`;
+      try {
+        if (localStorage.getItem(alertKey)) return;
+        localStorage.setItem(alertKey, "1");
+      } catch (_) {}
+      const minsLeft = Math.max(1, Math.round(diffMs / 60000));
+      const title = `Pengingat Acara (${minsLeft} Menit Lagi)`;
+      const timeTxt = ev.event_time ? `Pukul ${ev.event_time}` : "Sebentar lagi";
+      const body = `${ev.title || "Kegiatan Warga RT 17"} • ${timeTxt}${ev.location ? " di " + ev.location : ""}`;
+      if (!window.AndroidBridge) sendPhoneNotif(title, body);
+      showLiveBannerToast({
+        id: alertKey,
+        type: /kerja\s*bakti/i.test(ev.title || "") ? "kerja_bakti" : "agenda",
+        title: `${ev.title || "Agenda Warga"} (${minsLeft} mnt lagi)`,
+        body: `${timeTxt}${ev.location ? " • " + ev.location : ""}`,
+        sender: "Pengingat Otomatis"
+      });
+    }
+  });
+}
+
 window.cleanupExpiredEventsAndSyncCalendar = cleanupExpiredEventsAndSyncCalendar;
 async function cleanupExpiredEventsAndSyncCalendar() {
   const nowMs = Date.now();
-  const expired = (state.communityEvents || []).filter(ev => {
-    const startMs = parseEventStartMs(ev.event_date, ev.event_time);
-    const isRonda = !!(ev._isRonda || /ronda/i.test(ev.title || ""));
-    const endMs = startMs + (isRonda ? 19800000 : 3600000);
-    return startMs > 0 && endMs <= nowMs;
-  });
+  const expired = (state.communityEvents || []).filter(ev => isEventExpired(ev, nowMs));
   if (expired.length > 0) {
     const expIds = new Set(expired.map(e => String(e.id)));
-    state.communityEvents = (state.communityEvents || []).filter(ev => !expIds.has(String(ev.id)));
+    state.communityEvents = dedupeCommunityEvents((state.communityEvents || []).filter(ev => !expIds.has(String(ev.id))));
     const dbExpIds = expired.filter(e => !e._isRonda && e.id && !String(e.id).startsWith("ronda_")).map(e => e.id);
     if (db && dbExpIds.length > 0) {
       try { await db.from("community_events").delete().in("id", dbExpIds); } catch (_) {}
     }
+  } else {
+    state.communityEvents = dedupeCommunityEvents(state.communityEvents || []);
   }
   try {
-    if (window.AndroidBridge && typeof window.AndroidBridge.syncWargaKITAEvents === "function") {
-      const syncList = [];
-      (state.communityEvents || state.events || []).forEach(ev => {
-        const startMs = parseEventStartMs(ev.event_date, ev.event_time);
-        const isRonda = !!(ev._isRonda || /ronda/i.test(ev.title || ""));
-        const durMs = isRonda ? 19800000 : 3600000; // Ronda 22:30 - 04:00 WIB (5.5 jam)
-        const endMs = startMs + durMs;
-        if (startMs > 0 && endMs > nowMs) {
-          syncList.push({
-            key: `ev_${ev.id}`,
-            title: ev.title || "Agenda RT 17",
-            location: ev.location || "RT 17 Kebonagung",
-            description: ev.description || "Agenda Resmi Warga RT 17 Kebonagung",
-            startMs,
-            endMs,
-            reminderMinutes: isRonda ? 210 : 30
-          });
-        }
-      });
-      const nowJakarta = new Date(nowMs + 7 * 3600000);
-      const curYear = nowJakarta.getUTCFullYear();
-      (state.residents || []).forEach(r => {
-        if (!r.is_active || !r.birth_date || r.family_relationship !== "Kepala Keluarga") return;
-        const m = String(r.birth_date).match(/(\d{4})-(\d{2})-(\d{2})/);
-        if (!m) return;
-        const mm = m[2], dd = m[3];
-        let startMs = new Date(`${curYear}-${mm}-${dd}T08:00:00+07:00`).getTime();
-        if (startMs + 120000 <= nowMs) {
-          startMs = new Date(`${curYear + 1}-${mm}-${dd}T08:00:00+07:00`).getTime();
-        }
-        if (!isNaN(startMs) && (startMs + 120000) > nowMs) {
-          syncList.push({
-            key: `bday_${r.id}_${new Date(startMs).getUTCFullYear()}`,
-            title: `Ulang Tahun ${r.full_name}`,
-            location: "RT 17 Kebonagung",
-            description: `Ulang tahun warga RT 17: ${r.full_name}`,
-            startMs,
-            endMs: startMs + 3600000
-          });
-        }
-      });
+    const syncList = [];
+    const seenSyncKeys = new Set();
+    (state.communityEvents || []).forEach(ev => {
+      const startMs = parseEventStartMs(ev.event_date, ev.event_time);
+      const isAutoRonda = !!(ev._isRonda || String(ev.id || "").startsWith("ronda_"));
+      const isRonda = !!(isAutoRonda || /ronda/i.test(ev.title || ""));
+      const durMs = isRonda ? 19800000 : 3600000; // Ronda 22:30 - 04:00 WIB (5.5 jam)
+      const endMs = startMs + durMs;
+      const syncKey = `ev_${ev.id}`;
+      if (startMs > 0 && endMs > nowMs && !seenSyncKeys.has(syncKey)) {
+        seenSyncKeys.add(syncKey);
+        syncList.push({
+          key: syncKey,
+          title: ev.title || "Agenda RT 17",
+          location: ev.location || "RT 17 Kebonagung",
+          description: ev.description || "Agenda Resmi Warga RT 17 Kebonagung",
+          timeLabel: ev.event_time || (isAutoRonda ? "22:30 WIB" : "08:00 WIB"),
+          startMs,
+          endMs,
+          reminderMinutes: isAutoRonda ? 210 : 60,
+          skipSystemNotif: isAutoRonda
+        });
+      }
+    });
+    const nowJakarta = new Date(nowMs + 7 * 3600000);
+    const curYear = nowJakarta.getUTCFullYear();
+    (state.residents || []).forEach(r => {
+      if (!r.is_active || !r.birth_date || r.family_relationship !== "Kepala Keluarga") return;
+      const m = String(r.birth_date).match(/(\d{4})-(\d{2})-(\d{2})/);
+      if (!m) return;
+      const mm = m[2], dd = m[3];
+      let startMs = new Date(`${curYear}-${mm}-${dd}T08:00:00+07:00`).getTime();
+      if (startMs + 120000 <= nowMs) {
+        startMs = new Date(`${curYear + 1}-${mm}-${dd}T08:00:00+07:00`).getTime();
+      }
+      const bKey = `bday_${r.id}_${new Date(startMs).getUTCFullYear()}`;
+      if (!isNaN(startMs) && (startMs + 120000) > nowMs && !seenSyncKeys.has(bKey)) {
+        seenSyncKeys.add(bKey);
+        syncList.push({
+          key: bKey,
+          title: `Ulang Tahun ${r.full_name}`,
+          location: "RT 17 Kebonagung",
+          description: `Ulang tahun warga RT 17: ${r.full_name}`,
+          startMs,
+          endMs: startMs + 3600000,
+          reminderMinutes: 60,
+          skipSystemNotif: true
+        });
+      }
+    });
+    if (window.AndroidBridge) {
       const syncPayload = JSON.stringify(syncList);
       if (syncPayload !== window.__wkLastCalSyncHash) {
         window.__wkLastCalSyncHash = syncPayload;
-        window.AndroidBridge.syncWargaKITAEvents(syncPayload);
+        if (typeof window.AndroidBridge.syncWargaKITAEvents === "function") {
+          window.AndroidBridge.syncWargaKITAEvents(syncPayload);
+        }
       }
       const rRole = state.profile?.role || "";
       if (["pak_rt", "developer_admin", "wakil_rt"].includes(rRole) && typeof window.AndroidBridge.scheduleRondaReminders === "function" && !window.__wkRondaScheduled) {
@@ -2488,6 +2978,7 @@ async function cleanupExpiredEventsAndSyncCalendar() {
         if (rondaAlarms.length) window.AndroidBridge.scheduleRondaReminders(JSON.stringify(rondaAlarms));
       }
     }
+    checkUpcoming60MinEventReminders();
   } catch (_) {}
 }
 
@@ -2533,8 +3024,6 @@ function stopNawakSpeech() {
   try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch (_) {}
 }
 
-function speakNawakReply() { /* TTS auto-read dinonaktifkan sesuai preferensi */ }
-
 function updateOfflineBanner() {
   let bar = document.getElementById("wkOfflineBanner");
   if (__wkIsOffline) {
@@ -2561,6 +3050,20 @@ if (!window.__wkNetBound) {
   });
 }
 
+async function fetchAllRows(buildQuery, pageSize = 1000) {
+  const rows = [];
+  let from = 0;
+  while (true) {
+    const { data, error } = await buildQuery().range(from, from + pageSize - 1);
+    if (error) return { data: rows.length ? rows : null, error };
+    const chunk = Array.isArray(data) ? data : [];
+    rows.push(...chunk);
+    if (chunk.length < pageSize) break;
+    from += pageSize;
+  }
+  return { data: rows, error: null };
+}
+
 async function loadAllData(silent) {
   if (!db || !state.session) return;
   if (__wkLoadInFlight) return __wkLoadInFlight;
@@ -2573,9 +3076,21 @@ async function _loadAllDataCore(silent) {
 
   try {
     const uid = state.session.user.id;
-    const loadRace = (p, ms = 20000) => Promise.race([
+    const pad2 = n => String(n).padStart(2, "0");
+    const nextP = Number(state.periodMonth) === 12
+      ? { month: 1, year: Number(state.periodYear) + 1 }
+      : { month: Number(state.periodMonth) + 1, year: Number(state.periodYear) };
+    const periodStartIso = `${state.periodYear}-${pad2(state.periodMonth)}-01T00:00:00+07:00`;
+    const periodEndIso = `${nextP.year}-${pad2(nextP.month)}-01T00:00:00+07:00`;
+    const yearStartIso = `${state.periodYear}-01-01T00:00:00+07:00`;
+    const yearEndIso = `${Number(state.periodYear) + 1}-01-01T00:00:00+07:00`;
+    const prevDecStartIso = `${Number(state.periodYear) - 1}-12-01T00:00:00+07:00`;
+    const prevDecEndIso = `${state.periodYear}-01-01T00:00:00+07:00`;
+    const cashCols = "id,transaction_date,transaction_type,category,description,amount,payment_id,payment_method,reference_number,status,approval_status,approved_by,approved_at";
+
+    const loadRace = (p, ms = 25000) => Promise.race([
       p,
-      new Promise((_, rej) => setTimeout(() => rej(new Error("Koneksi Supabase timeout (20 detik).")), ms))
+      new Promise((_, rej) => setTimeout(() => rej(new Error("Koneksi Supabase timeout (25 detik).")), ms))
     ]);
     const [
       { data: cats, error: e1 },
@@ -2589,22 +3104,24 @@ async function _loadAllDataCore(silent) {
       { data: events },
       { data: logs },
       { data: yearCash },
-      { data: prevDecCash }
+      { data: prevDecCash },
+      { data: pendingCash }
     ] = await loadRace(Promise.all([
       db.from("fee_categories").select("id,name,default_amount,is_active").order("name"),
-      db.from("households").select("id,household_number,head_resident_id,address,residence_status,is_active,notes").order("household_number"),
-      db.from("residents").select("id,household_id,nik,full_name,birth_place,birth_date,gender,family_relationship,religion,phone,address_override,is_active,notes").order("full_name"),
-      db.from("household_dues").select("id,household_id,fee_category_id,period_month,period_year,amount_due").lte("period_year", state.periodYear + 1),
-      db.from("payments").select("id,household_id,payment_method,notes,status").neq("status", "voided"),
-      db.from("payment_allocations").select("id,payment_id,household_due_id,amount_allocated,payments!inner(status)"),
-      db.from("cash_transactions").select("id,transaction_date,transaction_type,category,description,amount,payment_id,payment_method,reference_number,status,approval_status,approved_by,approved_at").neq("status", "voided").order("transaction_date", { ascending: false }).limit(150),
+      fetchAllRows(() => db.from("households").select("id,household_number,head_resident_id,address,residence_status,is_active,notes").order("household_number").order("id")),
+      fetchAllRows(() => db.from("residents").select("id,household_id,nik,full_name,birth_place,birth_date,gender,family_relationship,religion,phone,address_override,is_active,notes").order("full_name").order("id")),
+      fetchAllRows(() => db.from("household_dues").select("id,household_id,fee_category_id,period_month,period_year,amount_due").lte("period_year", state.periodYear + 1).order("id")),
+      fetchAllRows(() => db.from("payments").select("id,household_id,payment_method,notes,status").neq("status", "voided").order("id")),
+      fetchAllRows(() => db.from("payment_allocations").select("id,payment_id,household_due_id,amount_allocated,payments!inner(status)").order("id")),
+      fetchAllRows(() => db.from("cash_transactions").select(cashCols).neq("status", "voided").gte("transaction_date", periodStartIso).lt("transaction_date", periodEndIso).order("transaction_date", { ascending: false }).order("id")),
       db.from("cash_opening_balances").select("amount").eq("period_month", state.periodMonth).eq("period_year", state.periodYear).maybeSingle(),
-      db.from("community_events").select("*").order("event_date", { ascending: true }),
+      fetchAllRows(() => db.from("community_events").select("*").order("event_date", { ascending: true }).order("id")),
       db.from("audit_logs").select("id,actor_id,action,entity_type,entity_id,reason,timestamp").eq("actor_id", uid).order("timestamp", { ascending: false }).limit(40),
-      db.from("cash_transactions").select("id,transaction_date,transaction_type,category,description,amount,payment_id,payment_method,reference_number,status,approval_status,approved_by,approved_at").neq("status", "voided").gte("transaction_date", `${state.periodYear}-01-01`).lte("transaction_date", `${state.periodYear}-12-31T23:59:59`).order("transaction_date", { ascending: false }),
+      fetchAllRows(() => db.from("cash_transactions").select(cashCols).neq("status", "voided").gte("transaction_date", yearStartIso).lt("transaction_date", yearEndIso).order("transaction_date", { ascending: false }).order("id")),
       Number(state.periodMonth) === 1
-        ? db.from("cash_transactions").select("id,transaction_date,transaction_type,category,description,amount,payment_id,payment_method,reference_number,status,approval_status,approved_by,approved_at").neq("status", "voided").gte("transaction_date", `${state.periodYear - 1}-12-01`).lte("transaction_date", `${state.periodYear - 1}-12-31T23:59:59`).order("transaction_date", { ascending: false })
-        : Promise.resolve({ data: [] })
+        ? fetchAllRows(() => db.from("cash_transactions").select(cashCols).neq("status", "voided").gte("transaction_date", prevDecStartIso).lt("transaction_date", prevDecEndIso).order("transaction_date", { ascending: false }).order("id"))
+        : Promise.resolve({ data: [] }),
+      fetchAllRows(() => db.from("cash_transactions").select(cashCols).neq("status", "voided").eq("approval_status", "pending").order("transaction_date", { ascending: false }).order("id"))
     ]));
 
     const firstErr = e1 || e2 || e3 || e4 || e5 || e6 || e7;
@@ -2615,14 +3132,14 @@ async function _loadAllDataCore(silent) {
     state.residents = res || [];
     let allDuesList = dues || [];
     let curYearDues = allDuesList.filter(d => Number(d.period_year) === Number(state.periodYear));
-    const maxAutoYear = new Date().getFullYear() + 1;
+    const maxAutoYear = Number(getWibTodayIso().slice(0, 4)) + 1;
     if (curYearDues.length === 0 && state.households.length > 0 && state.periodYear <= maxAutoYear && !window.__wkAutoGenTried?.has(`${state.periodYear}`)) {
       if (!window.__wkAutoGenTried) window.__wkAutoGenTried = new Set();
       window.__wkAutoGenTried.add(`${state.periodYear}`);
       try {
         const { data: genCount } = await db.rpc("ensure_period_dues", { p_month: 1, p_year: state.periodYear });
         if (Number(genCount || 0) > 0) {
-          const { data: freshDues } = await db.from("household_dues").select("id,household_id,fee_category_id,period_month,period_year,amount_due").lte("period_year", state.periodYear + 1);
+          const { data: freshDues } = await fetchAllRows(() => db.from("household_dues").select("id,household_id,fee_category_id,period_month,period_year,amount_due").lte("period_year", state.periodYear + 1).order("id"));
           if (freshDues) {
             allDuesList = freshDues;
             curYearDues = allDuesList.filter(d => Number(d.period_year) === Number(state.periodYear));
@@ -2638,16 +3155,17 @@ async function _loadAllDataCore(silent) {
     state.cashTransactions = cash || [];
     state.yearCashTransactions = yearCash || [];
     state.prevMonthExtraTx = prevDecCash || [];
+    state.pendingCashTransactions = pendingCash || [];
     state.openingBalance = ob ? Number(ob.amount || 0) : 0;
-    const dbEvs = (events || []);
-    const dbEvDates = new Set(dbEvs.filter(e => /ronda/i.test(e.title || '')).map(e => e.event_date));
     const nowRondaMs = Date.now();
+    const activeDbEvs = (events || []).filter(e => !isEventExpired(e, nowRondaMs));
+    const dbEvDates = new Set(activeDbEvs.filter(e => /ronda/i.test(e.title || '')).map(e => e.event_date));
     const activeRonda = RONDA_DES_2026.filter(r => {
       if (dbEvDates.has(r.event_date)) return false;
       const st = parseEventStartMs(r.event_date, r.event_time);
       return st > 0 && (st + 19800000) > nowRondaMs;
     });
-    state.communityEvents = [...dbEvs, ...activeRonda];
+    state.communityEvents = dedupeCommunityEvents([...activeDbEvs, ...activeRonda]);
     const remoteLogs = (logs || []).filter(l => !RAW_TRIGGER_ACTIONS.has(l.action));
     const localLogs = readLocalAudits(uid).filter(l => !RAW_TRIGGER_ACTIONS.has(l.action));
     const mergedLogs = [...remoteLogs];
@@ -2659,7 +3177,7 @@ async function _loadAllDataCore(silent) {
     state.auditLogs = mergedLogs.slice(0, 40);
     state.lastRealtimeSyncAt = new Date();
     setupRealtimeSubscriptions();
-    const pendingTxCount = state.cashTransactions.filter(t => t.approval_status === "pending").length;
+    const pendingTxCount = getAllPendingCashTransactions().length;
     if (pendingTxCount > 0 && getPerms().canApprove) {
       const msg = `${pendingTxCount} transaksi menunggu persetujuan Developer / Pak RT / Wakil RT.`;
       if (window.AndroidBridge && window.AndroidBridge.showNotification) {
@@ -2684,21 +3202,8 @@ async function _loadAllDataCore(silent) {
     if (!state.updateCheckedOnce && state.session) {
       state.updateCheckedOnce = true;
       setTimeout(() => checkAppUpdate(false), 900);
-      const todayMid = new Date(); todayMid.setHours(0, 0, 0, 0);
-      const nearEv = (state.communityEvents || []).find(ev => {
-        if (!ev.event_date) return false;
-        const d = new Date(ev.event_date + "T00:00:00");
-        const diff = Math.round((d - todayMid) / 86400000);
-        return diff >= 0 && diff <= 3;
-      });
-      if (nearEv && !sessionStorage.getItem("wk_ev_notif_" + nearEv.id)) {
-        sessionStorage.setItem("wk_ev_notif_" + nearEv.id, "1");
-        const d = new Date(nearEv.event_date + "T00:00:00");
-        const diff = Math.round((d - todayMid) / 86400000);
-        const whenTxt = diff === 0 ? "Hari Ini" : (diff === 1 ? "Besok" : `${diff} Hari Lagi`);
-        if (typeof sendAndroidNotification === "function") {
-          sendAndroidNotification(`NawakAI • Pengingat Acara RT (${whenTxt})`, `${nearEv.title} • ${nearEv.event_time || ""} ${nearEv.location || ""}`.trim());
-        }
+      if (typeof window.wkCheckPeriodicNotifications === "function") {
+        setTimeout(() => window.wkCheckPeriodicNotifications(), 600);
       }
       const wKey = "wk_nawak_welcomed_" + (state.session?.user?.id || "u");
       if (!sessionStorage.getItem(wKey)) {
@@ -2918,7 +3423,7 @@ function getGlobalSummary() {
   const totalWarga = state.residents.filter(r => r.is_active).length;
   const allEnriched = enrichCashTransactions();
   const approvedTx = allEnriched.filter(t => t._approval === "approved");
-  const pendingCount = allEnriched.filter(t => t._approval === "pending").length;
+  const pendingCount = getAllPendingCashTransactions().length;
   const income = approvedTx.filter(t => t.transaction_type === "income").reduce((s, t) => s + Number(t.amount || 0), 0);
   const expense = approvedTx.filter(t => t.transaction_type === "expense").reduce((s, t) => s + Number(t.amount || 0), 0);
   const kasBalance = state.openingBalance + income - expense;
@@ -3099,7 +3604,7 @@ function render() {
     <div class="flex-1 flex flex-col min-w-0 min-h-0 relative overflow-hidden">
       <div id="ptrBar" class="ptr-bar no-print"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"/></svg></div>
       <div id="scrollArea" class="scroll-area${sameView ? '' : ' fade-in'}">
-        ${state.errorMsg ? `<div class="m-3 p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs no-print">${state.errorMsg}</div>` : ""}
+        ${state.errorMsg ? `<div class="m-3 p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs no-print">${escHtml(state.errorMsg)}</div>` : ""}
         ${state.loading ? `<div class="m-3 p-2.5 rounded-2xl m3-hero-tonal text-xs font-medium no-print">Memuat data terbaru...</div>` : ""}
         ${bodyHtml}
       </div>
@@ -3113,7 +3618,7 @@ function render() {
             </span>
             <button id="closeNawakBubbleBtn" type="button" class="text-slate-400 text-xs shrink-0 leading-none px-1">&times;</button>
           </div>
-          <p class="text-[11px] font-medium text-slate-800 leading-relaxed">${state.nawakBubbleText}</p>
+          <p class="text-[11px] font-medium text-slate-800 leading-relaxed">${escHtml(state.nawakBubbleText)}</p>
           <p class="text-[10px] font-bold text-[#1d4ed8]">Ketuk kanggo ngobrol &rsaquo;</p>
         </div>
       ` : ''}
@@ -3174,6 +3679,10 @@ function renderLoginScreen() {
           <button id="loginSubmitBtn" type="submit" class="w-full h-12 btn-accent font-semibold text-sm">${state.loading ? 'Memverifikasi...' : 'Masuk'}</button>
         </form>
         <p class="text-[11px] text-slate-400 flex items-center justify-center gap-1">${IC.lock("w-3.5 h-3.5")} Akses terbatas untuk pengurus RT yang berwenang</p>
+        <div class="text-center text-[10.5px] text-slate-400 space-y-0.5 pt-1">
+          <p class="font-mono">${APP_APPLICATION_ID} • Owner: <span class="font-semibold text-slate-500">${APP_OWNER}</span></p>
+          <p><a href="${APP_PORTFOLIO_URL}" target="_blank" rel="noopener noreferrer" class="underline hover:text-[#1d4ed8]">${APP_PORTFOLIO_URL}</a></p>
+        </div>
       </div>
     </div>
   `;
@@ -3184,9 +3693,9 @@ function renderCalendarWidget() {
   const y = state.calYear, m = state.calMonth;
   const firstDay = new Date(y, m - 1, 1).getDay();
   const daysInMonth = new Date(y, m, 0).getDate();
-  const todayStr = new Date().toISOString().slice(0, 10);
+  const todayStr = getWibTodayIso();
 
-  const monthEvents = state.communityEvents.filter(ev => {
+  const monthEvents = dedupeCommunityEvents(state.communityEvents).filter(ev => {
     const [ey, em] = (ev.event_date || "").split("-").map(Number);
     return ey === y && em === m;
   });
@@ -3236,16 +3745,16 @@ function renderCalendarWidget() {
   const visibleBdays = state.selectedCalDate ? (bdayMap[state.selectedCalDate] || []) : monthBirthdays;
 
   return `
-    <div class="flat-card p-4 space-y-3">
-      <div class="flex items-center justify-between">
+    <div id="wkCalendarCard" class="flat-card p-4 space-y-3">
+      <div class="flex items-center justify-between gap-2">
         <div>
           <h3 class="text-sm font-bold text-slate-800"><span class="inline-flex items-center gap-1.5">${IC.calendar("w-4 h-4 text-[#1d4ed8]")} <span>Kalender Kegiatan Warga</span></span></h3>
           <p class="text-[11px] text-slate-500">${MONTHS[m - 1]} ${y}</p>
         </div>
-        <div class="flex items-center gap-1.5">
+        <div class="flex items-center gap-1.5 shrink-0">
           <button id="calPrevBtn" type="button" class="w-7 h-7 rounded-lg border border-slate-200 text-xs text-slate-600 hover:bg-slate-50">&lsaquo;</button>
           <button id="calNextBtn" type="button" class="w-7 h-7 rounded-lg border border-slate-200 text-xs text-slate-600 hover:bg-slate-50">&rsaquo;</button>
-          ${perms.canEditCalendar ? `<button id="openAddEventBtn" type="button" class="h-7 px-2.5 rounded-lg btn-accent text-[11px] font-semibold">+ Kegiatan</button>` : ''}
+          ${perms.canEditCalendar ? `<button id="openAddEventBtn" type="button" class="h-7 px-2.5 rounded-lg btn-accent text-[11px] font-semibold whitespace-nowrap shrink-0">+ Kegiatan</button>` : ''}
         </div>
       </div>
 
@@ -3274,8 +3783,8 @@ function renderCalendarWidget() {
               ` : ''}
               ${(perms.canEditCalendar && !ev._isRonda) ? `
                 <div class="flex gap-1">
-                  <button type="button" data-edit-event="${ev.id}" class="px-2 py-1 rounded-lg bg-white border border-slate-200 text-[10px] font-semibold text-slate-700">Edit</button>
-                  <button type="button" data-del-event="${ev.id}" class="px-2 py-1 rounded-lg bg-rose-50 text-[10px] font-semibold text-rose-600">Hapus</button>
+                  <button type="button" data-edit-event="${escHtml(ev.id)}" class="px-2 py-1 rounded-lg bg-white border border-slate-200 text-[10px] font-semibold text-slate-700">Edit</button>
+                  <button type="button" data-del-event="${escHtml(ev.id)}" class="px-2 py-1 rounded-lg bg-rose-50 text-[10px] font-semibold text-rose-600">Hapus</button>
                 </div>
               ` : ''}
             </div>
@@ -3299,8 +3808,8 @@ function renderCalendarWidget() {
                 <div class="flex items-center gap-2.5 min-w-0">
                   <div class="w-8 h-8 rounded-xl bg-[#eff6ff] text-[#1d4ed8] font-bold text-[11px] flex items-center justify-center shrink-0">${b._ds.slice(-2)}</div>
                   <div class="min-w-0">
-                    <p class="font-bold text-slate-800 truncate">${b.full_name}</p>
-                    <p class="text-[10px] text-slate-500 truncate">${b._ds} • Kepala Keluarga</p>
+                    <p class="font-bold text-slate-800 truncate">${escHtml(b.full_name)}</p>
+                    <p class="text-[10px] text-slate-500 truncate">${escHtml(b._ds)} • Kepala Keluarga</p>
                   </div>
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
@@ -3491,7 +4000,7 @@ function renderWargaCardsHtml(list) {
         <div class="min-w-0 flex-1 space-y-0.5">
           <div class="flex items-start justify-between gap-2">
             <p class="text-[13px] font-semibold text-slate-800 leading-snug break-words min-w-0">${escHtml(r.full_name)}</p>
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0 whitespace-nowrap ${pillCls}">${stLabel}</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0 whitespace-nowrap ${pillCls}">${escHtml(stLabel)}</span>
           </div>
           <p class="text-[11px] text-slate-500 font-mono truncate">NIK ${maskLast4(r.nik)} • ${hh ? formatKKDisplay(hh, false) : "-"}</p>
           <p class="text-[11px] text-slate-500 truncate">${escHtml(r.address_override || (hh ? hh.address : "-"))} ${r.phone ? '• ' + escHtml(r.phone) : ''}</p>
@@ -3711,7 +4220,7 @@ function renderHouseholdDetail(householdId) {
             ${isDeceasedHousehold(h, members) ? `<span class="px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold wk-badge-deceased">Meninggal Dunia</span>` : ""}
             ${isJandaHousehold(h, members) ? `<span class="px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">Janda</span>` : ""}
             ${isSpecialFullJanda(h) ? `<span class="px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">Janda • Bayar Penuh</span>` : ""}
-            <span class="px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold bg-emerald-50 text-emerald-700">${h.residence_status}</span>
+            <span class="px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold bg-emerald-50 text-emerald-700">${escHtml(h.residence_status)}</span>
           </div>
         </div>
         <div class="flex items-center gap-2.5 pt-1"><div class="w-9 h-9 rounded-xl bg-[#eff6ff] text-[#1d4ed8] flex items-center justify-center shrink-0">${IC.user("w-4 h-4")}</div><div class="min-w-0"><p class="text-[11px] text-slate-400">Kepala Keluarga</p><h3 class="text-base font-bold text-slate-900 leading-tight truncate">${head ? escHtml(head.full_name) : "-"}</h3></div></div>
@@ -3801,7 +4310,7 @@ function renderHouseholdDetail(householdId) {
             const cat = state.feeCategories.find(c => c.id === d.fee_category_id);
             const paid = Number(d._paid || 0), due = Number(d.amount_due || 0);
             const lunas = paid >= due, seb = paid > 0 && paid < due;
-            return `<div class="p-3 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between gap-2"><div class="min-w-0"><p class="text-xs font-bold text-slate-800 truncate">${cat ? cat.name : "-"}</p><p class="text-[11px] text-slate-500 wk-num">${formatRp(due)} (Terbayar: ${formatRp(paid)}${seb ? ' • Sisa ' + formatRp(Math.max(0, due - paid)) : ''})</p></div><span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${lunas ? 'bg-emerald-50 text-emerald-700' : seb ? 'bg-amber-50 text-amber-700' : 'bg-rose-50 text-rose-700'}">${lunas ? 'LUNAS' : seb ? 'CICILAN' : 'BELUM BAYAR'}</span></div>`;
+            return `<div class="p-3 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between gap-2"><div class="min-w-0"><p class="text-xs font-bold text-slate-800 truncate">${escHtml(cat ? cat.name : "-")}</p><p class="text-[11px] text-slate-500 wk-num">${formatRp(due)} (Terbayar: ${formatRp(paid)}${seb ? ' • Sisa ' + formatRp(Math.max(0, due - paid)) : ''})</p></div><span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${lunas ? 'bg-emerald-50 text-emerald-700' : seb ? 'bg-amber-50 text-amber-700' : 'bg-rose-50 text-rose-700'}">${lunas ? 'LUNAS' : seb ? 'CICILAN' : 'BELUM BAYAR'}</span></div>`;
           }).join("")}</div>
           <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 text-center wk-num">
             <div class="min-w-0"><p class="text-[10px] text-slate-500">Kewajiban ${state.periodYear}</p><p class="text-[11px] sm:text-xs font-bold text-slate-900 truncate">${formatRp(sum.totalDue)}</p></div>
@@ -3819,10 +4328,74 @@ function renderHouseholdDetail(householdId) {
   `;
 }
 
+function getFilteredCashTransactions(enriched = enrichCashTransactions()) {
+  const q = state.cashSearch.toLowerCase().trim();
+  return enriched.filter(tx => {
+    if (state.cashStatusFilter !== "Semua" && tx._approval !== state.cashStatusFilter) return false;
+    if (state.cashTypeFilter !== "Semua" && tx.transaction_type !== state.cashTypeFilter) return false;
+    if (state.cashCollectorFilter !== "Semua" && tx._collector !== state.cashCollectorFilter) return false;
+    if (q && !(tx._title || "").toLowerCase().includes(q) && !(tx._catLabel || "").toLowerCase().includes(q) && !(tx._collector || "").toLowerCase().includes(q) && !(tx._method || "").toLowerCase().includes(q)) return false;
+    return true;
+  });
+}
+
+function renderCashListItemsHtml(list, perms = getPerms()) {
+  const perPage = 10;
+  const totalPages = Math.max(1, Math.ceil(list.length / perPage));
+  if (state.cashPage > totalPages) state.cashPage = totalPages;
+  const start = (state.cashPage - 1) * perPage;
+  window.__cashTotalPages = totalPages;
+  if (list.length === 0) return `<p class="text-xs text-slate-400 py-3 text-center">Tidak ada transaksi yang sesuai filter.</p>`;
+  return list.slice(start, start + perPage).map(tx => {
+    const hasReceipt = !!(tx._receiptUrl || state.receiptStore[tx.reference_number] || state.receiptStore[tx.payment_id] || state.receiptStore[tx.id]);
+    const rKey = state.receiptStore[tx.reference_number] ? tx.reference_number : (state.receiptStore[tx.payment_id] ? tx.payment_id : tx.id);
+    return `
+      <div class="py-3 space-y-1.5">
+        <div data-view-tx="${escHtml(tx.id)}" class="flex items-start justify-between gap-2.5 cursor-pointer hover:opacity-90 rounded-xl p-1 -m-1 transition">
+          <div class="min-w-0 flex-1 space-y-0.5">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <p class="text-xs font-bold text-slate-800 leading-snug break-words">${escHtml(tx._title)}</p>
+              ${approvalBadgeHtml(tx._approval)}
+            </div>
+            <p class="text-[11px] text-slate-500">Metode: <strong>${escHtml(tx._method)}</strong> • ${new Date(tx.transaction_date).toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta", day:"2-digit", month:"short", year:"numeric" })}</p>
+            <p class="text-[10px] text-slate-400 break-words">${escHtml(tx._catLabel)}${tx._collector ? ` • Petugas: <strong class="text-slate-600">${escHtml(tx._collector)}</strong>` : ''}${hasReceipt ? ` • <span class="inline-flex items-center gap-1">${IC.paperclip("w-3 h-3")} Bukti tersedia</span>` : ''}</p>
+          </div>
+          <div class="text-right shrink-0">
+            <span class="text-xs font-extrabold block wk-num whitespace-nowrap ${tx.transaction_type === 'income' ? 'text-[#059669]' : 'text-[#dc2626]'}">
+              ${tx.transaction_type === 'income' ? '+' : '-'}${formatRp(tx.amount)}
+            </span>
+            ${hasReceipt ? `<button type="button" data-view-receipt="${escHtml(rKey)}" data-receipt-url="${escHtml(tx._receiptUrl || '')}" class="text-[10px] font-semibold text-[#1d4ed8] underline mt-0.5">Lihat Bukti</button>` : ''}
+          </div>
+        </div>
+        ${(perms.canApprove && tx._approval === 'pending') ? `
+          <div class="flex gap-2 pt-1">
+            <button type="button" data-approve-tx="${escHtml(tx.id)}" class="flex-1 h-9 rounded-xl bg-emerald-600 text-white text-[11px] font-semibold hover:bg-emerald-700"><span class="inline-flex items-center justify-center gap-1">${IC.check("w-3.5 h-3.5")} Approve</span></button>
+            <button type="button" data-reject-tx="${escHtml(tx.id)}" class="flex-1 h-9 rounded-xl bg-rose-600 text-white text-[11px] font-semibold hover:bg-rose-700"><span class="inline-flex items-center justify-center gap-1">${IC.close("w-3.5 h-3.5")} Reject</span></button>
+          </div>
+        ` : ''}
+      </div>
+    `;
+  }).join("");
+}
+
+function renderCashPaginationHtml(list) {
+  if ((list || []).length <= 10) return "";
+  const totalPages = window.__cashTotalPages || Math.max(1, Math.ceil(list.length / 10));
+  return `
+    <div class="flex items-center justify-between pt-2 border-t border-slate-100 text-[11px]">
+      <button id="cashPrevPageBtn" type="button" ${state.cashPage <= 1 ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl m3-tonal-surface font-semibold text-slate-700 disabled:opacity-40">&lsaquo; Prev</button>
+      <span class="font-semibold text-slate-500 wk-num">Hal ${state.cashPage} / ${totalPages}</span>
+      <button id="cashNextPageBtn" type="button" ${state.cashPage >= totalPages ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl m3-tonal-surface font-semibold text-slate-700 disabled:opacity-40">Next &rsaquo;</button>
+    </div>
+  `;
+}
+
 function renderCashRT() {
   const s = getGlobalSummary();
   const perms = getPerms();
   const enriched = enrichCashTransactions();
+  const filteredList = getFilteredCashTransactions(enriched);
+  window.__filteredCash = filteredList;
   const { pal } = getActivePaletteTokens();
   const chartColors = pal.chartColors || CAT_COLORS;
 
@@ -3912,17 +4485,7 @@ function renderCashRT() {
       <div class="flat-card p-4 space-y-3">
         <div class="flex items-center justify-between gap-2">
           <h3 class="text-sm font-bold text-slate-800">Riwayat Transaksi Detail</h3>
-          <span class="text-[11px] text-slate-500 wk-num">${(() => {
-            const q = state.cashSearch.toLowerCase().trim();
-            window.__filteredCash = enriched.filter(tx => {
-              if (state.cashStatusFilter !== "Semua" && tx._approval !== state.cashStatusFilter) return false;
-              if (state.cashTypeFilter !== "Semua" && tx.transaction_type !== state.cashTypeFilter) return false;
-              if (state.cashCollectorFilter !== "Semua" && tx._collector !== state.cashCollectorFilter) return false;
-              if (q && !(tx._title || "").toLowerCase().includes(q) && !(tx._catLabel || "").toLowerCase().includes(q) && !(tx._collector || "").toLowerCase().includes(q) && !(tx._method || "").toLowerCase().includes(q)) return false;
-              return true;
-            });
-            return window.__filteredCash.length + " transaksi";
-          })()}</span>
+          <span id="cashCountBadge" class="text-[11px] text-slate-500 wk-num">${filteredList.length} transaksi</span>
         </div>
         <div class="space-y-2">
           <input id="cashSearchInput" type="text" value="${escHtml(state.cashSearch)}" placeholder="Cari transaksi, kategori, atau petugas..." class="w-full h-10 px-3.5 rounded-2xl m3-tonal-surface text-xs focus:outline-none focus:ring-2 focus:ring-[#1d4ed8]" />
@@ -3939,58 +4502,16 @@ function renderCashRT() {
             </select>
             <select id="cashCollectorFilterSel" aria-label="Filter Petugas" class="w-full h-10 px-3 rounded-2xl m3-tonal-surface text-[11.5px] font-semibold">
               <option value="Semua" ${state.cashCollectorFilter==="Semua"?"selected":""}>Semua Petugas</option>
-              ${OFFICER_LIST.map(o => `<option value="${o}" ${state.cashCollectorFilter===o?"selected":""}>${o}</option>`).join("")}
+              ${OFFICER_LIST.map(o => `<option value="${escHtml(o)}" ${state.cashCollectorFilter===o?"selected":""}>${escHtml(o)}</option>`).join("")}
             </select>
           </div>
         </div>
-        <div class="divide-y divide-slate-100">
-          ${(() => {
-            const list = window.__filteredCash || [];
-            const perPage = 10;
-            const totalPages = Math.max(1, Math.ceil(list.length / perPage));
-            if (state.cashPage > totalPages) state.cashPage = totalPages;
-            const start = (state.cashPage - 1) * perPage;
-            window.__cashTotalPages = totalPages;
-            if (list.length === 0) return `<p class="text-xs text-slate-400 py-3 text-center">Tidak ada transaksi yang sesuai filter.</p>`;
-            return list.slice(start, start + perPage).map(tx => {
-            const hasReceipt = !!(tx._receiptUrl || state.receiptStore[tx.reference_number] || state.receiptStore[tx.payment_id] || state.receiptStore[tx.id]);
-            const rKey = state.receiptStore[tx.reference_number] ? tx.reference_number : (state.receiptStore[tx.payment_id] ? tx.payment_id : tx.id);
-            return `
-              <div class="py-3 space-y-1.5">
-                <div data-view-tx="${tx.id}" class="flex items-start justify-between gap-2.5 cursor-pointer hover:opacity-90 rounded-xl p-1 -m-1 transition">
-                  <div class="min-w-0 flex-1 space-y-0.5">
-                    <div class="flex items-center gap-1.5 flex-wrap">
-                      <p class="text-xs font-bold text-slate-800 leading-snug break-words">${escHtml(tx._title)}</p>
-                      ${approvalBadgeHtml(tx._approval)}
-                    </div>
-                    <p class="text-[11px] text-slate-500">Metode: <strong>${escHtml(tx._method)}</strong> • ${new Date(tx.transaction_date).toLocaleDateString("id-ID", { day:"2-digit", month:"short", year:"numeric" })}</p>
-                    <p class="text-[10px] text-slate-400 break-words">${escHtml(tx._catLabel)}${tx._collector ? ` • Petugas: <strong class="text-slate-600">${escHtml(tx._collector)}</strong>` : ''}${hasReceipt ? ` • <span class="inline-flex items-center gap-1">${IC.paperclip("w-3 h-3")} Bukti tersedia</span>` : ''}</p>
-                  </div>
-                  <div class="text-right shrink-0">
-                    <span class="text-xs font-extrabold block wk-num whitespace-nowrap ${tx.transaction_type === 'income' ? 'text-[#059669]' : 'text-[#dc2626]'}">
-                      ${tx.transaction_type === 'income' ? '+' : '-'}${formatRp(tx.amount)}
-                    </span>
-                    ${hasReceipt ? `<button type="button" data-view-receipt="${rKey}" data-receipt-url="${tx._receiptUrl || ''}" class="text-[10px] font-semibold text-[#1d4ed8] underline mt-0.5">Lihat Bukti</button>` : ''}
-                  </div>
-                </div>
-                ${(perms.canApprove && tx._approval === 'pending') ? `
-                  <div class="flex gap-2 pt-1">
-                    <button type="button" data-approve-tx="${tx.id}" class="flex-1 h-9 rounded-xl bg-emerald-600 text-white text-[11px] font-semibold hover:bg-emerald-700"><span class="inline-flex items-center justify-center gap-1">${IC.check("w-3.5 h-3.5")} Approve</span></button>
-                    <button type="button" data-reject-tx="${tx.id}" class="flex-1 h-9 rounded-xl bg-rose-600 text-white text-[11px] font-semibold hover:bg-rose-700"><span class="inline-flex items-center justify-center gap-1">${IC.close("w-3.5 h-3.5")} Reject</span></button>
-                  </div>
-                ` : ''}
-              </div>
-            `;
-          }).join("");
-          })()}
+        <div id="cashListContainer" class="divide-y divide-slate-100">
+          ${renderCashListItemsHtml(filteredList, perms)}
         </div>
-        ${(window.__filteredCash || []).length > 10 ? `
-          <div class="flex items-center justify-between pt-2 border-t border-slate-100 text-[11px]">
-            <button id="cashPrevPageBtn" type="button" ${state.cashPage <= 1 ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl m3-tonal-surface font-semibold text-slate-700 disabled:opacity-40">&lsaquo; Prev</button>
-            <span class="font-semibold text-slate-500 wk-num">Hal ${state.cashPage} / ${window.__cashTotalPages || 1}</span>
-            <button id="cashNextPageBtn" type="button" ${state.cashPage >= (window.__cashTotalPages || 1) ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl m3-tonal-surface font-semibold text-slate-700 disabled:opacity-40">Next &rsaquo;</button>
-          </div>
-        ` : ''}
+        <div id="cashPaginationContainer">
+          ${renderCashPaginationHtml(filteredList)}
+        </div>
       </div>
     </div>
   `;
@@ -4131,9 +4652,9 @@ function renderLainnya() {
       ${(() => {
         const yRows = MONTHS.map((mName, idx) => {
           const mTx = (state.yearCashTransactions || []).filter(t => {
-            const dt = new Date(t.transaction_date);
+            const jp = getJakartaDateParts(t.transaction_date);
             const appOk = (t.approval_status || "approved") === "approved";
-            return appOk && dt.getMonth() === idx;
+            return appOk && jp && jp.year === Number(state.periodYear) && (jp.month - 1) === idx;
           });
           const inc = mTx.filter(t => t.transaction_type === "income").reduce((a, t) => a + Number(t.amount || 0), 0);
           const exp = mTx.filter(t => t.transaction_type === "expense").reduce((a, t) => a + Number(t.amount || 0), 0);
@@ -4316,9 +4837,23 @@ function renderLainnya() {
           </div>
           <span class="px-2.5 py-1 rounded-full text-[11px] font-bold m3-hero-tonal shrink-0">${formatVersionWithCode()}</span>
         </div>
-        ${state.updateInfo ? `<div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2.5 text-xs"><div class="flex items-center gap-2 font-semibold text-emerald-800 min-w-0">${IC.spark("w-4 h-4 shrink-0")}<span class="truncate">Update <strong>${state.updateInfo.version}${state.updateInfo.versionCode ? ` (VC ${state.updateInfo.versionCode})` : ''}</strong> tersedia!</span></div><button id="openUpdateModalBtn" type="button" class="px-3 py-1 rounded-xl bg-emerald-600 text-white font-semibold shrink-0">Lihat</button></div>` : ''}
+        <div class="p-3 rounded-2xl m3-tonal-surface space-y-1.5 text-[11.5px]">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-slate-500 shrink-0">Application ID</span>
+            <span class="font-mono font-semibold text-slate-800 truncate">${APP_APPLICATION_ID}</span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-slate-500 shrink-0">Owner</span>
+            <span class="font-semibold text-slate-800 truncate">${APP_OWNER}</span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-slate-500 shrink-0">Portofolio</span>
+            <a href="${APP_PORTFOLIO_URL}" target="_blank" rel="noopener noreferrer" class="font-semibold text-[#1d4ed8] underline truncate">itsmefsw-portfolio.ai.studio</a>
+          </div>
+        </div>
+        ${state.updateInfo ? `<div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2.5 text-xs"><div class="flex items-center gap-2 font-semibold text-emerald-800 min-w-0">${IC.spark("w-4 h-4 shrink-0")}<span class="truncate">Update <strong>${escHtml(state.updateInfo.version)}${state.updateInfo.versionCode ? ` (VC ${Number(state.updateInfo.versionCode)})` : ''}</strong> tersedia!</span></div><button id="openUpdateModalBtn" type="button" class="px-3 py-1 rounded-xl bg-emerald-600 text-white font-semibold shrink-0">Lihat</button></div>` : ''}
         <div class="grid grid-cols-1 gap-2">
-          <button id="directDownloadApkBtn" type="button" class="w-full h-11 btn-accent text-xs font-semibold flex items-center justify-center gap-2"><span class="inline-flex items-center justify-center gap-1.5">${IC.download("w-4 h-4")} ${tr("dl_apk")}</span> (${state.updateInfo ? (state.updateInfo.version + (state.updateInfo.versionCode ? ` • VC ${state.updateInfo.versionCode}` : '')) : formatVersionWithCode()})</button>
+          <button id="directDownloadApkBtn" type="button" class="w-full h-11 btn-accent text-xs font-semibold flex items-center justify-center gap-2"><span class="inline-flex items-center justify-center gap-1.5">${IC.download("w-4 h-4")} ${tr("dl_apk")}</span> (${state.updateInfo ? (escHtml(state.updateInfo.version) + (state.updateInfo.versionCode ? ` • VC ${Number(state.updateInfo.versionCode)}` : '')) : formatVersionWithCode()})</button>
           <button id="checkUpdateManualBtn" type="button" class="w-full h-10 rounded-2xl m3-tonal-surface text-slate-700 text-xs font-semibold hover:opacity-90"><span class="inline-flex items-center justify-center gap-1.5">${IC.refresh("w-3.5 h-3.5")} ${tr("check_upd")}</span></button>
         </div>
       </div>
@@ -4380,8 +4915,8 @@ function initCharts() {
           .filter(t => {
             if (t.transaction_type !== "income") return false;
             if ((t.approval_status || "approved") !== "approved") return false;
-            const dt = new Date(t.transaction_date);
-            return !isNaN(dt.getTime()) && dt.getFullYear() === yr && dt.getMonth() === mIdx;
+            const jp = getJakartaDateParts(t.transaction_date);
+            return !!jp && jp.year === yr && (jp.month - 1) === mIdx;
           })
           .reduce((acc, t) => acc + Number(t.amount || 0), 0);
         chartValues.push(mTotal);
@@ -4554,13 +5089,13 @@ function initCharts() {
 // Modals (Notifikasi/Approval, Edit Saldo Awal, Kegiatan Warga, Dll)
 // ============================================================================
 async function handleTxApproval(txId, status) {
-  const tx = state.cashTransactions.find(t => t.id === txId);
+  const tx = (state.cashTransactions || []).find(t => t.id === txId) || (state.pendingCashTransactions || []).find(t => t.id === txId);
   const isApprove = status === "approved";
   showConfirmModal({
     title: isApprove ? "Setujui Transaksi (ACC)" : "Tolak Transaksi (Reject)",
     message: tx
-      ? `Yakin ingin ${isApprove ? "menyetujui" : "menolak"} transaksi <strong>${tx.category || "Kas RT"}</strong> sebesar <strong>${formatRp(tx.amount)}</strong>?`
-      : `Yakin ingin mengubah status transaksi ini menjadi ${status}?`,
+      ? `Yakin ingin ${isApprove ? "menyetujui" : "menolak"} transaksi <strong>${escHtml(tx.category || "Kas RT")}</strong> sebesar <strong>${formatRp(tx.amount)}</strong>?`
+      : `Yakin ingin mengubah status transaksi ini menjadi ${escHtml(status)}?`,
     confirmText: isApprove ? "Ya, Setujui" : "Ya, Tolak",
     danger: !isApprove,
     onConfirm: async () => {
@@ -4812,46 +5347,6 @@ async function checkAppUpdate(manual = false) {
   }
 }
 
-function syncEventToPhoneCalendar(ev) {
-  if (!ev || !ev.event_date) return;
-  const timeMatch = (ev.event_time || "").match(/(\d{1,2})[:.](\d{2})/);
-  const hh = timeMatch ? String(timeMatch[1]).padStart(2, "0") : "08";
-  const mm = timeMatch ? String(timeMatch[2]).padStart(2, "0") : "00";
-  const startDt = new Date(`${ev.event_date}T${hh}:${mm}:00`);
-  const startMs = isNaN(startDt.getTime()) ? Date.now() : startDt.getTime();
-  const endMs = startMs + 2 * 60 * 60 * 1000;
-  const title = ev.title || "Kegiatan Warga RT 17";
-  const loc = ev.location || "RT 17 / RW 03 Kebonagung";
-  const desc = ev.description || "Agenda kegiatan warga RT 17 Kebonagung";
-
-  if (window.AndroidBridge && typeof window.AndroidBridge.addCalendarEvent === "function") {
-    try {
-      window.AndroidBridge.addCalendarEvent(title, loc, desc, startMs, endMs);
-      showToast("Disinkronkan ke Kalender HP dengan pengingat.");
-      return;
-    } catch (_) {}
-  }
-  const pad = n => String(n).padStart(2, "0");
-  const fmtIcs = d => `${d.getUTCFullYear()}${pad(d.getUTCMonth()+1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}00Z`;
-  const ics = [
-    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//WargaKITA//RT17//ID",
-    "BEGIN:VEVENT",
-    `DTSTART:${fmtIcs(new Date(startMs))}`,
-    `DTEND:${fmtIcs(new Date(endMs))}`,
-    `SUMMARY:${title}`,
-    `LOCATION:${loc}`,
-    `DESCRIPTION:${desc}`,
-    "BEGIN:VALARM", "TRIGGER:-PT60M", "ACTION:DISPLAY", "DESCRIPTION:Pengingat Kegiatan Warga", "END:VALARM",
-    "END:VEVENT", "END:VCALENDAR"
-  ].join("\r\n");
-  const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = `Kegiatan_RT17_${ev.event_date}.ics`;
-  a.click();
-  showToast("File kalender (.ics) diunduh.");
-}
-
 function showAuditDetailModal(auditId) {
   const l = state.auditLogs.find(x => String(x.id) === String(auditId));
   if (!l) return;
@@ -4885,20 +5380,20 @@ function showAuditDetailModal(auditId) {
   openModal(`
     <div class="bg-white w-full max-w-md rounded-t-2xl sm:rounded-2xl p-5 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between">
-        <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#eff6ff] text-[#1d4ed8]">${entityMap[l.entity_type] || l.entity_type || "Aktivitas"}</span>
+        <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#eff6ff] text-[#1d4ed8]">${escHtml(entityMap[l.entity_type] || l.entity_type || "Aktivitas")}</span>
         <button id="closeModalBtn" type="button" class="text-slate-400 text-lg">&times;</button>
       </div>
       <div>
-        <h3 class="text-base font-bold text-slate-900">${l.action}</h3>
-        <p class="text-xs text-slate-500 mt-0.5">${new Date(l.timestamp).toLocaleString("id-ID", { dateStyle: "full", timeStyle: "medium" })}</p>
+        <h3 class="text-base font-bold text-slate-900">${escHtml(l.action)}</h3>
+        <p class="text-xs text-slate-500 mt-0.5">${new Date(l.timestamp).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "full", timeStyle: "medium" })}</p>
       </div>
       <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5 text-xs">
-        <div class="flex justify-between gap-3"><span class="text-slate-500">Pelaku</span><span class="font-semibold text-slate-800 text-right">${actorName} (${roleLabel})</span></div>
-        <div class="flex justify-between gap-3"><span class="text-slate-500">Kategori</span><span class="font-semibold text-slate-800 text-right">${entityMap[l.entity_type] || l.entity_type || "-"}</span></div>
-        <div class="flex justify-between gap-3"><span class="text-slate-500">Objek Data</span><span class="font-semibold text-slate-800 text-right">${refLabel}</span></div>
+        <div class="flex justify-between gap-3"><span class="text-slate-500">Pelaku</span><span class="font-semibold text-slate-800 text-right">${escHtml(actorName)} (${escHtml(roleLabel)})</span></div>
+        <div class="flex justify-between gap-3"><span class="text-slate-500">Kategori</span><span class="font-semibold text-slate-800 text-right">${escHtml(entityMap[l.entity_type] || l.entity_type || "-")}</span></div>
+        <div class="flex justify-between gap-3"><span class="text-slate-500">Objek Data</span><span class="font-semibold text-slate-800 text-right">${escHtml(refLabel)}</span></div>
         <div class="pt-2 border-t border-slate-200 space-y-1">
           <span class="text-slate-500 block">Keterangan Detail</span>
-          <p class="font-medium text-slate-800 leading-relaxed">${l.reason || "Tidak ada keterangan tambahan."}</p>
+          <p class="font-medium text-slate-800 leading-relaxed">${escHtml(l.reason || "Tidak ada keterangan tambahan.")}</p>
         </div>
       </div>
       <button id="closeAuditModalBtn" type="button" class="w-full h-11 btn-accent text-xs font-semibold">Tutup</button>
@@ -4936,7 +5431,7 @@ function buildNawakContext() {
   const merahAll = kkSummaries.filter(x => x.duesStatus === "MERAH");
   const kuningAll = kkSummaries.filter(x => x.duesStatus === "KUNING");
   const hijauAll = kkSummaries.filter(x => x.duesStatus === "HIJAU");
-  const pending = enriched.filter(t => t._approval === "pending").map(t => ({ title: t._title, amount: t.amount, collector: t._collector || "", type: t.transaction_type, date: t.transaction_date }));
+  const pending = getAllPendingCashTransactions().map(t => ({ title: t._title, amount: t.amount, collector: t._collector || "", type: t.transaction_type, date: t.transaction_date }));
   const yTx = (state.yearCashTransactions || []).filter(t => (t.approval_status || "approved") === "approved");
   const yearIncome = yTx.filter(t => t.transaction_type === "income").reduce((a, t) => a + Number(t.amount || 0), 0);
   const yearExpense = yTx.filter(t => t.transaction_type === "expense").reduce((a, t) => a + Number(t.amount || 0), 0);
@@ -5860,6 +6355,12 @@ async function generateNawakAIReply(query) {
   // [Skill 16] Tambah Agenda Kalender dari Chat
   const evAddMatch = rawOrigQ.match(/(?:tambah(?:kan)?|buat(?:kan)?|jadwalkan)\s+(?:agenda|acara|rapat|kegiatan)\s+([A-Za-z0-9\s.,\-]+?)\s+(?:tanggal|tgl)\s+(\d{4}-\d{2}-\d{2})(?:\s+(?:jam|pukul)\s+([0-9]{1,2}[.:][0-9]{2}))?/i);
   if (evAddMatch) {
+    if (!getPerms().canEditCalendar) {
+      return {
+        exactMatch: true,
+        text: "Maaf, akun Anda belum memiliki hak akses untuk menambahkan atau mengubah agenda Kalender Kegiatan Warga RT 17."
+      };
+    }
     const evTitle = evAddMatch[1].trim();
     const evDate = evAddMatch[2].trim();
     const evTime = (evAddMatch[3] || "19:30").replace(".", ":");
@@ -7290,7 +7791,7 @@ function showNawakAIModal(originX = 0, originY = 120) {
   ];
 
   function getTimeGreeting() {
-    const hr = new Date().getHours();
+    const hr = new Date(Date.now() + 7 * 3600000).getUTCHours();
     if (hr < 11) return "Selamat Pagi";
     if (hr < 15) return "Selamat Siang";
     if (hr < 18) return "Selamat Sore";
@@ -7305,7 +7806,7 @@ function showNawakAIModal(originX = 0, originY = 120) {
     const chatHtml = msgs.length === 0 ? `
       <div class="flex flex-col items-center justify-center min-h-full py-2 space-y-4">
         <div class="text-center space-y-1.5 px-2">
-          <p class="text-[11px] font-semibold uppercase tracking-wider" style="color: var(--ng-done-step);">${getTimeGreeting()}, ${actorName}</p>
+          <p class="text-[11px] font-semibold uppercase tracking-wider" style="color: var(--ng-done-step);">${getTimeGreeting()}, ${escHtml(actorName)}</p>
           <h3 class="text-[22px] font-extrabold leading-tight tracking-tight" style="color: var(--ng-text);">Ada yang bisa dibantu?</h3>
           <div class="pt-1 flex items-center justify-center">
             <svg class="w-8 h-8 text-[#1d4ed8]" viewBox="0 0 28 28" fill="none" aria-label="NawakAI">
@@ -7317,15 +7818,15 @@ function showNawakAIModal(originX = 0, originY = 120) {
         </div>
         <div class="w-full grid grid-cols-2 gap-2.5">
           ${homeCards.map(c => `
-            <button type="button" data-nawak-q="${c.q}" class="nawak-home-card rounded-2xl p-3.5 text-left flex flex-col gap-2.5">
+            <button type="button" data-nawak-q="${escHtml(c.q)}" class="nawak-home-card rounded-2xl p-3.5 text-left flex flex-col gap-2.5">
               <span class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" style="background: ${c.bg};">${c.icon}</span>
-              <span class="text-[12.5px] font-bold leading-snug" style="color: var(--ng-text);">${c.label}</span>
+              <span class="text-[12.5px] font-bold leading-snug" style="color: var(--ng-text);">${escHtml(c.label)}</span>
             </button>
           `).join("")}
         </div>
         <div class="flex flex-wrap items-center justify-center gap-2 pt-0.5">
           ${homeExtraPills.map(p => `
-            <button type="button" data-nawak-q="${p.q}" class="h-8 px-3.5 rounded-full border text-[11px] font-semibold transition" style="background: var(--ng-user-bubble); border-color: var(--ng-border); color: var(--ng-text);">${p.label}</button>
+            <button type="button" data-nawak-q="${escHtml(p.q)}" class="h-8 px-3.5 rounded-full border text-[11px] font-semibold transition" style="background: var(--ng-user-bubble); border-color: var(--ng-border); color: var(--ng-text);">${escHtml(p.label)}</button>
           `).join("")}
         </div>
       </div>
@@ -7334,22 +7835,23 @@ function showNawakAIModal(originX = 0, originY = 120) {
       const isLongUser = m.role === "user" && (rawUserTxt.length > 110 || rawUserTxt.split("\n").length > 3);
       const isExpanded = expandedUserMsgs.has(idx);
       const activeStepIdx = (m.steps || []).reduce((acc, st, sIdx) => (!st.done ? sIdx : acc), -1);
+      const safeMsgImg = m.attachmentPreviewUrl ? isSafeMediaUrl(m.attachmentPreviewUrl) : "";
       return `
       <div class="flex ${m.role === 'user' ? 'flex-col items-end gap-1.5' : 'justify-start'}">
         ${m.role === 'user' ? `
-          ${m.attachmentPreviewUrl ? `
-            <img src="${m.attachmentPreviewUrl}" alt="${m.attachmentName || 'Lampiran'}" class="max-w-[200px] max-h-[120px] rounded-2xl object-cover border" style="border-color: var(--ng-border);" />
+          ${safeMsgImg ? `
+            <img src="${escHtml(safeMsgImg)}" alt="${escHtml(m.attachmentName || 'Lampiran')}" class="max-w-[200px] max-h-[120px] rounded-2xl object-cover border" style="border-color: var(--ng-border);" />
           ` : ''}
           <div class="w-fit max-w-[86%] rounded-[20px] rounded-tr-[6px] px-4 py-2.5 text-[13px] leading-relaxed" style="background: var(--ng-user-bubble); color: var(--ng-text);">
             <div class="flex items-start gap-2">
-              <div class="flex-1 whitespace-pre-line ${isLongUser && !isExpanded ? 'nawak-user-collapsed' : ''}">${rawUserTxt.replace(/</g, "&lt;")}</div>
+              <div class="flex-1 whitespace-pre-line ${isLongUser && !isExpanded ? 'nawak-user-collapsed' : ''}">${escHtml(rawUserTxt)}</div>
               ${isLongUser ? `
                 <button type="button" data-nawak-toggle-user="${idx}" title="${isExpanded ? 'Perkecil' : 'Lihat semua'}" class="w-6 h-6 rounded-full flex items-center justify-center shrink-0 -mr-1.5 -mt-0.5 transition" style="color: var(--ng-done-step);">
                   <svg class="w-4 h-4 transition-transform ${isExpanded ? 'rotate-180' : ''}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg>
                 </button>
               ` : ''}
             </div>
-            ${m.attachmentName && !m.attachmentPreviewUrl ? `<div class="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-black/20 text-[11px]" style="color: var(--ng-done-step);">📄 ${m.attachmentName}</div>` : ''}
+            ${m.attachmentName && !safeMsgImg ? `<div class="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-black/20 text-[11px]" style="color: var(--ng-done-step);">📄 ${escHtml(m.attachmentName)}</div>` : ''}
           </div>
         ` : `
           <div class="w-full max-w-[98%] space-y-2.5 py-0.5">
@@ -7389,7 +7891,7 @@ function showNawakAIModal(originX = 0, originY = 120) {
                 ${(m.copyText || m.openBdayCard || m.openExport || m.confirmImport || m.confirmAction) ? `
                   <div class="flex flex-wrap gap-1.5 pt-1">
                     ${m.confirmImport ? `<button type="button" data-nawak-do-import="1" class="px-3 py-1.5 rounded-full bg-emerald-600 text-white text-[11px] font-semibold inline-flex items-center gap-1">${IC.check("w-3 h-3")} Jalankan Import Sekarang</button>` : ''}
-                    ${m.confirmAction ? `<button type="button" data-nawak-exec="${idx}" class="px-3.5 py-1.5 rounded-full bg-emerald-600 text-white text-[11px] font-semibold inline-flex items-center gap-1">${IC.check("w-3 h-3")} ${m.confirmAction.label}</button>` : ''}
+                    ${m.confirmAction ? `<button type="button" data-nawak-exec="${idx}" class="px-3.5 py-1.5 rounded-full bg-emerald-600 text-white text-[11px] font-semibold inline-flex items-center gap-1">${IC.check("w-3 h-3")} ${escHtml(m.confirmAction.label)}</button>` : ''}
                     ${m.openExport ? `
                       <div class="w-full p-3 rounded-2xl border space-y-2.5" style="background: var(--ng-user-bubble); border-color: var(--ng-border);">
                         <div class="flex items-center justify-between gap-2">
@@ -7422,16 +7924,16 @@ function showNawakAIModal(originX = 0, originY = 120) {
                     ` : ''}
                     ${m.openBdayCard ? `<button type="button" data-nawak-bday="1" class="px-3 py-1.5 rounded-full bg-[#1d4ed8] text-white text-[11px] font-semibold inline-flex items-center gap-1">${IC.image("w-3 h-3")} Buat Kartu Gambar</button>` : ''}
                     ${m.copyText ? `
-                      <div class="w-full p-3 rounded-2xl border text-[12px] leading-relaxed whitespace-pre-line font-sans" style="background: var(--ng-user-bubble); border-color: var(--ng-border); color: var(--ng-text);">${String(m.copyText).replace(/</g, "&lt;")}</div>
+                      <div class="w-full p-3 rounded-2xl border text-[12px] leading-relaxed whitespace-pre-line font-sans" style="background: var(--ng-user-bubble); border-color: var(--ng-border); color: var(--ng-text);">${escHtml(m.copyText)}</div>
                     ` : ''}
                     ${(m.quickNav && m.quickNav.length) ? `
                       <div class="w-full flex flex-wrap gap-1.5 pt-0.5">
-                        ${m.quickNav.map(qn => `<button type="button" data-nawak-nav="${qn.tab}" class="px-3 py-1.5 rounded-full bg-[#1d4ed8] text-white text-[11px] font-semibold inline-flex items-center gap-1">${qn.label} &rarr;</button>`).join("")}
+                        ${m.quickNav.map(qn => `<button type="button" data-nawak-nav="${escHtml(qn.tab)}" class="px-3 py-1.5 rounded-full bg-[#1d4ed8] text-white text-[11px] font-semibold inline-flex items-center gap-1">${escHtml(qn.label)} &rarr;</button>`).join("")}
                       </div>
                     ` : ''}
                     ${(m.followUps && m.followUps.length) ? `
                       <div class="w-full flex flex-wrap gap-1.5 pt-0.5">
-                        ${m.followUps.map(fq => `<button type="button" data-nawak-q="${fq.q}" class="px-3 py-1.5 rounded-full border text-[11px] font-semibold transition hover:border-[#3b82f6]/50" style="background: var(--ng-user-bubble); border-color: var(--ng-border); color: var(--ng-text);">${fq.label}</button>`).join("")}
+                        ${m.followUps.map(fq => `<button type="button" data-nawak-q="${escHtml(fq.q)}" class="px-3 py-1.5 rounded-full border text-[11px] font-semibold transition hover:border-[#3b82f6]/50" style="background: var(--ng-user-bubble); border-color: var(--ng-border); color: var(--ng-text);">${escHtml(fq.label)}</button>`).join("")}
                       </div>
                     ` : ''}
                     ${m.copyText ? `<button type="button" data-nawak-copy="${idx}" class="px-3 py-1.5 rounded-full text-[11px] font-semibold border inline-flex items-center gap-1" style="background: var(--ng-user-bubble); border-color: var(--ng-border); color: var(--ng-text);">Salin Draf</button>` : ''}
@@ -7449,23 +7951,23 @@ function showNawakAIModal(originX = 0, originY = 120) {
       ${msgs.length > 0 ? `
         <div class="flex gap-1.5 overflow-x-auto pb-0.5">
           ${chips.map(c => `
-            <button type="button" data-nawak-q="${c.q}" class="h-8 px-3.5 rounded-full border text-[11.5px] font-semibold whitespace-nowrap shrink-0 transition hover:border-[#3b82f6]/50" style="background: var(--ng-user-bubble); border-color: var(--ng-border); color: var(--ng-text);">${c.label}</button>
+            <button type="button" data-nawak-q="${escHtml(c.q)}" class="h-8 px-3.5 rounded-full border text-[11.5px] font-semibold whitespace-nowrap shrink-0 transition hover:border-[#3b82f6]/50" style="background: var(--ng-user-bubble); border-color: var(--ng-border); color: var(--ng-text);">${escHtml(c.label)}</button>
           `).join("")}
         </div>
       ` : ''}
 
       ${pendingAttachment ? `
         <div class="flex items-center gap-2 overflow-x-auto px-1">
-          ${pendingAttachment.previewUrl ? `
+          ${(pendingAttachment.previewUrl && isSafeMediaUrl(pendingAttachment.previewUrl)) ? `
             <div class="relative inline-block rounded-2xl overflow-hidden shrink-0 border" style="border-color: var(--ng-border);">
-              <img src="${pendingAttachment.previewUrl}" alt="${pendingAttachment.name}" class="h-14 w-28 object-cover block" />
+              <img src="${escHtml(isSafeMediaUrl(pendingAttachment.previewUrl))}" alt="${escHtml(pendingAttachment.name)}" class="h-14 w-28 object-cover block" />
               <button id="removeNawakAttachBtn" type="button" title="Hapus lampiran" class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shadow-md transition" style="background: var(--ng-close-bg); color: var(--ng-close-fg);">✕</button>
             </div>
           ` : `
             <div class="relative inline-flex items-center gap-2.5 pl-3 pr-9 py-2 rounded-2xl border max-w-full" style="background: var(--ng-user-bubble); border-color: var(--ng-border);">
               <span class="w-8 h-8 rounded-xl bg-blue-500/20 text-[#60a5fa] flex items-center justify-center shrink-0">${IC.doc("w-4 h-4")}</span>
               <div class="min-w-0">
-                <p class="font-medium truncate text-[12px] max-w-[170px]" style="color: var(--ng-text);">${pendingAttachment.name}</p>
+                <p class="font-medium truncate text-[12px] max-w-[170px]" style="color: var(--ng-text);">${escHtml(pendingAttachment.name)}</p>
                 <p class="text-[10px]" style="color: var(--ng-done-step);">Lampiran siap dikirim</p>
               </div>
               <button id="removeNawakAttachBtn" type="button" title="Hapus lampiran" class="absolute top-1.5 right-1.5 w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold shadow" style="background: var(--ng-close-bg); color: var(--ng-close-fg);">✕</button>
@@ -7768,18 +8270,6 @@ function showNawakAIModal(originX = 0, originY = 120) {
         closeModal();
       }
     };
-    const ttsBtn = document.getElementById("nawakTtsToggleBtn");
-    if (ttsBtn) {
-      ttsBtn.onclick = () => {
-        __wkNawakTtsOn = !__wkNawakTtsOn;
-        try { localStorage.setItem("wk_nawak_tts_on", __wkNawakTtsOn ? "1" : "0"); } catch (_) {}
-        if (!__wkNawakTtsOn) stopNawakSpeech();
-        showToast(__wkNawakTtsOn ? "Feedback suara NawakAI diaktifkan." : "Feedback suara NawakAI dimatikan.");
-        ttsBtn.style.background = __wkNawakTtsOn ? "rgba(29,78,216,0.14)" : "var(--ng-user-bubble)";
-        ttsBtn.style.color = __wkNawakTtsOn ? "#1d4ed8" : "var(--ng-done-step)";
-        ttsBtn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">${__wkNawakTtsOn ? '<path stroke-linecap="round" stroke-linejoin="round" d="M11 5 6 9H2v6h4l5 4V5z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/>' : '<path stroke-linecap="round" stroke-linejoin="round" d="M11 5 6 9H2v6h4l5 4V5z"/><path stroke-linecap="round" stroke-linejoin="round" d="m23 9-6 6M17 9l6 6"/>'}</svg>`;
-      };
-    }
     document.querySelectorAll("[data-nawak-nav]").forEach(b => b.onclick = () => {
       const targetTab = b.getAttribute("data-nawak-nav");
       stopVoiceIfActive();
@@ -8062,7 +8552,6 @@ function showNawakAIModal(originX = 0, originY = 120) {
         renderNawakBody();
         const sc2 = document.getElementById("nawakChatScroll");
         if (sc2) sc2.scrollTop = sc2.scrollHeight;
-        if (ans && ans.text) speakNawakReply(ans.text);
       });
     };
 
@@ -8426,11 +8915,22 @@ function showNawakAIModal(originX = 0, originY = 120) {
     });
 
     document.querySelectorAll("[data-nawak-exec]").forEach(btn => btn.onclick = async () => {
-      if (!canNawakFull) return showToast("Akses khusus Developer, Pak RT, dan Wakil RT.");
       const idx = Number(btn.getAttribute("data-nawak-exec"));
       const msg = state.nawakMessages[idx];
       const act = msg && msg.confirmAction;
       if (!act) return;
+      const perms = getPerms();
+      const canExec = (
+        (act.type === "pay_single_kk" || act.type === "pay_all_kk" || act.type === "record_payment") ? perms.canPay :
+        (act.type === "approve_all_pending") ? perms.canApprove :
+        (act.type === "delete_resident") ? perms.canDeleteWarga :
+        (act.type === "set_kk_tier" || act.type === "set_resident_status" || act.type === "update_kk_number") ? perms.canEditWarga :
+        (act.type === "record_cash_tx") ? perms.canCash :
+        (act.type === "add_event") ? perms.canEditCalendar :
+        (act.type === "ensure_period_dues") ? canNawakFull :
+        canNawakFull
+      );
+      if (!canExec) return showToast("Akun Anda tidak memiliki hak akses untuk menjalankan tindakan ini.");
       btn.disabled = true; btn.textContent = "Memproses...";
       try {
         if (act.type === "pay_single_kk" || act.type === "pay_all_kk") {
@@ -8439,6 +8939,7 @@ function showNawakAIModal(originX = 0, originY = 120) {
             : state.households.filter(h => h.id === act.householdId);
           let doneKK = 0;
           const srcDues = (state.allDues && state.allDues.length) ? state.allDues : state.dues;
+          const payNotes = "Pelunasan via NawakAI | Petugas: " + (state.profile?.display_name || "Admin") + (!perms.canApprove ? " | [PENDING_APPROVAL]" : "");
           for (const h of targetHHs) {
             const years = Array.from(new Set(srcDues.filter(d => d.household_id === h.id && Number(d.period_year) <= Number(state.periodYear)).map(d => Number(d.period_year)))).sort((a, b) => a - b);
             const unpaidDues = [];
@@ -8447,16 +8948,24 @@ function showNawakAIModal(originX = 0, originY = 120) {
                 if (d._remaining > 0) unpaidDues.push(d);
               });
             });
-            for (const d of unpaidDues) {
-              const rem = Number(d._remaining || 0);
-              if (rem <= 0) continue;
-              const { data: pid } = await db.rpc("record_payment_atomic", {
-                p_household_id: h.id, p_due_id: d.id, p_amount: rem, p_method: "Tunai",
-                p_idempotency_key: "WK-AI-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7),
-                p_notes: "Pelunasan via NawakAI | Petugas: " + (state.profile?.display_name || "Admin")
-              });
-              if (pid) {
-                await db.from("cash_transactions").update({ approval_status: "approved", approved_by: state.session.user.id, approved_at: new Date().toISOString() }).eq("payment_id", pid);
+            const pItems = unpaidDues.map(d => ({ due_id: d.id, amount: Number(d._remaining || 0) })).filter(x => x.amount > 0);
+            if (!pItems.length) continue;
+            const batchKey = "WK-AI-B-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7);
+            const { error: bErr } = await db.rpc("record_payments_batch_atomic", {
+              p_household_id: h.id, p_items: pItems, p_method: "Tunai", p_idempotency_key: batchKey, p_notes: payNotes
+            });
+            if (bErr) {
+              if (/42883|could not find the function/i.test(bErr.message || "")) {
+                for (const item of pItems) {
+                  const { error: sErr } = await db.rpc("record_payment_atomic", {
+                    p_household_id: h.id, p_due_id: item.due_id, p_amount: item.amount, p_method: "Tunai",
+                    p_idempotency_key: "WK-AI-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7),
+                    p_notes: payNotes
+                  });
+                  if (sErr) throw sErr;
+                }
+              } else {
+                throw bErr;
               }
             }
             doneKK++;
@@ -8464,11 +8973,16 @@ function showNawakAIModal(originX = 0, originY = 120) {
           await logUserActivity("Pelunasan via NawakAI", "payments", null, `Melunaskan ${doneKK} KK melalui NawakAI`);
           await loadAllData(true);
           msg.confirmAction = null;
-          state.nawakMessages.push({ role: "assistant", text: `Beres Sam! ${doneKK} KK wis dilunasi lan langsung berstatus Approved nang database WargaKITA!` });
+          state.nawakMessages.push({
+            role: "assistant",
+            text: perms.canApprove
+              ? `Beres Sam! ${doneKK} KK wis dilunasi lan langsung berstatus Approved nang database WargaKITA!`
+              : `Beres Sam! Pelunasan ${doneKK} KK wis dicatat lan saiki berstatus Pending Approval (ngenteni ACC Pak RT / Wakil RT).`
+          });
         } else if (act.type === "approve_all_pending") {
           const targetIds = (Array.isArray(act.ids) && act.ids.length > 0)
             ? act.ids
-            : enrichCashTransactions().filter(t => t._approval === "pending").map(t => t.id);
+            : getAllPendingCashTransactions().map(t => t.id);
           if (!targetIds.length) throw new Error("Tidak ada transaksi pending.");
           const { error: appErr } = await db.from("cash_transactions").update({
             approval_status: "approved",
@@ -8519,59 +9033,75 @@ function showNawakAIModal(originX = 0, originY = 120) {
           msg.confirmAction = null;
           state.nawakMessages.push({ role: "assistant", text: `Beres Sam! Klasifikasi KK **${act.headName}** wis diubah lan tagihane langsung disinkronake.` });
         } else if (act.type === "record_payment") {
-          const sum = getHouseholdDuesSummary(act.householdId);
+          const srcDues = (state.allDues && state.allDues.length) ? state.allDues : state.dues;
+          const years = Array.from(new Set(srcDues.filter(d => d.household_id === act.householdId && Number(d.period_year) <= Number(state.periodYear)).map(d => Number(d.period_year)))).sort((a, b) => a - b);
+          const unpaidItems = [];
+          years.forEach(yr => {
+            getAnnualDuesForHouseholdYear(act.householdId, yr).forEach(d => {
+              if (Number(d._remaining || 0) > 0) unpaidItems.push(d);
+            });
+          });
           let left = Number(act.amount || 0);
           const allocs = [];
-          for (const it of sum.items) {
+          for (const it of unpaidItems) {
             if (left <= 0) break;
-            if (it.remaining <= 0) continue;
-            const take = Math.min(left, it.remaining);
+            const rem = Number(it._remaining || 0);
+            if (rem <= 0) continue;
+            const take = Math.min(left, rem);
             allocs.push({ due_id: it.id, amount: take });
             left -= take;
           }
           if (!allocs.length) throw new Error("Tidak ada tagihan tersisa.");
-          const todayIso = new Date().toISOString().slice(0, 10);
-          const refNo = "NWK-" + Date.now().toString(36).toUpperCase();
+          const paidTotal = allocs.reduce((s, a) => s + a.amount, 0);
+          const dbMethod = act.method === "QRIS" ? "QRIS" : (act.method === "Transfer" ? "Transfer" : "Tunai");
           const actorDisplay = state.profile?.display_name || "Admin RT";
-          const { data: payRow, error: payErr } = await db.from("payments").insert({
-            household_id: act.householdId,
-            total_amount: act.amount,
-            payment_date: todayIso,
-            payment_method: act.method === "QRIS" ? "QRIS" : (act.method === "Transfer" ? "Transfer" : "Tunai"),
-            reference_number: refNo,
-            notes: `[Petugas: ${actorDisplay}] [Dicatat via NawakAI]`,
-            recorded_by: state.profile?.id
-          }).select().single();
-          if (payErr) throw payErr;
-          for (const al of allocs) {
-            await db.from("payment_allocations").insert({ payment_id: payRow.id, household_due_id: al.due_id, amount_allocated: al.amount });
-          }
-          await db.from("cash_transactions").insert({
-            transaction_type: "income",
-            category: "Iuran Warga",
-            amount: act.amount,
-            transaction_date: todayIso,
-            payment_method: act.method,
-            payment_id: payRow.id,
-            reference_number: refNo,
-            description: `Pembayaran Iuran — ${act.headName} [Petugas: ${actorDisplay}]`,
-            created_by: state.profile?.id,
-            approval_status: "approved",
-            approved_by: state.profile?.id
+          const payNotes = `[Petugas: ${actorDisplay}] [Dicatat via NawakAI]` + (!perms.canApprove ? " [PENDING_APPROVAL]" : "");
+          const idempKey = "NWK-B-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7);
+          let payId = null;
+          const { data: batchRes, error: batchErr } = await db.rpc("record_payments_batch_atomic", {
+            p_household_id: act.householdId,
+            p_items: allocs,
+            p_method: dbMethod,
+            p_idempotency_key: idempKey,
+            p_notes: payNotes
           });
-          await logUserActivity("Catat Pembayaran via NawakAI", "payments", payRow.id, `${act.headName} • ${formatRp(act.amount)}`);
+          if (batchErr) {
+            if (/42883|could not find the function/i.test(batchErr.message || "")) {
+              for (const al of allocs) {
+                const { data: pid, error: sErr } = await db.rpc("record_payment_atomic", {
+                  p_household_id: act.householdId,
+                  p_due_id: al.due_id,
+                  p_amount: al.amount,
+                  p_method: dbMethod,
+                  p_idempotency_key: "NWK-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7),
+                  p_notes: payNotes
+                });
+                if (sErr) throw sErr;
+                if (pid) payId = pid;
+              }
+            } else {
+              throw batchErr;
+            }
+          } else {
+            payId = batchRes?.payment_id || null;
+          }
+          await logUserActivity("Catat Pembayaran via NawakAI", "payments", payId, `${act.headName} • ${formatRp(paidTotal)} (${dbMethod})`);
           await loadAllData(true);
           msg.confirmAction = null;
-          state.nawakMessages.push({ role: "assistant", text: `✅ Pembayaran **${act.headName}** sebesar **${formatRp(act.amount)}** (${act.method}) berhasil dicatat ke Kas RT!` });
+          state.nawakMessages.push({
+            role: "assistant",
+            text: `✅ Pembayaran **${act.headName}** sebesar **${formatRp(paidTotal)}** (${dbMethod}) berhasil dicatat ke Kas RT (${perms.canApprove ? "Approved" : "Pending Approval"})!`
+          });
           saveNawakHistory(state.profile?.id, state.nawakMessages);
           renderNawakBody();
           render();
           return;
         } else if (act.type === "record_cash_tx") {
-          const isApprRole = ["developer_admin", "pak_rt", "wakil_rt"].includes(state.profile?.role || "");
-          const todayIso = act.transaction_date || new Date().toISOString().slice(0, 10);
+          const isApprRole = perms.canApprove;
+          const todayIso = act.transaction_date || getWibTodayIso();
           const refNo = "NWK-KAS-" + Date.now().toString(36).toUpperCase();
           const actorDisplay = state.profile?.display_name || "Admin RT";
+          const idempKey = (typeof crypto !== "undefined" && crypto.randomUUID) ? crypto.randomUUID() : ("NWK-KAS-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7));
           const { error: txErr } = await db.from("cash_transactions").insert({
             transaction_type: act.transaction_type || "expense",
             category: act.category || "Operasional RT",
@@ -8579,10 +9109,13 @@ function showNawakAIModal(originX = 0, originY = 120) {
             transaction_date: todayIso,
             payment_method: act.method || "Tunai",
             reference_number: refNo,
+            idempotency_key: idempKey,
+            status: "valid",
             description: `${act.description || "Transaksi Kas"} [Petugas: ${actorDisplay}]`,
             created_by: state.profile?.id,
             approval_status: isApprRole ? "approved" : "pending",
-            approved_by: isApprRole ? state.profile?.id : null
+            approved_by: isApprRole ? state.profile?.id : null,
+            approved_at: isApprRole ? new Date().toISOString() : null
           });
           if (txErr) throw txErr;
           await logUserActivity("Catat Kas via NawakAI", "cash_transactions", null, `${act.category} • ${formatRp(act.amount)}`);
@@ -8594,6 +9127,14 @@ function showNawakAIModal(originX = 0, originY = 120) {
           render();
           return;
         } else if (act.type === "add_event") {
+          const dupEv = (state.communityEvents || []).find(x => getEventSignature(x) === getEventSignature(act));
+          if (dupEv) {
+            msg.confirmAction = null;
+            state.nawakMessages.push({ role: "assistant", text: `Agenda **${dupEv.title}** (${dupEv.event_date}) wis kecatet nang Kalender RT 17, Sam.` });
+            saveNawakHistory(state.profile?.id, state.nawakMessages);
+            renderNawakBody();
+            return;
+          }
           const { error: evErr } = await db.from("community_events").insert({
             title: act.title,
             event_date: act.event_date,
@@ -8665,10 +9206,13 @@ function showNawakAIModal(originX = 0, originY = 120) {
       let addedCount = 0, newKKCount = 0, skippedCount = 0;
       for (const row of pendingImportRows) {
         const kkNum = String(row["Nomor KK"] || row["KK"] || row["no_kk"] || "").trim();
-        const nik = String(row["NIK"] || row["nik"] || "").trim();
+        const nik = String(row["NIK"] || row["nik"] || "").replace(/\D/g, "").trim();
         const fullName = String(row["Nama Lengkap"] || row["Nama"] || row["full_name"] || "").trim();
         if (!kkNum || !fullName) { skippedCount++; continue; }
-        if (nik && existingNiks.has(nik)) { skippedCount++; continue; }
+        if (nik) {
+          const nikRes = validateIndonesianNik(nik, { required: false, batchNiks: existingNiks });
+          if (!nikRes.valid) { skippedCount++; continue; }
+        }
         let hh = kkMap.get(kkNum);
         if (!hh) {
           const addr = String(row["Alamat"] || DEFAULT_ADDRESS_TEMPLATE).trim() || DEFAULT_ADDRESS_TEMPLATE;
@@ -8738,7 +9282,11 @@ function showNawakAIModal(originX = 0, originY = 120) {
 }
 
 function showTxDetailModal(txId) {
-  const tx = enrichCashTransactions().find(x => x.id === txId);
+  const combinedTx = [
+    ...enrichCashTransactions(state.cashTransactions),
+    ...enrichCashTransactions(state.pendingCashTransactions || [])
+  ];
+  const tx = combinedTx.find(x => x.id === txId);
   if (!tx) return;
   const perms = getPerms();
   const rKey = state.receiptStore[tx.reference_number] ? tx.reference_number : (state.receiptStore[tx.payment_id] ? tx.payment_id : (state.receiptStore[tx.id] ? tx.id : null));
@@ -8750,6 +9298,8 @@ function showTxDetailModal(txId) {
     .replace(/\s*\|?\s*\[PENDING_APPROVAL\]/gi, "")
     .replace(/^\s*\|\s*|\s*\|\s*$/g, "")
     .trim();
+  const safeMedia = isSafeMediaUrl(tx._receiptUrl || (rec && rec.dataUrl) || "");
+  const isPdf = safeMedia ? isPdfMediaUrl(safeMedia, rec?.name || "") : false;
   openModal(`
     <div class="bg-white w-full max-w-md rounded-t-2xl sm:rounded-2xl p-5 space-y-3 shadow-xl max-h-[90vh] overflow-y-auto overflow-x-hidden box-border">
       <div class="flex items-center justify-between"><h3 class="text-base font-bold text-slate-800">Detail Transaksi</h3><button id="closeModalBtn" type="button">✕</button></div>
@@ -8758,18 +9308,21 @@ function showTxDetailModal(txId) {
           <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${tx.transaction_type === 'income' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">${tx.transaction_type === 'income' ? 'Pemasukan' : 'Pengeluaran'}</span>
           ${approvalBadgeHtml(tx._approval)}
         </div>
-        <p class="text-sm font-bold text-slate-900 pt-1">${tx._title}</p>
+        <p class="text-sm font-bold text-slate-900 pt-1">${escHtml(tx._title)}</p>
         <p class="text-xl font-extrabold ${tx.transaction_type === 'income' ? 'text-emerald-600' : 'text-rose-600'}">${tx.transaction_type === 'income' ? '+' : '-'}${formatRp(tx.amount)}</p>
         <div class="pt-2 border-t border-slate-200 space-y-1 text-slate-600">
-          <p>Kategori: <strong class="text-slate-800">${tx._catLabel}</strong></p>
-          <p>Metode: <strong class="text-slate-800">${tx._method}</strong></p>
-          ${tx._collector ? `<p>Petugas: <strong class="text-slate-800">${tx._collector}</strong></p>` : ""}
-          <p>Tanggal: <strong class="text-slate-800">${new Date(tx.transaction_date).toLocaleString("id-ID")}</strong></p>
-          <p>No. Referensi: <span class="font-mono">${tx.reference_number || "-"}</span></p>
-          ${cleanDesc ? `<p class="break-words">Keterangan: <span class="text-slate-800 font-medium">${cleanDesc}</span></p>` : ''}
+          <p>Kategori: <strong class="text-slate-800">${escHtml(tx._catLabel)}</strong></p>
+          <p>Metode: <strong class="text-slate-800">${escHtml(tx._method)}</strong></p>
+          ${tx._collector ? `<p>Petugas: <strong class="text-slate-800">${escHtml(tx._collector)}</strong></p>` : ""}
+          <p>Tanggal: <strong class="text-slate-800">${new Date(tx.transaction_date).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" })}</strong></p>
+          <p>No. Referensi: <span class="font-mono">${escHtml(tx.reference_number || "-")}</span></p>
+          ${cleanDesc ? `<p class="break-words">Keterangan: <span class="text-slate-800 font-medium">${escHtml(cleanDesc)}</span></p>` : ''}
         </div>
       </div>
-      ${(tx._receiptUrl || rec) ? `<div class="space-y-1"><p class="text-xs font-semibold text-slate-700">Bukti Pembayaran / Nota:</p><img src="${tx._receiptUrl || rec.dataUrl}" alt="Bukti" class="w-full max-h-60 object-contain rounded-xl border border-slate-200" /></div>` : ''}
+      ${safeMedia ? (isPdf
+        ? `<div class="space-y-1.5"><p class="text-xs font-semibold text-slate-700">Bukti Pembayaran / Nota (PDF):</p><a href="${escHtml(safeMedia)}" target="_blank" rel="noopener noreferrer" class="w-full h-10 rounded-xl bg-[#eff6ff] border border-blue-200 text-[#1d4ed8] text-xs font-bold flex items-center justify-center gap-2">${IC.doc("w-4 h-4")} Buka Dokumen PDF Bukti</a></div>`
+        : `<div class="space-y-1"><p class="text-xs font-semibold text-slate-700">Bukti Pembayaran / Nota:</p><img src="${escHtml(safeMedia)}" alt="Bukti" class="w-full max-h-60 object-contain rounded-xl border border-slate-200" /></div>`)
+      : ''}
       ${(perms.canApprove && tx._approval === 'pending') ? `
         <div class="flex gap-2">
           <button id="modalApproveTxBtn" type="button" class="flex-1 h-10 rounded-xl bg-emerald-600 text-white text-xs font-semibold"><span class="inline-flex items-center justify-center gap-1">${IC.check("w-3.5 h-3.5")} Approve</span></button>
@@ -8785,7 +9338,7 @@ function showTxDetailModal(txId) {
 
 function showNotificationsModal() {
   const perms = getPerms();
-  const pending = enrichCashTransactions().filter(t => t._approval === "pending");
+  const pending = getAllPendingCashTransactions();
   if (!state.notifModalTab) state.notifModalTab = "live";
   state.unreadLiveNotifCount = 0;
   updateRealtimeHeaderBadge();
@@ -8893,7 +9446,7 @@ function showBroadcastCenterModal(preset = null) {
     return showToast("Hanya Developer, Pak RT & Wakil RT yang dapat menyiarkan info warga.");
   }
   let selType = preset?.type || "ronda";
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayIso = getWibTodayIso();
   const rondaMatch = (typeof RONDA_DES_2026 !== "undefined" ? (RONDA_DES_2026.find(r => r.event_date >= todayIso) || RONDA_DES_2026[0]) : null);
   const nextAgenda = (state.communityEvents || []).find(ev => !ev._isRonda && ev.event_date >= todayIso);
 
@@ -9042,7 +9595,7 @@ function showManualArrearsModal(householdId) {
   const headName = getHeadNameForHousehold(h.id);
   const clsInfo = getKKClassification(h, members);
   const rk = getRukemCategory();
-  const curYear = Number(state.periodYear || new Date().getFullYear());
+  const curYear = Number(state.periodYear || getWibTodayIso().slice(0, 4));
   let selectedYear = curYear - 1 >= 2020 ? curYear - 1 : curYear;
   const quickYears = [curYear - 2, curYear - 1, curYear].filter(y => y >= 2020);
   const srcDues = (state.allDues && state.allDues.length) ? state.allDues : state.dues;
@@ -9171,24 +9724,27 @@ function showManualArrearsModal(householdId) {
 }
 
 function showEventModal(existingEvent) {
-  const ev = existingEvent || { title: "", event_date: state.selectedCalDate || new Date().toISOString().slice(0, 10), event_time: "08:00 WIB", location: "RT 17 Kebonagung", description: "" };
+  const ev = existingEvent || { title: "", event_date: state.selectedCalDate || getWibTodayIso(), event_time: "08:00 WIB", location: "RT 17 Kebonagung", description: "" };
   openModal(`
     <div class="bg-white w-full max-w-md rounded-t-2xl sm:rounded-2xl p-5 space-y-3 shadow-xl">
       <div class="flex items-center justify-between"><h3 class="text-base font-bold text-slate-800">${existingEvent ? 'Edit Kegiatan Warga' : 'Tambah Kegiatan Warga'}</h3><button id="closeModalBtn" type="button">✕</button></div>
       <div class="space-y-2 text-xs">
-        <input id="evTitle" type="text" value="${ev.title || ''}" placeholder="Nama kegiatan (misal: Kerja Bakti)" class="w-full h-10 px-3 rounded-xl border border-slate-200" />
+        <input id="evTitle" type="text" value="${escHtml(ev.title || '')}" placeholder="Nama kegiatan (misal: Kerja Bakti)" class="w-full h-10 px-3 rounded-xl border border-slate-200" />
         <div class="grid grid-cols-2 gap-2">
-          <input id="evDate" type="date" value="${ev.event_date || ''}" class="h-10 px-3 rounded-xl border border-slate-200" />
-          <input id="evTime" type="text" value="${ev.event_time || ''}" placeholder="Jam (misal: 07:00 WIB)" class="h-10 px-3 rounded-xl border border-slate-200" />
+          <input id="evDate" type="date" value="${escHtml(ev.event_date || '')}" class="h-10 px-3 rounded-xl border border-slate-200" />
+          <input id="evTime" type="text" value="${escHtml(ev.event_time || '')}" placeholder="Jam (misal: 07:00 WIB)" class="h-10 px-3 rounded-xl border border-slate-200" />
         </div>
-        <input id="evLoc" type="text" value="${ev.location || ''}" placeholder="Lokasi kegiatan" class="w-full h-10 px-3 rounded-xl border border-slate-200" />
-        <input id="evDesc" type="text" value="${ev.description || ''}" placeholder="Keterangan singkat (opsional)" class="w-full h-10 px-3 rounded-xl border border-slate-200" />
+        <input id="evLoc" type="text" value="${escHtml(ev.location || '')}" placeholder="Lokasi kegiatan" class="w-full h-10 px-3 rounded-xl border border-slate-200" />
+        <input id="evDesc" type="text" value="${escHtml(ev.description || '')}" placeholder="Keterangan singkat (opsional)" class="w-full h-10 px-3 rounded-xl border border-slate-200" />
       </div>
       <button id="saveEventBtn" type="button" class="w-full h-11 btn-accent text-xs font-semibold">Simpan Kegiatan</button>
     </div>
   `);
   document.getElementById("closeModalBtn").onclick = closeModal;
-  document.getElementById("saveEventBtn").onclick = async () => {
+  let evSaving = false;
+  const saveEvBtn = document.getElementById("saveEventBtn");
+  saveEvBtn.onclick = async () => {
+    if (evSaving) return;
     const title = document.getElementById("evTitle").value.trim(), event_date = document.getElementById("evDate").value;
     if (!title || !event_date) return showToast("Nama dan tanggal kegiatan wajib diisi.");
     const payload = {
@@ -9197,10 +9753,22 @@ function showEventModal(existingEvent) {
       location: document.getElementById("evLoc").value.trim() || null,
       description: document.getElementById("evDesc").value.trim() || null
     };
+    const candSig = getEventSignature(payload);
+    const dupEv = (state.communityEvents || []).find(x =>
+      String(x.id || "") !== String(existingEvent?.id || "") &&
+      getEventSignature(x) === candSig
+    );
+    if (dupEv) return showToast("Jadwal kegiatan yang sama sudah ada di tanggal tersebut.");
+    evSaving = true;
+    saveEvBtn.disabled = true;
     const res = existingEvent
       ? await db.from("community_events").update(payload).eq("id", existingEvent.id)
       : await db.from("community_events").insert({ ...payload, created_by: state.session.user.id });
-    if (res.error) return showToast("Gagal: " + res.error.message);
+    if (res.error) {
+      evSaving = false;
+      saveEvBtn.disabled = false;
+      return showToast("Gagal: " + res.error.message);
+    }
     await logUserActivity(existingEvent ? "Edit Kegiatan Warga" : "Tambah Kegiatan Warga", "community_events", existingEvent?.id || null, `${title} (${event_date})`);
     closeModal(); showToast("Kegiatan warga disimpan."); await loadAllData(true);
     broadcastNeighborhoodEvent({
@@ -9348,15 +9916,15 @@ async function showManageUsersModal() {
               <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
                 <div class="min-w-0">
                   <div class="flex items-center gap-1.5 flex-wrap">
-                    <p class="text-xs font-bold text-slate-800 truncate">${u.display_name || "-"}</p>
-                    <span class="px-1.5 py-0.5 rounded bg-[#eff6ff] text-[#1d4ed8] text-[9px] font-bold uppercase">${u.role || "-"}</span>
+                    <p class="text-xs font-bold text-slate-800 truncate">${escHtml(u.display_name || "-")}</p>
+                    <span class="px-1.5 py-0.5 rounded bg-[#eff6ff] text-[#1d4ed8] text-[9px] font-bold uppercase">${escHtml(u.role || "-")}</span>
                     ${u.custom_permissions ? `<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[9px] font-bold">Custom Izin</span>` : ''}
                   </div>
-                  <p class="text-[11px] text-slate-500 truncate">${u.email || "-"}</p>
+                  <p class="text-[11px] text-slate-500 truncate">${escHtml(u.email || "-")}</p>
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
-                  <button type="button" data-edit-u="${u.id}" class="px-2.5 py-1.5 rounded-lg bg-[#eff6ff] text-[#1d4ed8] text-[11px] font-semibold">Edit</button>
-                  ${u.id !== state.profile.id ? `<button type="button" data-del-u="${u.id}" class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-700 text-[11px] font-semibold">Hapus</button>` : ''}
+                  <button type="button" data-edit-u="${escHtml(u.id)}" class="px-2.5 py-1.5 rounded-lg bg-[#eff6ff] text-[#1d4ed8] text-[11px] font-semibold">Edit</button>
+                  ${u.id !== state.profile.id ? `<button type="button" data-del-u="${escHtml(u.id)}" class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-700 text-[11px] font-semibold">Hapus</button>` : ''}
                 </div>
               </div>
             `).join("")}
@@ -9365,11 +9933,11 @@ async function showManageUsersModal() {
           <div class="space-y-2.5 text-xs">
             <div>
               <label class="text-[11px] font-semibold text-slate-500 block mb-1">Nama Tampilan</label>
-              <input id="mgrUserName" type="text" value="${draftName.replace(/"/g, '&quot;')}" placeholder="Contoh: Budi Santoso" class="w-full h-10 px-3 rounded-xl border border-slate-200" />
+              <input id="mgrUserName" type="text" value="${escHtml(draftName)}" placeholder="Contoh: Budi Santoso" class="w-full h-10 px-3 rounded-xl border border-slate-200" />
             </div>
             <div>
               <label class="text-[11px] font-semibold text-slate-500 block mb-1">Email Login</label>
-              <input id="mgrUserEmail" type="email" value="${draftEmail.replace(/"/g, '&quot;')}" placeholder="contoh@wargakita.id" class="w-full h-10 px-3 rounded-xl border border-slate-200" />
+              <input id="mgrUserEmail" type="email" value="${escHtml(draftEmail)}" placeholder="contoh@wargakita.id" class="w-full h-10 px-3 rounded-xl border border-slate-200" />
             </div>
             <div>
               <label class="text-[11px] font-semibold text-slate-500 block mb-1">Role Database</label>
@@ -9443,7 +10011,7 @@ async function showManageUsersModal() {
       if (!target) return;
       showConfirmModal({
         title: "Hapus Akun User Login",
-        message: `Apakah Anda yakin ingin menghapus permanen akun <strong>${target.display_name || "-"}</strong> (${target.email || "-"}) dari WargaKITA?`,
+        message: `Apakah Anda yakin ingin menghapus permanen akun <strong>${escHtml(target.display_name || "-")}</strong> (${escHtml(target.email || "-")}) dari WargaKITA?`,
         confirmText: "Ya, Hapus Akun",
         danger: true,
         onConfirm: async () => {
@@ -9574,12 +10142,15 @@ function showAddWargaModal() {
                     ${i > 0 ? `<button type="button" data-rm-member="${i}" class="text-rose-600 font-semibold text-[11px]">Hapus</button>` : `<span class="text-[10px] text-[#1d4ed8] font-semibold">Wajib Kepala Keluarga</span>`}
                   </div>
                   <div class="grid grid-cols-2 gap-2">
-                    <input data-m-idx="${i}" data-m-field="nik" type="text" maxlength="16" value="${m.nik}" placeholder="NIK 16 Digit" class="h-9 px-2.5 rounded-lg border border-slate-200 bg-white font-mono" />
-                    <input data-m-idx="${i}" data-m-field="full_name" type="text" value="${m.full_name}" placeholder="Nama Lengkap" class="h-9 px-2.5 rounded-lg border border-slate-200 bg-white" />
+                    <div>
+                      <input data-m-idx="${i}" data-m-field="nik" type="text" inputmode="numeric" maxlength="16" value="${escHtml(m.nik)}" placeholder="NIK 16 Digit" class="w-full h-9 px-2.5 rounded-lg border border-slate-200 bg-white font-mono" />
+                      <p id="nbMemberNikHint_${i}" class="text-[10.5px] mt-1 text-slate-400"></p>
+                    </div>
+                    <input data-m-idx="${i}" data-m-field="full_name" type="text" value="${escHtml(m.full_name)}" placeholder="Nama Lengkap" class="h-9 px-2.5 rounded-lg border border-slate-200 bg-white" />
                   </div>
                   <div class="grid grid-cols-2 gap-2">
-                    <input data-m-idx="${i}" data-m-field="birth_place" type="text" value="${m.birth_place}" placeholder="Tempat Lahir" class="h-9 px-2.5 rounded-lg border border-slate-200 bg-white" />
-                    <input data-m-idx="${i}" data-m-field="birth_date" type="date" value="${m.birth_date}" class="h-9 px-2.5 rounded-lg border border-slate-200 bg-white" />
+                    <input data-m-idx="${i}" data-m-field="birth_place" type="text" value="${escHtml(m.birth_place)}" placeholder="Tempat Lahir" class="h-9 px-2.5 rounded-lg border border-slate-200 bg-white" />
+                    <input data-m-idx="${i}" data-m-field="birth_date" type="date" value="${escHtml(m.birth_date)}" class="h-9 px-2.5 rounded-lg border border-slate-200 bg-white" />
                   </div>
                   <div class="grid grid-cols-3 gap-1.5">
                     <select data-m-idx="${i}" data-m-field="gender" class="h-9 px-2 rounded-lg border border-slate-200 bg-white">
@@ -9592,7 +10163,7 @@ function showAddWargaModal() {
                       ${["Kepala Keluarga","Suami","Istri","Pasangan","Anak","Menantu","Cucu","Orang Tua Laki-laki","Orang Tua Perempuan","Orang Tua","Mertua","Famili Lain","Lainnya"].map(rel => `<option value="${rel}" ${m.family_relationship===rel?'selected':''}>${rel}</option>`).join("")}
                     </select>
                   </div>
-                  <input data-m-idx="${i}" data-m-field="phone" type="tel" value="${m.phone}" placeholder="No. Telp / WA (opsional)" class="w-full h-9 px-2.5 rounded-lg border border-slate-200 bg-white" />
+                  <input data-m-idx="${i}" data-m-field="phone" type="tel" value="${escHtml(m.phone)}" placeholder="No. Telp / WA (opsional)" class="w-full h-9 px-2.5 rounded-lg border border-slate-200 bg-white" />
                 </div>
               `).join("")}
             </div>
@@ -9602,10 +10173,13 @@ function showAddWargaModal() {
           <div class="space-y-2 text-xs">
             <div><label class="text-[11px] font-semibold text-slate-500">Pilih KK Existing (Urut A–Z)</label>
               <select id="nwExistingKK" class="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white">
-                ${sortedKK.map(h => `<option value="${h.id}">${h.headName} — ${h.address}</option>`).join("")}
+                ${sortedKK.map(h => `<option value="${escHtml(h.id)}">${escHtml(h.headName)} — ${escHtml(h.address)}</option>`).join("")}
               </select>
             </div>
-            <input id="nwNik" type="text" maxlength="16" placeholder="NIK 16 Digit" class="w-full h-10 px-3 rounded-xl border border-slate-200 font-mono" />
+            <div>
+              <input id="nwNik" type="text" inputmode="numeric" maxlength="16" placeholder="NIK 16 Digit" class="w-full h-10 px-3 rounded-xl border border-slate-200 font-mono" />
+              <p id="nwNikFeedback" class="text-[10.5px] mt-1 text-slate-400"></p>
+            </div>
             <input id="nwName" type="text" placeholder="Nama Lengkap" class="w-full h-10 px-3 rounded-xl border border-slate-200" />
             <div class="grid grid-cols-2 gap-2">
               <input id="nwBirthPlace" type="text" placeholder="Tempat Lahir" class="h-10 px-3 rounded-xl border border-slate-200" />
@@ -9636,6 +10210,28 @@ function showAddWargaModal() {
           newMembers[i][f] = el.value;
         };
       });
+      newMembers.forEach((m, i) => {
+        const nikEl = document.querySelector(`[data-m-idx="${i}"][data-m-field="nik"]`);
+        const hintEl = document.getElementById(`nbMemberNikHint_${i}`);
+        bindLiveNikField(nikEl, hintEl, {
+          required: true,
+          getBatchNiks: () => newMembers.filter((_, idx) => idx !== i).map(x => String(x.nik || "").trim()).filter(Boolean),
+          onBeforeValidate: (v) => { newMembers[i].nik = String(v || "").replace(/\D/g, "").slice(0, 16); },
+          onValidNik: (res) => {
+            newMembers[i].nik = res.nik;
+            const dobEl = document.querySelector(`[data-m-idx="${i}"][data-m-field="birth_date"]`);
+            const genEl = document.querySelector(`[data-m-idx="${i}"][data-m-field="gender"]`);
+            if (dobEl && !dobEl.value && res.birthDateIso) {
+              dobEl.value = res.birthDateIso;
+              newMembers[i].birth_date = res.birthDateIso;
+            }
+            if (genEl && res.gender) {
+              genEl.value = res.gender;
+              newMembers[i].gender = res.gender;
+            }
+          }
+        });
+      });
       document.querySelectorAll("[data-rm-member]").forEach(b => {
         b.onclick = () => { newMembers.splice(Number(b.getAttribute("data-rm-member")), 1); renderAddModal(); };
       });
@@ -9649,10 +10245,19 @@ function showAddWargaModal() {
         const resSt = document.getElementById("nbResStatus").value;
         if (!/^\d{16}$/.test(kkNum)) return showToast("Nomor KK harus 16 digit angka.");
         if (!addr) return showToast("Alamat KK wajib diisi.");
+        const seenBatchNiks = new Set();
         for (let i = 0; i < newMembers.length; i++) {
-          if (!/^\d{16}$/.test(newMembers[i].nik.trim()) || !newMembers[i].full_name.trim()) {
-            return showToast(`Anggota #${i + 1}: NIK 16 digit & Nama wajib diisi.`);
+          const nikVal = String(newMembers[i].nik || "").trim();
+          const nikCheck = validateIndonesianNik(nikVal, { required: true, batchNiks: seenBatchNiks });
+          if (!nikCheck.valid) {
+            const badEl = document.querySelector(`[data-m-idx="${i}"][data-m-field="nik"]`);
+            if (badEl) { badEl.classList.add("border-rose-500", "ring-2", "ring-rose-200"); badEl.focus(); }
+            return showToast(`Anggota #${i + 1}: ${nikCheck.error}`);
           }
+          if (!newMembers[i].full_name.trim()) {
+            return showToast(`Anggota #${i + 1}: Nama lengkap wajib diisi.`);
+          }
+          seenBatchNiks.add(nikCheck.nik);
         }
         const { data: hhRow, error: hhErr } = await db.from("households").insert({
           household_number: kkNum, address: addr, residence_status: resSt, is_active: true
@@ -9679,13 +10284,29 @@ function showAddWargaModal() {
         closeModal(); showToast(`1 KK & ${newMembers.length} anggota tersimpan.`); await loadAllData(true);
       };
     } else {
+      const nwNikEl = document.getElementById("nwNik");
+      const nwNikFeedbackEl = document.getElementById("nwNikFeedback");
+      bindLiveNikField(nwNikEl, nwNikFeedbackEl, {
+        required: true,
+        onValidNik: (res) => {
+          const dobEl = document.getElementById("nwBirthDate");
+          const genEl = document.getElementById("nwGender");
+          if (dobEl && !dobEl.value && res.birthDateIso) dobEl.value = res.birthDateIso;
+          if (genEl && res.gender) genEl.value = res.gender;
+        }
+      });
       document.getElementById("saveWargaLamaBtn").onclick = async () => {
         const nik = document.getElementById("nwNik").value.trim(), full_name = document.getElementById("nwName").value.trim();
-        if (!/^\d{16}$/.test(nik) || !full_name) return showToast("NIK 16 digit & Nama wajib diisi.");
+        const nikCheck = validateIndonesianNik(nik, { required: true });
+        if (!nikCheck.valid) {
+          if (nwNikEl) { nwNikEl.classList.add("border-rose-500", "ring-2", "ring-rose-200"); nwNikEl.focus(); }
+          return showToast(nikCheck.error);
+        }
+        if (!full_name) return showToast("Nama lengkap wajib diisi.");
         const relVal = document.getElementById("nwRel").value;
         const insertPayload = {
           household_id: document.getElementById("nwExistingKK").value,
-          nik, full_name,
+          nik: nikCheck.nik, full_name,
           birth_place: document.getElementById("nwBirthPlace").value.trim() || null,
           birth_date: document.getElementById("nwBirthDate").value || null,
           gender: document.getElementById("nwGender").value,
@@ -9719,29 +10340,33 @@ function showWargaDetailModal(wargaId) {
       <div class="flex items-center justify-between"><h3 class="text-base font-bold">${canEdit ? 'Tinjau / Edit Data Warga' : 'Tinjau Data Warga'}</h3><button id="closeModalBtn" type="button">✕</button></div>
       ${canEdit ? `
         <div class="space-y-2 text-xs">
-          <div><label class="text-[11px] font-semibold text-slate-500">Nama Lengkap</label><input id="ewName" type="text" value="${r.full_name || ''}" class="w-full h-10 px-3 rounded-xl border border-slate-200" /></div>
+          <div><label class="text-[11px] font-semibold text-slate-500">Nama Lengkap</label><input id="ewName" type="text" value="${escHtml(r.full_name || '')}" class="w-full h-10 px-3 rounded-xl border border-slate-200" /></div>
           <div class="grid grid-cols-2 gap-2">
-            <div><label class="text-[11px] font-semibold text-slate-500">NIK (16 Digit)</label><input id="ewNik" type="text" maxlength="16" value="${r.nik || ''}" class="w-full h-10 px-3 rounded-xl border border-slate-200 font-mono" /></div>
-            <div><label class="text-[11px] font-semibold text-slate-500">No. Telp / HP</label><input id="ewPhone" type="tel" value="${r.phone || ''}" placeholder="08..." class="w-full h-10 px-3 rounded-xl border border-slate-200" /></div>
+            <div>
+              <label class="text-[11px] font-semibold text-slate-500">NIK (16 Digit)</label>
+              <input id="ewNik" type="text" inputmode="numeric" maxlength="16" value="${escHtml(r.nik || '')}" class="w-full h-10 px-3 rounded-xl border border-slate-200 font-mono" />
+              <p id="ewNikFeedback" class="text-[10.5px] mt-1 text-slate-400"></p>
+            </div>
+            <div><label class="text-[11px] font-semibold text-slate-500">No. Telp / HP</label><input id="ewPhone" type="tel" value="${escHtml(r.phone || '')}" placeholder="08..." class="w-full h-10 px-3 rounded-xl border border-slate-200" /></div>
           </div>
           <div class="grid grid-cols-2 gap-2">
-            <div><label class="text-[11px] font-semibold text-slate-500">Tempat Lahir</label><input id="ewBirthPlace" type="text" value="${r.birth_place || ''}" class="w-full h-10 px-3 rounded-xl border border-slate-200" /></div>
-            <div><label class="text-[11px] font-semibold text-slate-500">Tanggal Lahir</label><input id="ewBirthDate" type="date" value="${r.birth_date || ''}" class="w-full h-10 px-3 rounded-xl border border-slate-200" /></div>
+            <div><label class="text-[11px] font-semibold text-slate-500">Tempat Lahir</label><input id="ewBirthPlace" type="text" value="${escHtml(r.birth_place || '')}" class="w-full h-10 px-3 rounded-xl border border-slate-200" /></div>
+            <div><label class="text-[11px] font-semibold text-slate-500">Tanggal Lahir</label><input id="ewBirthDate" type="date" value="${escHtml(r.birth_date || '')}" class="w-full h-10 px-3 rounded-xl border border-slate-200" /></div>
           </div>
           <div class="grid grid-cols-2 gap-2">
             <select id="ewGender" class="h-10 px-3 rounded-xl border border-slate-200 bg-white"><option value="">Jenis Kelamin</option><option value="Laki-laki" ${r.gender === 'Laki-laki' ? 'selected' : ''}>Laki-laki</option><option value="Perempuan" ${r.gender === 'Perempuan' ? 'selected' : ''}>Perempuan</option></select>
             <select id="ewReligion" class="h-10 px-3 rounded-xl border border-slate-200 bg-white">${["Islam","Kristen","Hindu","Buddha"].map(x => `<option value="${x}" ${r.religion === x ? 'selected' : ''}>${x}</option>`).join("")}</select>
           </div>
           <div class="grid grid-cols-2 gap-2">
-            <select id="ewRel" class="h-10 px-3 rounded-xl border border-slate-200 bg-white">${Array.from(new Set([...["Kepala Keluarga","Suami","Istri","Pasangan","Anak","Menantu","Cucu","Orang Tua Laki-laki","Orang Tua Perempuan","Orang Tua","Mertua","Famili Lain","Lainnya"], ...(r.family_relationship ? [r.family_relationship] : [])])).map(x => `<option value="${x}" ${r.family_relationship === x ? 'selected' : ''}>${x}</option>`).join("")}</select>
+            <select id="ewRel" class="h-10 px-3 rounded-xl border border-slate-200 bg-white">${Array.from(new Set([...["Kepala Keluarga","Suami","Istri","Pasangan","Anak","Menantu","Cucu","Orang Tua Laki-laki","Orang Tua Perempuan","Orang Tua","Mertua","Famili Lain","Lainnya"], ...(r.family_relationship ? [r.family_relationship] : [])])).map(x => `<option value="${escHtml(x)}" ${r.family_relationship === x ? 'selected' : ''}>${escHtml(x)}</option>`).join("")}</select>
             <select id="ewResStatus" class="h-10 px-3 rounded-xl border border-slate-200 bg-white">${["Permanen","Kontrak","Kost","Pindah"].map(x => `<option value="${x}" ${hh && hh.residence_status === x ? 'selected' : ''}>Status: ${x}</option>`).join("")}</select>
           </div>
           <select id="ewDomisili" aria-label="Status Kependudukan Warga" class="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white"><option value="aktif" ${r.is_active ? 'selected' : ''}>Aktif Tinggal di RT 17</option><option value="tidak_aktif" ${isInactiveRTResident(r) ? 'selected' : ''}>Tidak Aktif di RT 17</option><option value="pindah" ${(!r.is_active && !isDeceasedResident(r) && !isInactiveRTResident(r)) ? 'selected' : ''}>Pindah Domisili</option><option value="meninggal" ${isDeceasedResident(r) ? 'selected' : ''}>Meninggal Dunia</option></select>
-          <input id="ewAddress" type="text" value="${r.address_override || (hh ? hh.address : '')}" placeholder="Alamat Lengkap" class="w-full h-10 px-3 rounded-xl border border-slate-200" />
-          <input id="ewNotes" type="text" value="${String(r.notes || '').replace(/\s*\[STATUS:(MENINGGAL|TIDAK_AKTIF)\]/gi, '').trim()}" placeholder="Catatan administrasi (opsional)" class="w-full h-10 px-3 rounded-xl border border-slate-200" />
+          <input id="ewAddress" type="text" value="${escHtml(r.address_override || (hh ? hh.address : ''))}" placeholder="Alamat Lengkap" class="w-full h-10 px-3 rounded-xl border border-slate-200" />
+          <input id="ewNotes" type="text" value="${escHtml(String(r.notes || '').replace(/\s*\[STATUS:(MENINGGAL|TIDAK_AKTIF)\]/gi, '').trim())}" placeholder="Catatan administrasi (opsional)" class="w-full h-10 px-3 rounded-xl border border-slate-200" />
         </div>
         <button id="saveEditWargaBtn" type="button" class="w-full h-11 btn-accent text-xs font-semibold">Simpan Perubahan Data</button>
-      ` : `<div class="space-y-1 text-xs text-slate-600"><p>Nama: <strong>${r.full_name}</strong></p><p>NIK: <span class="font-mono">${perms.canUnmaskNik ? r.nik : maskLast4(r.nik)}</span></p><p>No. HP: ${r.phone || "-"}</p><p>Agama: ${r.religion} • ${getDisplayFamilyRole(r)}</p></div>`}
+      ` : `<div class="space-y-1 text-xs text-slate-600"><p>Nama: <strong>${escHtml(r.full_name)}</strong></p><p>NIK: <span class="font-mono">${escHtml(perms.canUnmaskNik ? r.nik : maskLast4(r.nik))}</span></p><p>No. HP: ${escHtml(r.phone || "-")}</p><p>Agama: ${escHtml(r.religion || "-")} • ${escHtml(getDisplayFamilyRole(r))}</p></div>`}
       ${(() => {
         const allFam = sortKKMembers(state.residents.filter(x => x.household_id === r.household_id), getEffectiveHeadMember(state.residents.filter(x => x.household_id === r.household_id)));
         const fam = allFam.filter(x => x.id !== r.id);
@@ -9749,7 +10374,7 @@ function showWargaDetailModal(wargaId) {
           <div class="pt-2 border-t border-slate-100 space-y-1.5">
             <p class="text-[11px] font-bold text-slate-700">Anggota Keluarga Lainnya (${fam.length}) — Urutan KK &amp; Tgl Lahir:</p>
             ${fam.length === 0 ? `<p class="text-[11px] text-slate-400">Tidak ada anggota lain dalam KK ini.</p>` : fam.map(fm => `
-              <button type="button" data-switch-warga="${fm.id}" class="w-full p-2 rounded-xl bg-slate-50 border border-slate-200 text-left flex items-center justify-between text-xs hover:border-blue-300">
+              <button type="button" data-switch-warga="${escHtml(fm.id)}" class="w-full p-2 rounded-xl bg-slate-50 border border-slate-200 text-left flex items-center justify-between text-xs hover:border-blue-300">
                 <span class="font-semibold text-slate-800">${escHtml(fm.full_name)}${fm.birth_date ? ` <span class="text-[10px] font-normal text-slate-400">(${formatBirthDateShort(fm.birth_date)})</span>` : ''}</span>
                 <span class="text-[10px] text-[#1d4ed8] font-semibold">${escHtml(getDisplayFamilyRole(fm))} &rsaquo;</span>
               </button>
@@ -9761,7 +10386,7 @@ function showWargaDetailModal(wargaId) {
         <div id="deleteWargaArea" class="pt-2 border-t border-slate-100">
           <button id="askDeleteWargaBtn" type="button" class="w-full h-10 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold hover:bg-rose-100"><span class="inline-flex items-center justify-center gap-1.5">${IC.trash("w-3.5 h-3.5")} Hapus Data Warga</span></button>
           <div id="confirmDeleteBox" class="hidden space-y-2 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs">
-            <p class="font-semibold text-rose-800">Yakin ingin menghapus <strong>${r.full_name}</strong> secara permanen?</p>
+            <p class="font-semibold text-rose-800">Yakin ingin menghapus <strong>${escHtml(r.full_name)}</strong> secara permanen?</p>
             <div class="grid grid-cols-2 gap-2">
               <button id="cancelDelWargaBtn" type="button" class="h-9 rounded-lg bg-white border border-slate-200 text-slate-700 font-semibold">Batal</button>
               <button id="confirmDelWargaBtn" type="button" class="h-9 rounded-lg bg-rose-600 text-white font-semibold">Ya, Hapus</button>
@@ -9773,6 +10398,20 @@ function showWargaDetailModal(wargaId) {
   `);
   document.getElementById("closeModalBtn").onclick = closeModal;
   document.querySelectorAll("[data-switch-warga]").forEach(b => b.onclick = () => showWargaDetailModal(b.getAttribute("data-switch-warga")));
+  const ewNikEl = document.getElementById("ewNik");
+  const ewNikFeedbackEl = document.getElementById("ewNikFeedback");
+  if (ewNikEl) {
+    bindLiveNikField(ewNikEl, ewNikFeedbackEl, {
+      required: true,
+      excludeResidentId: r.id,
+      onValidNik: (res) => {
+        const dobEl = document.getElementById("ewBirthDate");
+        const genEl = document.getElementById("ewGender");
+        if (dobEl && !dobEl.value && res.birthDateIso) dobEl.value = res.birthDateIso;
+        if (genEl && !genEl.value && res.gender) genEl.value = res.gender;
+      }
+    });
+  }
   const askDel = document.getElementById("askDeleteWargaBtn");
   if (askDel) {
     askDel.onclick = () => {
@@ -9806,6 +10445,13 @@ function showWargaDetailModal(wargaId) {
     saveBtn.onclick = async () => {
       const domVal = document.getElementById("ewDomisili").value;
       const is_active = domVal === "aktif", newName = document.getElementById("ewName").value.trim();
+      if (!newName) return showToast("Nama lengkap warga wajib diisi.");
+      const rawEditNik = document.getElementById("ewNik").value.trim();
+      const nikCheck = validateIndonesianNik(rawEditNik, { required: true, excludeResidentId: r.id });
+      if (!nikCheck.valid) {
+        if (ewNikEl) { ewNikEl.classList.add("border-rose-500", "ring-2", "ring-rose-200"); ewNikEl.focus(); }
+        return showToast(nikCheck.error);
+      }
       const newAddress = document.getElementById("ewAddress").value.trim();
       const rawNote = document.getElementById("ewNotes").value.replace(/\s*\[STATUS:(MENINGGAL|TIDAK_AKTIF)\]/gi, "").trim();
       const finalNotes = domVal === "meninggal"
@@ -9814,7 +10460,7 @@ function showWargaDetailModal(wargaId) {
           ? (rawNote ? `${rawNote} [STATUS:TIDAK_AKTIF]` : "[STATUS:TIDAK_AKTIF]")
           : (rawNote || null));
       const relSelected = document.getElementById("ewRel").value;
-      const updatePayload = { full_name: newName, nik: document.getElementById("ewNik").value.trim() || null, phone: document.getElementById("ewPhone").value.trim() || null, birth_place: document.getElementById("ewBirthPlace").value.trim() || null, birth_date: document.getElementById("ewBirthDate").value || null, gender: document.getElementById("ewGender").value || null, family_relationship: relSelected, religion: document.getElementById("ewReligion").value, address_override: newAddress || null, notes: finalNotes, is_active };
+      const updatePayload = { full_name: newName, nik: nikCheck.nik, phone: document.getElementById("ewPhone").value.trim() || null, birth_place: document.getElementById("ewBirthPlace").value.trim() || null, birth_date: document.getElementById("ewBirthDate").value || null, gender: document.getElementById("ewGender").value || null, family_relationship: relSelected, religion: document.getElementById("ewReligion").value, address_override: newAddress || null, notes: finalNotes, is_active };
       let { error: e1 } = await db.from("residents").update(updatePayload).eq("id", r.id);
       if (e1 && (e1.code === "23514" || String(e1.message || "").includes("family_relationship")) && /^Orang Tua/i.test(relSelected)) {
         const retryEdit = await db.from("residents").update({ ...updatePayload, family_relationship: "Orang Tua" }).eq("id", r.id);
@@ -9890,7 +10536,7 @@ async function showQrisFullscreenModal(amount = 0) {
   wrap.id = "qrisFullscreenOverlay";
   wrap.className = "fixed inset-0 z-[95] bg-[#0b1120]/95 flex flex-col items-center justify-center p-4";
   const qCfg = getUserQrisConfig();
-  const customImg = qCfg.customImg;
+  const customImg = isSafeMediaUrl(qCfg.customImg);
   const danaPayload = `https://link.dana.id/qr?phone=${encodeURIComponent(qCfg.customPhone || "085607686867")}&name=${encodeURIComponent(qCfg.ownerUpper)}` + (amount > 0 ? `&amount=${amount}` : "");
 
   wrap.innerHTML = `
@@ -9910,19 +10556,19 @@ async function showQrisFullscreenModal(amount = 0) {
         </div>
 
         <div class="space-y-0.5">
-          <p class="text-sm font-extrabold text-slate-900 tracking-wide">${qCfg.ownerUpper}</p>
-          <p class="text-xs font-semibold text-[#008CEB]">DANA • ${qCfg.customPhone || "Atur QRIS Petugas"}</p>
+          <p class="text-sm font-extrabold text-slate-900 tracking-wide">${escHtml(qCfg.ownerUpper)}</p>
+          <p class="text-xs font-semibold text-[#008CEB]">DANA • ${escHtml(qCfg.customPhone || "Atur QRIS Petugas")}</p>
           ${amount > 0 ? `<p class="inline-block mt-1 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-extrabold">Nominal: ${formatRp(amount)}</p>` : ''}
         </div>
 
         <div id="qrisFullCodeBox" class="mx-auto w-56 h-56 rounded-2xl border-2 border-slate-200 bg-white p-2.5 flex items-center justify-center overflow-hidden">
-          ${customImg ? `<img src="${customImg}" alt="QRIS DANA ${qCfg.ownerUpper}" class="w-full h-full object-contain" />` : `<span class="text-xs text-slate-400">Membuat QR Code...</span>`}
+          ${customImg ? `<img src="${escHtml(customImg)}" alt="QRIS DANA ${escHtml(qCfg.ownerUpper)}" class="w-full h-full object-contain" />` : `<span class="text-xs text-slate-400">Membuat QR Code...</span>`}
         </div>
 
         <p class="text-[11px] text-slate-500 leading-snug">Scan menggunakan aplikasi DANA, GoPay, OVO, ShopeePay, atau Mobile Banking.</p>
 
         <div class="grid grid-cols-2 gap-2 pt-1">
-          <button id="copyDanaNumBtn" type="button" class="h-10 rounded-xl bg-[#eff6ff] text-[#1d4ed8] text-xs font-bold">${qCfg.customPhone ? "Salin " + qCfg.customPhone : "Salin Nama"}</button>
+          <button id="copyDanaNumBtn" type="button" class="h-10 rounded-xl bg-[#eff6ff] text-[#1d4ed8] text-xs font-bold">${escHtml(qCfg.customPhone ? "Salin " + qCfg.customPhone : "Salin Nama")}</button>
           <label class="h-10 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold flex items-center justify-center cursor-pointer">
             <span>Ganti QRIS Asli</span>
             <input id="uploadCustomQrisInput" type="file" accept="image/*" class="hidden" />
@@ -9955,8 +10601,11 @@ async function showQrisFullscreenModal(amount = 0) {
     if (!f) return;
     const r = new FileReader();
     r.onload = (ev) => {
-      try { localStorage.setItem("wk_custom_qris_img", ev.target.result); } catch (_) {}
-      document.getElementById("qrisFullCodeBox").innerHTML = `<img src="${ev.target.result}" alt="QRIS DANA ${qCfg.ownerUpper}" class="w-full h-full object-contain" />`;
+      const safeData = isSafeMediaUrl(ev.target.result);
+      if (!safeData) return showToast("Format gambar QRIS tidak didukung.");
+      try { localStorage.setItem(`wk_custom_qris_img_${qCfg.uid}`, safeData); } catch (_) {}
+      const codeBox = document.getElementById("qrisFullCodeBox");
+      if (codeBox) codeBox.innerHTML = `<img src="${escHtml(safeData)}" alt="QRIS DANA ${escHtml(qCfg.ownerUpper)}" class="w-full h-full object-contain" />`;
       showToast("Gambar QRIS resmi DANA berhasil disimpan.");
     };
     r.readAsDataURL(f);
@@ -9995,12 +10644,12 @@ function showPaymentModal(preselectKKId) {
       <div class="flex items-center justify-between"><h3 class="text-base font-bold">Catat Pembayaran Iuran</h3><button id="closeModalBtn" type="button">✕</button></div>
       <input id="modalKKSearch" type="text" placeholder="Cari nama warga, kepala keluarga, atau no. KK..." class="w-full h-9 px-3 rounded-xl border border-slate-200 text-xs" />
       <div id="modalKKList" class="max-h-36 overflow-y-auto space-y-1.5 pr-1"></div>
-      ${duty && dutyCat ? `<div class="p-2.5 rounded-xl bg-blue-50 border border-blue-200 text-[11px] font-semibold text-[#1d4ed8]">Mode Petugas Khusus: ${duty.collector} • ${dutyCat.name}</div>` : ''}
+      ${duty && dutyCat ? `<div class="p-2.5 rounded-xl bg-blue-50 border border-blue-200 text-[11px] font-semibold text-[#1d4ed8]">Mode Petugas Khusus: ${escHtml(duty.collector)} • ${escHtml(dutyCat.name)}</div>` : ''}
       <div id="payJandaBanner" class="hidden p-2.5 rounded-xl bg-indigo-50 border border-indigo-200 text-[11px] font-semibold text-indigo-700">Aturan RT 17 (Janda): Hanya wajib membayar iuran Rukem + Juru Kunci.</div>
       <select id="payCat" ${duty && dutyCat ? 'disabled' : ''} class="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs font-semibold ${duty && dutyCat ? 'opacity-80 cursor-not-allowed' : ''}">
         ${duty && dutyCat
-          ? `<option value="${dutyCat.id}" selected>${dutyCat.name} (Tugas Khusus)</option>`
-          : `<option value="ALL">Bayar Keseluruhan Tagihan (Semua Kategori)</option>${state.feeCategories.map(c => `<option value="${c.id}">${c.name}</option>`).join("")}`}
+          ? `<option value="${escHtml(dutyCat.id)}" selected>${escHtml(dutyCat.name)} (Tugas Khusus)</option>`
+          : `<option value="ALL">Bayar Keseluruhan Tagihan (Semua Kategori)</option>${state.feeCategories.map(c => `<option value="${escHtml(c.id)}">${escHtml(c.name)}</option>`).join("")}`}
       </select>
       <div id="payDueInfo" class="p-2.5 rounded-xl bg-[#eff6ff] text-[#1d4ed8] text-[11px] font-medium"></div>
       <input id="payAmount" type="number" min="1000" step="1000" class="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs" />
@@ -10012,7 +10661,7 @@ function showPaymentModal(preselectKKId) {
       <div class="space-y-1">
         <label class="text-[11px] font-semibold text-slate-600 block">Petugas Pemeriksa Tagihan (Wajib)</label>
         <select id="payCollectorSel" ${duty ? 'disabled' : ''} class="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs font-medium ${duty ? 'opacity-80 cursor-not-allowed' : ''}">
-          ${duty ? `<option value="${duty.collector}" selected>${duty.collector}</option>` : renderOfficerSelectOptions(getDefaultOfficerForLogin(), "-- Pilih Petugas Pemeriksa --")}
+          ${duty ? `<option value="${escHtml(duty.collector)}" selected>${escHtml(duty.collector)}</option>` : renderOfficerSelectOptions(getDefaultOfficerForLogin(), "-- Pilih Petugas Pemeriksa --")}
         </select>
       </div>
       <div id="qrisInfoBox" class="p-3 rounded-xl bg-[#eff6ff] border border-blue-200 flex items-center justify-between gap-3 text-xs cursor-pointer hover:opacity-95 transition">
@@ -10020,7 +10669,7 @@ function showPaymentModal(preselectKKId) {
           <svg class="w-12 h-12 shrink-0 bg-white p-1 rounded-lg border border-blue-200" viewBox="0 0 36 36" fill="none"><rect x="2" y="2" width="12" height="12" stroke="#1d4ed8" stroke-width="2.5"/><rect x="5" y="5" width="6" height="6" fill="#1d4ed8"/><rect x="22" y="2" width="12" height="12" stroke="#1d4ed8" stroke-width="2.5"/><rect x="25" y="5" width="6" height="6" fill="#1d4ed8"/><rect x="2" y="22" width="12" height="12" stroke="#1d4ed8" stroke-width="2.5"/><rect x="5" y="25" width="6" height="6" fill="#1d4ed8"/><rect x="18" y="18" width="4" height="4" fill="#1d4ed8"/><rect x="25" y="22" width="4" height="8" fill="#1d4ed8"/></svg>
           <div class="min-w-0">
             <p class="font-bold text-[#1d4ed8]">QRIS DANA RT 17 • 085607686867</p>
-            <p class="text-slate-700 truncate">a.n. <strong>${getUserQrisConfig().ownerUpper}</strong> • Ketuk untuk Layar Penuh</p>
+            <p class="text-slate-700 truncate">a.n. <strong>${escHtml(getUserQrisConfig().ownerUpper)}</strong> • Ketuk untuk Layar Penuh</p>
           </div>
         </div>
         <span class="px-2.5 py-1 rounded-lg bg-[#1d4ed8] text-white text-[10px] font-bold shrink-0">Buka QR</span>
@@ -10097,7 +10746,7 @@ function showPaymentModal(preselectKKId) {
       const ah = getHouseholdArrearsHistory(h.id);
       const totalRem = ah.totalArrearsAllMonths > 0 ? ah.totalArrearsAllMonths : h.sum.remaining;
       const yrTag = ah.years.length > 1 ? ` (${ah.years.join(" & ")})` : "";
-      return `<button type="button" data-pick-kk="${h.id}" class="w-full p-2.5 rounded-xl border text-left flex justify-between text-xs ${h.id === selectedKKId ? 'border-[#1d4ed8] bg-[#eff6ff]' : 'border-slate-200'}"><span class="font-semibold truncate pr-2">${h.headName}</span><span class="shrink-0 font-semibold ${totalRem > 0 ? 'text-rose-500' : 'text-emerald-600'}">${totalRem > 0 ? 'Sisa ' + formatRp(totalRem) + yrTag : 'Lunas'}</span></button>`;
+      return `<button type="button" data-pick-kk="${escHtml(h.id)}" class="w-full p-2.5 rounded-xl border text-left flex justify-between text-xs ${h.id === selectedKKId ? 'border-[#1d4ed8] bg-[#eff6ff]' : 'border-slate-200'}"><span class="font-semibold truncate pr-2">${escHtml(h.headName)}</span><span class="shrink-0 font-semibold ${totalRem > 0 ? 'text-rose-500' : 'text-emerald-600'}">${totalRem > 0 ? 'Sisa ' + formatRp(totalRem) + escHtml(yrTag) : 'Lunas'}</span></button>`;
     }).join("");
     kkListEl.querySelectorAll("[data-pick-kk]").forEach(b => b.onclick = () => { selectedKKId = b.getAttribute("data-pick-kk"); renderPicker(); refreshDue(); });
   }
@@ -10109,10 +10758,10 @@ function showPaymentModal(preselectKKId) {
     if (jb) jb.classList.toggle("hidden", !jandaMode);
     const rk = getRukemCategory();
     if (jandaMode && rk) {
-      catSel.innerHTML = `<option value="${rk.id}" selected>${rk.name} (Wajib Janda)</option>`;
+      catSel.innerHTML = `<option value="${escHtml(rk.id)}" selected>${escHtml(rk.name)} (Wajib Janda)</option>`;
     } else {
       const prev = catSel.value;
-      catSel.innerHTML = `<option value="ALL">Bayar Keseluruhan Tagihan (Semua Kategori)</option>${state.feeCategories.map(c => `<option value="${c.id}">${c.name}</option>`).join("")}`;
+      catSel.innerHTML = `<option value="ALL">Bayar Keseluruhan Tagihan (Semua Kategori)</option>${state.feeCategories.map(c => `<option value="${escHtml(c.id)}">${escHtml(c.name)}</option>`).join("")}`;
       if (prev && Array.from(catSel.options).some(o => o.value === prev)) catSel.value = prev;
     }
   }
@@ -10155,17 +10804,38 @@ function showPaymentModal(preselectKKId) {
       if (errEl) errEl.classList.remove("hidden");
       return showToast("Wajib melampirkan bukti pembayaran warga terlebih dahulu!");
     }
-    const rawMethod = methodSel.value, dbMethod = rawMethod === "Tunai" ? "Tunai" : "Transfer", headName = getHeadNameForHousehold(selectedKKId);
+    const rawMethod = methodSel.value;
+    const dbMethod = rawMethod === "QRIS" ? "QRIS" : (rawMethod === "Transfer" ? "Transfer" : "Tunai");
+    const headName = getHeadNameForHousehold(selectedKKId);
     const perms = getPerms();
 
+    let pItems = [];
+    let totalAll = 0;
+    let payLabel = "";
     if (catSel.value === "ALL") {
       const unpaidDues = getUnpaidDuesAllYears(selectedKKId, "ALL");
       if (unpaidDues.length === 0) return showToast("Semua tagihan KK ini sudah lunas.");
+      pItems = unpaidDues.map(d => ({ due_id: d.id, amount: Number(d._rem || 0) })).filter(x => x.amount > 0);
+      totalAll = pItems.reduce((s, x) => s + x.amount, 0);
+      payLabel = "Semua Kategori";
     } else {
-      const catDues = getUnpaidDuesAllYears(selectedKKId, catSel.value), amt = Number(amtInput.value);
+      const catDues = getUnpaidDuesAllYears(selectedKKId, catSel.value);
+      const amt = Number(amtInput.value);
       const maxCatRem = catDues.reduce((s, d) => s + d._rem, 0);
       if (catDues.length === 0 || amt <= 0) return showToast("Tagihan atau nominal tidak valid.");
       if (amt > maxCatRem) return showToast(`Nominal melebihi total sisa tagihan (${formatRp(maxCatRem)}).`);
+      let leftToPay = amt;
+      for (const d of catDues) {
+        if (leftToPay <= 0) break;
+        const chunk = Math.min(leftToPay, d._rem);
+        if (chunk > 0) {
+          pItems.push({ due_id: d.id, amount: chunk });
+          leftToPay -= chunk;
+        }
+      }
+      totalAll = amt;
+      const cat = state.feeCategories.find(c => c.id === catSel.value);
+      payLabel = cat ? cat.name : "Iuran";
     }
 
     const origPayLabel = payBtn ? payBtn.textContent : "Simpan Pembayaran";
@@ -10173,61 +10843,52 @@ function showPaymentModal(preselectKKId) {
     try {
       let uploadedUrl = "";
       if (state.receiptPreviewDataUrl) {
-        const todayIso = new Date().toISOString().slice(0, 10);
+        const todayIso = getWibTodayIso();
         const baseName = `Pemasukkan_${todayIso}_${sanitizeFilePart(headName)}`;
         const storagePath = buildReceiptStoragePath("income", baseName, state.receiptFileName);
         uploadedUrl = await uploadReceiptToSupabase(state.receiptPreviewDataUrl, storagePath);
       }
       const notes = [rawMethod === "QRIS" ? `QRIS a.n. ${getUserQrisConfig().ownerUpper}` : rawMethod, "Petugas: " + collector, state.receiptFileName ? "Bukti: " + state.receiptFileName : "", uploadedUrl ? "BuktiURL: " + uploadedUrl : "", !perms.canApprove ? "[PENDING_APPROVAL]" : ""].filter(Boolean).join(" | ");
-
-      if (catSel.value === "ALL") {
-        const unpaidDues = getUnpaidDuesAllYears(selectedKKId, "ALL");
-        let totalAll = 0;
-        for (const d of unpaidDues) {
-          const rem = d._rem; totalAll += rem;
-          const { data: pid, error } = await db.rpc("record_payment_atomic", { p_household_id: selectedKKId, p_due_id: d.id, p_amount: rem, p_method: dbMethod, p_idempotency_key: "WK-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7), p_notes: notes });
-          if (error) return showToast("Gagal: " + error.message);
-          if (pid) {
-            const appPayload = perms.canApprove
-              ? { approval_status: "approved", approved_by: state.session.user.id, approved_at: new Date().toISOString() }
-              : { approval_status: "pending" };
-            await db.from("cash_transactions").update(appPayload).eq("payment_id", pid);
+      const batchKey = "WK-B-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7);
+      let payId = null;
+      const { data: batchRes, error: batchErr } = await db.rpc("record_payments_batch_atomic", {
+        p_household_id: selectedKKId,
+        p_items: pItems,
+        p_method: dbMethod,
+        p_idempotency_key: batchKey,
+        p_notes: notes
+      });
+      if (batchErr) {
+        if (/42883|could not find the function/i.test(batchErr.message || "")) {
+          for (const item of pItems) {
+            const { data: pid, error: singleErr } = await db.rpc("record_payment_atomic", {
+              p_household_id: selectedKKId,
+              p_due_id: item.due_id,
+              p_amount: item.amount,
+              p_method: dbMethod,
+              p_idempotency_key: "WK-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7),
+              p_notes: notes
+            });
+            if (singleErr) return showToast("Gagal: " + singleErr.message);
+            if (pid) {
+              payId = pid;
+              if (state.receiptPreviewDataUrl) saveReceiptLocal(pid, state.receiptFileName, state.receiptPreviewDataUrl);
+            }
           }
-          if (state.receiptPreviewDataUrl && pid) saveReceiptLocal(pid, state.receiptFileName, state.receiptPreviewDataUrl);
+        } else {
+          return showToast("Gagal: " + batchErr.message);
         }
-        await logUserActivity(`Catat Pembayaran: ${headName}`, "payments", selectedKKId, `Semua Kategori • ${rawMethod} ${formatRp(totalAll)} • Petugas: ${collector}`);
-        closeModal(); showToast(perms.canApprove ? "Pembayaran dicatat & langsung disetujui." : "Pembayaran dicatat (Menunggu persetujuan Pak RT & Wakil RT)."); await loadAllData(true);
-        broadcastNeighborhoodEvent({
-          type: "iuran",
-          title: "Pembayaran Iuran Warga",
-          body: `${headName} • Semua Kategori (${formatRp(totalAll)}) • Petugas: ${collector}`
-        });
-        return;
+      } else {
+        payId = batchRes?.payment_id || null;
+        if (payId && state.receiptPreviewDataUrl) saveReceiptLocal(payId, state.receiptFileName, state.receiptPreviewDataUrl);
       }
 
-      const catDues = getUnpaidDuesAllYears(selectedKKId, catSel.value), cat = state.feeCategories.find(c => c.id === catSel.value), amt = Number(amtInput.value);
-      let leftToPay = amt, lastPayId = null;
-      for (const d of catDues) {
-        if (leftToPay <= 0) break;
-        const chunk = Math.min(leftToPay, d._rem);
-        const { data: payId, error } = await db.rpc("record_payment_atomic", { p_household_id: selectedKKId, p_due_id: d.id, p_amount: chunk, p_method: dbMethod, p_idempotency_key: "WK-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7), p_notes: notes });
-        if (error) return showToast("Gagal: " + error.message);
-        if (payId) {
-          lastPayId = payId;
-          const appPayload = perms.canApprove
-            ? { approval_status: "approved", approved_by: state.session.user.id, approved_at: new Date().toISOString() }
-            : { approval_status: "pending" };
-          await db.from("cash_transactions").update(appPayload).eq("payment_id", payId);
-          if (state.receiptPreviewDataUrl) saveReceiptLocal(payId, state.receiptFileName, state.receiptPreviewDataUrl);
-        }
-        leftToPay -= chunk;
-      }
-      await logUserActivity(`Catat Pembayaran: ${headName}`, "payments", lastPayId, `${cat ? cat.name : 'Iuran'} • ${rawMethod} ${formatRp(amt)} • Petugas: ${collector}`);
+      await logUserActivity(`Catat Pembayaran: ${headName}`, "payments", payId || selectedKKId, `${payLabel} • ${rawMethod} ${formatRp(totalAll)} • Petugas: ${collector}`);
       closeModal(); showToast(perms.canApprove ? "Pembayaran dicatat & langsung disetujui." : "Pembayaran dicatat (Menunggu persetujuan Pak RT & Wakil RT)."); await loadAllData(true);
       broadcastNeighborhoodEvent({
         type: "iuran",
         title: "Pembayaran Iuran Warga",
-        body: `${headName} • ${cat ? cat.name : 'Iuran'} (${formatRp(amt)}) • Petugas: ${collector}`
+        body: `${headName} • ${payLabel} (${formatRp(totalAll)}) • Petugas: ${collector}`
       });
     } finally {
       if (payBtn && document.body.contains(payBtn)) {
@@ -10366,7 +11027,7 @@ function showAddCashModal() {
       const { data: txRow, error } = await db.from("cash_transactions").insert({
         transaction_type: cashType, category: catSel.value, description: fullDesc, amount: amt,
         reference_number: refNum, idempotency_key: (crypto.randomUUID ? crypto.randomUUID() : undefined),
-        status: "posted",
+        status: "valid",
         approval_status: autoApprove ? "approved" : "pending",
         approved_by: autoApprove ? state.session.user.id : null,
         approved_at: autoApprove ? new Date().toISOString() : null,
@@ -11578,7 +12239,8 @@ let lastBackPress = 0;
 window.wkHandleBack = function() {
   const blurSel = document.getElementById("wkBlurSelectOverlay");
   if (blurSel) {
-    blurSel.remove();
+    if (typeof blurSel._wkClose === "function") blurSel._wkClose(true);
+    else blurSel.remove();
     return true;
   }
   const confOv = document.getElementById("wkConfirmOverlay");
@@ -11880,7 +12542,7 @@ function bindScreenEvents() {
     const ev = state.communityEvents.find(x => x.id === id);
     showConfirmModal({
       title: "Hapus Agenda Resmi RT",
-      message: `Yakin ingin menghapus agenda <strong>${ev ? ev.title : "kegiatan ini"}</strong> secara permanen?`,
+      message: `Yakin ingin menghapus agenda <strong>${escHtml(ev ? ev.title : "kegiatan ini")}</strong> secara permanen?`,
       confirmText: "Ya, Hapus",
       danger: true,
       onConfirm: async () => {
@@ -11892,9 +12554,47 @@ function bindScreenEvents() {
     });
   });
 
-  // Approval buttons
-  document.querySelectorAll("[data-approve-tx]").forEach(b => b.onclick = () => handleTxApproval(b.getAttribute("data-approve-tx"), "approved"));
-  document.querySelectorAll("[data-reject-tx]").forEach(b => b.onclick = () => handleTxApproval(b.getAttribute("data-reject-tx"), "rejected"));
+  function bindCashListEvents(scope = document) {
+    scope.querySelectorAll("[data-approve-tx]").forEach(b => b.onclick = () => handleTxApproval(b.getAttribute("data-approve-tx"), "approved"));
+    scope.querySelectorAll("[data-reject-tx]").forEach(b => b.onclick = () => handleTxApproval(b.getAttribute("data-reject-tx"), "rejected"));
+    scope.querySelectorAll("[data-view-tx]").forEach(b => b.onclick = (e) => {
+      if (e.target && e.target.closest("[data-view-receipt]")) return;
+      showTxDetailModal(b.getAttribute("data-view-tx"));
+    });
+    scope.querySelectorAll("[data-view-receipt]").forEach(b => b.onclick = () => {
+      const remoteUrl = b.getAttribute("data-receipt-url");
+      const rec = state.receiptStore[b.getAttribute("data-view-receipt")];
+      const safeMedia = isSafeMediaUrl(remoteUrl || (rec && rec.dataUrl) || "");
+      if (!safeMedia) return showToast("Bukti tidak ditemukan atau tautan tidak valid.");
+      const isPdf = isPdfMediaUrl(safeMedia, rec?.name || "");
+      const titleSuffix = rec ? `: ${escHtml(rec.name)}` : ' (Cloud)';
+      openModal(`<div class="bg-white w-full max-w-md rounded-2xl p-4 space-y-3 shadow-xl"><div class="flex justify-between items-center"><h3 class="text-sm font-bold">Bukti Transaksi${titleSuffix}</h3><button id="closeModalBtn" type="button">✕</button></div>${isPdf ? `<a href="${escHtml(safeMedia)}" target="_blank" rel="noopener noreferrer" class="w-full h-11 rounded-xl bg-[#eff6ff] border border-blue-200 text-[#1d4ed8] text-xs font-bold flex items-center justify-center gap-2">${IC.doc("w-4 h-4")} Buka Dokumen PDF Bukti</a>` : `<img src="${escHtml(safeMedia)}" alt="Bukti" class="w-full max-h-80 object-contain rounded-xl border border-slate-200" />`}</div>`);
+      document.getElementById("closeModalBtn").onclick = closeModal;
+    });
+    const cpp = document.getElementById("cashPrevPageBtn");
+    if (cpp) cpp.onclick = () => { if (state.cashPage > 1) { state.cashPage--; updateCashListDom(); } };
+    const cnp = document.getElementById("cashNextPageBtn");
+    if (cnp) cnp.onclick = () => { if (state.cashPage < (window.__cashTotalPages || 1)) { state.cashPage++; updateCashListDom(); } };
+  }
+
+  function updateCashListDom() {
+    const listEl = document.getElementById("cashListContainer");
+    const pagEl = document.getElementById("cashPaginationContainer");
+    const badgeEl = document.getElementById("cashCountBadge");
+    if (!listEl) { render(); return; }
+    const filtered = getFilteredCashTransactions();
+    window.__filteredCash = filtered;
+    if (badgeEl) badgeEl.textContent = `${filtered.length} transaksi`;
+    listEl.innerHTML = renderCashListItemsHtml(filtered, getPerms());
+    if (pagEl) pagEl.innerHTML = renderCashPaginationHtml(filtered);
+    bindCashListEvents(listEl);
+    const cpp = document.getElementById("cashPrevPageBtn");
+    if (cpp) cpp.onclick = () => { if (state.cashPage > 1) { state.cashPage--; updateCashListDom(); } };
+    const cnp = document.getElementById("cashNextPageBtn");
+    if (cnp) cnp.onclick = () => { if (state.cashPage < (window.__cashTotalPages || 1)) { state.cashPage++; updateCashListDom(); } };
+  }
+
+  bindCashListEvents(document);
 
   const ws = document.getElementById("wargaSearchInput");
   if (ws) ws.oninput = (e) => {
@@ -11923,7 +12623,7 @@ function bindScreenEvents() {
     state.cashPage = 1;
     clearTimeout(window.__wkCashSearchT);
     window.__wkCashSearchT = setTimeout(() => {
-      render();
+      updateCashListDom();
     }, 110);
   };
   document.querySelectorAll("[data-cash-status]").forEach(b => b.onclick = () => { state.cashStatusFilter = b.getAttribute("data-cash-status"); state.cashPage = 1; render(); });
@@ -11967,11 +12667,11 @@ function bindScreenEvents() {
         <div class="space-y-2.5 text-xs">
           <div>
             <label class="text-[11px] font-semibold text-slate-600 block mb-1">Nomor KK Baru (16 Digit)</label>
-            <input id="editKKNumInp" type="text" maxlength="16" value="${h.household_number || ''}" placeholder="16 digit Nomor KK" class="w-full h-10 px-3 rounded-xl border border-slate-200 font-mono" />
+            <input id="editKKNumInp" type="text" maxlength="16" value="${escHtml(h.household_number || '')}" placeholder="16 digit Nomor KK" class="w-full h-10 px-3 rounded-xl border border-slate-200 font-mono" />
           </div>
           <div>
             <label class="text-[11px] font-semibold text-slate-600 block mb-1">Alamat KK</label>
-            <input id="editKKAddrInp" type="text" value="${h.address || ''}" class="w-full h-10 px-3 rounded-xl border border-slate-200" />
+            <input id="editKKAddrInp" type="text" value="${escHtml(h.address || '')}" class="w-full h-10 px-3 rounded-xl border border-slate-200" />
           </div>
           <div>
             <label class="text-[11px] font-semibold text-slate-600 block mb-1">Status Tinggal KK</label>
@@ -12079,7 +12779,6 @@ function bindScreenEvents() {
     showToast("Laporan PDF berhasil diunduh.");
   };
 
-  const langSel = document.getElementById("appLangSelect"); if (langSel) langSel.onchange = () => { state.lang = langSel.value || "id"; try { localStorage.setItem("wk_lang", state.lang); } catch (_) {} render(); };
   document.querySelectorAll("[data-lang-pick]").forEach(btn => {
     btn.onclick = () => {
       state.lang = btn.getAttribute("data-lang-pick") || "id";
@@ -12122,8 +12821,6 @@ function bindScreenEvents() {
   const openUpdBtn = document.getElementById("openUpdateModalBtn");
   if (openUpdBtn) openUpdBtn.onclick = () => showUpdateAvailableModal(state.updateInfo);
 
-  const cpp = document.getElementById("cashPrevPageBtn"); if (cpp) cpp.onclick = () => { if (state.cashPage > 1) { state.cashPage--; render(); } };
-  const cnp = document.getElementById("cashNextPageBtn"); if (cnp) cnp.onclick = () => { if (state.cashPage < (window.__cashTotalPages || 1)) { state.cashPage++; render(); } };
   const app = document.getElementById("auditPrevPageBtn"); if (app) app.onclick = () => { if (state.auditPage > 1) { state.auditPage--; render(); } };
   const anp = document.getElementById("auditNextPageBtn"); if (anp) anp.onclick = () => { if (state.auditPage < (window.__auditTotalPages || 1)) { state.auditPage++; render(); } };
   document.querySelectorAll("[data-audit-id]").forEach(btn => {
@@ -12190,10 +12887,13 @@ function bindScreenEvents() {
       let addedCount = 0, newKKCount = 0, skippedCount = 0;
       for (const row of rows) {
         const kkNum = String(row["Nomor KK"] || row["KK"] || row["no_kk"] || "").trim();
-        const nik = String(row["NIK"] || row["nik"] || "").trim();
+        const nik = String(row["NIK"] || row["nik"] || "").replace(/\D/g, "").trim();
         const fullName = String(row["Nama Lengkap"] || row["Nama"] || row["full_name"] || "").trim();
         if (!kkNum || !fullName) { skippedCount++; continue; }
-        if (nik && existingNiks.has(nik)) { skippedCount++; continue; }
+        if (nik) {
+          const nikRes = validateIndonesianNik(nik, { required: false, batchNiks: existingNiks });
+          if (!nikRes.valid) { skippedCount++; continue; }
+        }
         let hh = kkMap.get(kkNum);
         if (!hh) {
           const addr = String(row["Alamat"] || DEFAULT_ADDRESS_TEMPLATE).trim() || DEFAULT_ADDRESS_TEMPLATE;
@@ -12274,19 +12974,6 @@ function bindScreenEvents() {
   const rstOther = document.getElementById("openResetOtherPassBtn"); if (rstOther) rstOther.onclick = showResetOtherPassModal;
   const rstMonth = document.getElementById("openResetMonthBtn"); if (rstMonth) rstMonth.onclick = showResetMonthModal;
 
-  document.querySelectorAll("[data-view-tx]").forEach(b => b.onclick = (e) => {
-    if (e.target && e.target.closest("[data-view-receipt]")) return;
-    showTxDetailModal(b.getAttribute("data-view-tx"));
-  });
-  document.querySelectorAll("[data-view-receipt]").forEach(b => b.onclick = () => {
-    const remoteUrl = b.getAttribute("data-receipt-url");
-    const rec = state.receiptStore[b.getAttribute("data-view-receipt")];
-    const imgSrc = remoteUrl || (rec && rec.dataUrl);
-    if (!imgSrc) return showToast("Bukti tidak ditemukan.");
-    openModal(`<div class="bg-white w-full max-w-md rounded-2xl p-4 space-y-3 shadow-xl"><div class="flex justify-between items-center"><h3 class="text-sm font-bold">Bukti Transaksi${rec ? `: ${rec.name}` : ' (Cloud)'}</h3><button id="closeModalBtn" type="button">✕</button></div><img src="${imgSrc}" alt="Bukti" class="w-full max-h-80 object-contain rounded-xl border border-slate-200" /></div>`);
-    document.getElementById("closeModalBtn").onclick = closeModal;
-  });
-
   const prevM = document.getElementById("prevMonthBtn"); if (prevM) prevM.onclick = () => {
     if (state.periodMonth === 1) {
       if (state.periodYear <= 2020) return showToast("Periode minimal tahun 2020.");
@@ -12298,7 +12985,7 @@ function bindScreenEvents() {
     loadAllData(false);
   };
   const nextM = document.getElementById("nextMonthBtn"); if (nextM) nextM.onclick = () => {
-    const maxYear = new Date().getFullYear() + 1;
+    const maxYear = Number(getWibTodayIso().slice(0, 4)) + 1;
     if (state.periodMonth === 12) {
       if (state.periodYear >= maxYear) return showToast(`Maksimal periode hingga Desember ${maxYear}.`);
       state.periodMonth = 1;
@@ -12308,7 +12995,22 @@ function bindScreenEvents() {
     }
     loadAllData(false);
   };
-  const logoutBtn = document.getElementById("logoutBtn"); if (logoutBtn) logoutBtn.onclick = async () => { if (db) await db.auth.signOut(); state.session = null; state.profile = null; render(); };
+  const logoutBtn = document.getElementById("logoutBtn"); if (logoutBtn) logoutBtn.onclick = async () => {
+    disconnectNeighborhoodWS();
+    if (__wkRealtimeChannel && db) {
+      try { db.removeChannel(__wkRealtimeChannel); } catch (_) {}
+      __wkRealtimeChannel = null;
+    }
+    if (__wkRealtimePollTimer) {
+      clearInterval(__wkRealtimePollTimer);
+      __wkRealtimePollTimer = null;
+    }
+    state.realtimeConnected = false;
+    if (db) await db.auth.signOut();
+    state.session = null;
+    state.profile = null;
+    render();
+  };
 
   initCharts();
 }
@@ -12360,9 +13062,9 @@ function showEditProfileModal() {
     <div class="bg-white w-full max-w-md rounded-t-2xl sm:rounded-2xl p-5 space-y-3 shadow-xl">
       <div class="flex items-center justify-between"><h3 class="text-base font-bold text-slate-800">Edit Profil Saya</h3><button id="closeModalBtn" type="button" class="text-slate-400">✕</button></div>
       <div class="space-y-2.5 text-xs">
-        <div><label class="text-[11px] font-semibold text-slate-600 block mb-1">Nama Tampilan</label><input id="epName" type="text" value="${p.display_name || ''}" class="w-full h-10 px-3 rounded-xl border border-slate-200" /></div>
-        <div><label class="text-[11px] font-semibold text-slate-600 block mb-1">No. HP / WhatsApp</label><input id="epPhone" type="tel" value="${extra.phone || ''}" placeholder="08xxxxxxxxxx" class="w-full h-10 px-3 rounded-xl border border-slate-200" /></div>
-        <div><label class="text-[11px] font-semibold text-slate-600 block mb-1">Keterangan / Jabatan</label><input id="epBio" type="text" value="${extra.bio || ''}" placeholder="Contoh: Pengurus RT 17 Kebonagung" class="w-full h-10 px-3 rounded-xl border border-slate-200" /></div>
+        <div><label class="text-[11px] font-semibold text-slate-600 block mb-1">Nama Tampilan</label><input id="epName" type="text" value="${escHtml(p.display_name || '')}" class="w-full h-10 px-3 rounded-xl border border-slate-200" /></div>
+        <div><label class="text-[11px] font-semibold text-slate-600 block mb-1">No. HP / WhatsApp</label><input id="epPhone" type="tel" value="${escHtml(extra.phone || '')}" placeholder="08xxxxxxxxxx" class="w-full h-10 px-3 rounded-xl border border-slate-200" /></div>
+        <div><label class="text-[11px] font-semibold text-slate-600 block mb-1">Keterangan / Jabatan</label><input id="epBio" type="text" value="${escHtml(extra.bio || '')}" placeholder="Contoh: Pengurus RT 17 Kebonagung" class="w-full h-10 px-3 rounded-xl border border-slate-200" /></div>
       </div>
       <button id="saveProfileBtn" type="button" class="w-full h-11 btn-accent text-xs font-semibold">Simpan Profil</button>
     </div>
@@ -12414,17 +13116,24 @@ window.wkCheckPeriodicNotifications = function() {
     }
   }
 
-  // 2. Reminder Agenda Resmi RT (H-3 s.d. H-0) & Ulang Tahun Warga Hari Ini
-  const todayStr = new Date().toISOString().slice(0, 10);
+  checkUpcoming60MinEventReminders();
+
+  // 2. Reminder Agenda Resmi RT (H-3 s.d. H-0) — abaikan Ronda (sudah punya RondaReminder) & acara yang sudah masuk jendela H-60 menit
+  const todayStr = getWibTodayIso(now);
   const lastDaily = localStorage.getItem("wk_last_daily_notif_date") || "";
   if (lastDaily !== todayStr) {
-    const todayMid = new Date(); todayMid.setHours(0, 0, 0, 0);
-    const nearEvents = (state.communityEvents || []).filter(ev => {
-      const diff = Math.round((new Date(ev.event_date + "T00:00:00") - todayMid) / 86400000);
-      return diff >= 0 && diff <= 3;
+    const todayMid = new Date(`${todayStr}T00:00:00+07:00`).getTime();
+    const nearEvents = dedupeCommunityEvents(state.communityEvents || []).filter(ev => {
+      if (ev._isRonda || String(ev.id || "").startsWith("ronda_") || /ronda/i.test(ev.title || "")) return false;
+      const evMid = new Date(`${ev.event_date}T00:00:00+07:00`).getTime();
+      const diff = Math.round((evMid - todayMid) / 86400000);
+      const startMs = parseEventStartMs(ev.event_date, ev.event_time);
+      const in60MinWindow = startMs > now && (startMs - now) <= 3600000;
+      return diff >= 0 && diff <= 3 && !in60MinWindow;
     });
     nearEvents.forEach(ev => {
-      const diff = Math.round((new Date(ev.event_date + "T00:00:00") - todayMid) / 86400000);
+      const evMid = new Date(`${ev.event_date}T00:00:00+07:00`).getTime();
+      const diff = Math.round((evMid - todayMid) / 86400000);
       const tag = diff === 0 ? "Hari Ini!" : `H-${diff}`;
       sendPhoneNotif(`Agenda RT 17 (${tag})`, `${ev.title} • ${ev.event_date} ${ev.event_time || ""} di ${ev.location || "RT 17"}`);
     });
