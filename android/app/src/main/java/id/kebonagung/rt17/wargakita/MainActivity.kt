@@ -737,7 +737,7 @@ class MainActivity : ComponentActivity() {
                             contentResolver.query(
                                 CalendarContract.Events.CONTENT_URI,
                                 arrayOf(CalendarContract.Events._ID, CalendarContract.Events.TITLE, CalendarContract.Events.DTSTART),
-                                "${CalendarContract.Events.DTSTART} >= ? AND ${CalendarContract.Events.DTSTART} <= ?",
+                                "(${CalendarContract.Events.DELETED} = 0 OR ${CalendarContract.Events.DELETED} IS NULL) AND ${CalendarContract.Events.DTSTART} >= ? AND ${CalendarContract.Events.DTSTART} <= ?",
                                 arrayOf((startMillis - 900_000L).toString(), (startMillis + 900_000L).toString()),
                                 null
                             )?.use { cur ->
@@ -909,8 +909,8 @@ class MainActivity : ComponentActivity() {
                                 CalendarContract.Events.TITLE,
                                 CalendarContract.Events.EVENT_LOCATION
                             ),
-                            "${CalendarContract.Events.DESCRIPTION} LIKE ? OR ${CalendarContract.Events.DESCRIPTION} LIKE ? OR ${CalendarContract.Events.DESCRIPTION} LIKE ? OR ${CalendarContract.Events.EVENT_LOCATION} LIKE ? OR ${CalendarContract.Events.TITLE} LIKE ?",
-                            arrayOf("%[WK_SYNC:%", "%WargaKITA%", "%RT 17%", "%RT 17%", "Ronda Malam%"),
+                            "(${CalendarContract.Events.DELETED} = 0 OR ${CalendarContract.Events.DELETED} IS NULL) AND (${CalendarContract.Events.DESCRIPTION} LIKE ? OR ${CalendarContract.Events.DESCRIPTION} LIKE ? OR ${CalendarContract.Events.DESCRIPTION} LIKE ? OR ${CalendarContract.Events.EVENT_LOCATION} LIKE ? OR ${CalendarContract.Events.TITLE} LIKE ?)",
+                            arrayOf("%[WK_SYNC:%", "%WargaKITA%", "%RT 17%", "%RT 17%", "%Ronda Malam%"),
                             "${CalendarContract.Events._ID} ASC"
                         )
                         evCursor?.use {
@@ -937,8 +937,9 @@ class MainActivity : ComponentActivity() {
                                     val matchesDesiredTime = desiredStartByNormTitle[normExistingTitle]?.any { ds ->
                                         kotlin.math.abs(ds - dtStart) <= 900_000L
                                     } == true
-                                    val isRondaTitle = normExistingTitle.startsWith("ronda malam")
-                                    val matchesRondaDate = isRondaTitle && desiredRondaDates.contains(wibDateOf(dtStart))
+                                    val isRondaTitle = normExistingTitle.startsWith("ronda malam") || normExistingTitle.startsWith("jadwal ronda")
+                                    val wibD = wibDateOf(dtStart)
+                                    val matchesRondaDate = isRondaTitle && (desiredRondaDates.contains(wibD) || wibD.startsWith("2026-12-"))
                                     val isWkExpired = expired && isWkMeta
                                     val isLegacyDup = isWkMeta && (matchesDesiredTime || matchesRondaDate)
                                     if (isWkExpired || isLegacyDup) {
@@ -952,35 +953,44 @@ class MainActivity : ComponentActivity() {
                                 }
                                 val k = m.groupValues.getOrNull(1)?.trim() ?: ""
                                 val isPrimaryCal = (evCalId == calId)
-                                val isDupKey = k.isNotEmpty() && !seenKeysInCal.add(k)
-                                val isRondaKey = k.startsWith("ev_ronda_") || normExistingTitle.startsWith("ronda malam")
-                                val evSigKey = if (isRondaKey) "ronda|${wibDateOf(dtStart)}" else "$normExistingTitle|$dtStart"
-                                val isDupSig = isPrimaryCal && !expired && k.isNotEmpty() && activeKeys.contains(k) && normExistingTitle.isNotEmpty() && !seenSigsInCal.add(evSigKey)
                                 val desiredObj = desiredByKey[k]
-                                var reminderMatches = true
-                                if (desiredObj != null && isPrimaryCal && !expired && !isDupKey && !isDupSig) {
-                                    val wantRem = desiredObj.optInt("reminderMinutes", 60)
-                                    val remList = ArrayList<Int>()
-                                    contentResolver.query(
-                                        CalendarContract.Reminders.CONTENT_URI,
-                                        arrayOf(CalendarContract.Reminders.MINUTES),
-                                        "${CalendarContract.Reminders.EVENT_ID} = ?",
-                                        arrayOf(evId.toString()),
-                                        null
-                                    )?.use { rc ->
-                                        while (rc.moveToNext()) {
-                                            remList.add(rc.getInt(0))
-                                        }
-                                    }
-                                    reminderMatches = (remList.size == 1 && remList[0] == wantRem)
+                                if (!isPrimaryCal || expired || k.isEmpty() || !activeKeys.contains(k) || desiredObj == null) {
+                                    contentResolver.delete(
+                                        CalendarContract.Events.CONTENT_URI,
+                                        "${CalendarContract.Events._ID} = ?",
+                                        arrayOf(evId.toString())
+                                    )
+                                    continue
                                 }
-                                val desiredDesc = if (desiredObj != null) {
-                                    (desiredObj.optString("description", "") + "\n[WK_SYNC:$k]").trim()
-                                } else ""
-                                val desiredEnd = if (desiredObj != null) {
-                                    desiredObj.optLong("endMs", desiredObj.optLong("startMs", 0L) + 3600_000L)
-                                } else 0L
-                                val changed = desiredObj != null && (
+                                val isDupKey = !seenKeysInCal.add(k)
+                                val isRondaKey = k.startsWith("ev_ronda_") || normExistingTitle.startsWith("ronda malam") || normExistingTitle.startsWith("jadwal ronda")
+                                val evSigKey = if (isRondaKey) "ronda|${wibDateOf(dtStart)}" else "$normExistingTitle|$dtStart"
+                                val isDupSig = normExistingTitle.isNotEmpty() && !seenSigsInCal.add(evSigKey)
+                                if (isDupKey || isDupSig) {
+                                    contentResolver.delete(
+                                        CalendarContract.Events.CONTENT_URI,
+                                        "${CalendarContract.Events._ID} = ?",
+                                        arrayOf(evId.toString())
+                                    )
+                                    continue
+                                }
+                                val wantRem = desiredObj.optInt("reminderMinutes", 60)
+                                val remList = ArrayList<Int>()
+                                contentResolver.query(
+                                    CalendarContract.Reminders.CONTENT_URI,
+                                    arrayOf(CalendarContract.Reminders.MINUTES),
+                                    "${CalendarContract.Reminders.EVENT_ID} = ?",
+                                    arrayOf(evId.toString()),
+                                    null
+                                )?.use { rc ->
+                                    while (rc.moveToNext()) {
+                                        remList.add(rc.getInt(0))
+                                    }
+                                }
+                                val reminderMatches = (remList.size == 1 && remList[0] == wantRem)
+                                val desiredDesc = (desiredObj.optString("description", "") + "\n[WK_SYNC:$k]").trim()
+                                val desiredEnd = desiredObj.optLong("endMs", desiredObj.optLong("startMs", 0L) + 3600_000L)
+                                val changed = (
                                     desiredObj.optLong("startMs", 0L) != dtStart ||
                                     desiredEnd != dtEnd ||
                                     desiredObj.optString("title", "") != existingTitle ||
@@ -988,16 +998,14 @@ class MainActivity : ComponentActivity() {
                                     desiredDesc != desc.trim() ||
                                     !reminderMatches
                                 )
-                                if (!isPrimaryCal || expired || isDupKey || isDupSig || k.isEmpty() || !activeKeys.contains(k) || changed) {
+                                if (changed) {
                                     contentResolver.delete(
                                         CalendarContract.Events.CONTENT_URI,
                                         "${CalendarContract.Events._ID} = ?",
                                         arrayOf(evId.toString())
                                     )
-                                    if (isPrimaryCal && !expired && !isDupKey && !isDupSig && changed) {
-                                        seenSigsInCal.remove(evSigKey)
-                                        seenKeysInCal.remove(k)
-                                    }
+                                    seenSigsInCal.remove(evSigKey)
+                                    seenKeysInCal.remove(k)
                                 } else {
                                     existingKeys.add(k)
                                 }

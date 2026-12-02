@@ -1,3 +1,11 @@
+## [1.17.4] — 2026-12-01 (`applicationId = id.kebonagung.rt17.wargakita`, `versionCode = 34`, Owner: `itsmefsw`)
+
+- **Detail Aplikasi:** Application ID `id.kebonagung.rt17.wargakita` • Owner `itsmefsw` (hyperlink ke portofolio `https://itsmefsw-portfolio.ai.studio/`)
+
+### Pembaruan Jadwal Ronda Desember 2026 (8 Regu) & Sinkronisasi Ulang Kalender HP
+- **Pembaruan Jadwal Ronda 1–31 Desember 2026 (`RONDA_DES_2026`):** Memperbarui susunan menjadi **8 Regu Warga** (6 warga per regu + 2 personel tambahan Warga Kost per malam) sesuai dokumen resmi *Jadwal & Absensi Ronda Malam RT 17 / RW 03 Kebonagung Periode 1–31 Desember 2026*, termasuk sinkronisasi zona waktu WIB di NawakAI dan template siaran lengkap 8 personel.
+- **Penggantian & Pembersihan Otomatis Kalender HP (`MainActivity.kt` & `RondaReminderReceiver.kt`):** Memperkuat `syncWargaKITAEvents` dan `addCalendarEvent` untuk mengabaikan baris terhapus sementara (`DELETED = 1`), membersihkan entri lama tanpa tag maupun jadwal Ronda lama lintas kalender perangkat, serta mengganti dan menjadwalkan ulang pengingat jam 19:00 WIB dengan kunci unik per tanggal agar tidak pernah terjadi entri ganda atau jadwal lama yang tertinggal.
+
 ## [1.17.3] — 2026-12-01 (`applicationId = id.kebonagung.rt17.wargakita`, `versionCode = 33`, Owner: `itsmefsw`)
 
 - **Detail Aplikasi:** Application ID `id.kebonagung.rt17.wargakita` • Owner `itsmefsw` (hyperlink ke portofolio `https://itsmefsw-portfolio.ai.studio/`)

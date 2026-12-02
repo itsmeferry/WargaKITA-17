@@ -105,6 +105,7 @@ jobs:
             - **WargaKITA RT-17 v1.17.0 Version Code: 29** (`WargaKITA-RT17-v1.17.0.apk`) — *Rilis Awal v1.17.0*
 
             ### Pembaruan Version Code ${{ env.VER_CODE }} (v${{ env.VER_NAME }})
+            - **Pembaruan Jadwal Ronda Desember 2026 (8 Regu) & Sinkronisasi Ulang Kalender HP:** Memperbarui seluruh jadwal Ronda 1–31 Desember 2026 ke susunan terbaru **8 Regu** (+ 2 Warga Kost per malam) beserta pembersihan & penggantian otomatis entri lama dan pengingat di Kalender HP agar selalu sinkron tanpa jadwal lama atau duplikat.
             - **Kontras Mode Gelap Rincian Piutang & Kalender Hari Ini:** Memperbaiki kontras kartu *Rincian Piutang Lintas Tahun* pada mode gelap di semua palet Material You serta mengatur kalender dashboard agar langsung menampilkan agenda & ulang tahun hari ini saat aplikasi dibuka.
             - **NawakAI Bubble Android 17, Animasi Muncul & Posisi Terakhir:** Tampilan bubble sapaan dan chat NawakAI kini imut, ekspresif, dan mengikuti warna tema aktif, muncul beranimasi langsung dari ikon NawakAI, selalu mengikuti tombol saat digeser, dan memulihkan posisi terakhir saat aplikasi dibuka ulang.
             - **Tombol Unduh APK Ringkas:** Menyederhanakan label tombol menjadi **Unduh APK Terbaru**.
