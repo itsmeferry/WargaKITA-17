@@ -3,7 +3,6 @@ package id.kebonagung.rt17.wargakita
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
-import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -13,6 +12,7 @@ import android.content.res.Configuration
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Color
 import android.net.Uri
 import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
@@ -20,6 +20,7 @@ import java.net.URL
 import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
+import android.provider.ContactsContract
 import android.provider.MediaStore
 import android.provider.Settings
 import java.io.FileOutputStream
@@ -32,8 +33,6 @@ import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import org.json.JSONObject
 import java.util.Locale
-import android.view.ViewGroup
-import android.view.WindowInsets
 import android.provider.CalendarContract
 import android.util.Base64
 import android.webkit.JavascriptInterface
@@ -44,22 +43,124 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebResourceRequest
 import android.webkit.WebViewClient
-import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import java.io.File
 import java.util.TimeZone
 
-class MainActivity : ComponentActivity() {
+class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
     private var cameraPhotoUri: Uri? = null
     private var tts: TextToSpeech? = null
     private var ttsReady: Boolean = false
     private var speechRecognizer: SpeechRecognizer? = null
+    private var lastInsetsCss = doubleArrayOf(0.0, 0.0, 0.0, 0.0, 0.0)
+    private var pendingContactTargetKey: String = ""
+
+    private val backCallback = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() {
+            if (!::webView.isInitialized) {
+                isEnabled = false
+                onBackPressedDispatcher.onBackPressed()
+                return
+            }
+            webView.evaluateJavascript("(window.wkHandleBack ? window.wkHandleBack() : false)") { res ->
+                if (res == "false" || res == "null") {
+                    if (webView.canGoBack()) {
+                        webView.goBack()
+                    } else {
+                        isEnabled = false
+                        onBackPressedDispatcher.onBackPressed()
+                    }
+                }
+            }
+        }
+    }
+
+    private fun normalizeIndonesianPhone(raw: String?): String {
+        val cleaned = (raw ?: "").replace(Regex("[^0-9+]"), "").trim()
+        if (cleaned.isEmpty()) return ""
+        return when {
+            cleaned.startsWith("+62") -> "0" + cleaned.substring(3)
+            cleaned.startsWith("628") -> "0" + cleaned.substring(2)
+            cleaned.startsWith("62") && cleaned.length >= 10 -> "0" + cleaned.substring(2)
+            else -> cleaned
+        }
+    }
+
+    private val contactPickerLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val targetKey = pendingContactTargetKey
+        pendingContactTargetKey = ""
+        if (result.resultCode != Activity.RESULT_OK) return@registerForActivityResult
+        val uri = result.data?.data ?: return@registerForActivityResult
+        Thread {
+            var name = ""
+            var phone = ""
+            try {
+                if (Build.VERSION.SDK_INT >= 37) {
+                    val proj = arrayOf(
+                        ContactsContract.Contacts.DISPLAY_NAME_PRIMARY,
+                        ContactsContract.Data.MIMETYPE,
+                        ContactsContract.Data.DATA1
+                    )
+                    contentResolver.query(uri, proj, null, null, null)?.use { c ->
+                        while (c.moveToNext()) {
+                            val dn = c.getString(0) ?: ""
+                            if (name.isEmpty() && dn.isNotEmpty()) name = dn
+                            val mt = c.getString(1) ?: ""
+                            val d1 = c.getString(2) ?: ""
+                            if (phone.isEmpty() && d1.isNotEmpty() && (mt == ContactsContract.CommonDataKinds.Phone.CONTENT_ITEM_TYPE || mt.contains("phone"))) {
+                                phone = normalizeIndonesianPhone(d1)
+                            }
+                        }
+                    }
+                }
+                if (phone.isEmpty()) {
+                    val fallbackProj = arrayOf(
+                        ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+                        ContactsContract.CommonDataKinds.Phone.NUMBER
+                    )
+                    contentResolver.query(uri, fallbackProj, null, null, null)?.use { c ->
+                        if (c.moveToFirst()) {
+                            if (name.isEmpty()) name = c.getString(0) ?: ""
+                            phone = normalizeIndonesianPhone(c.getString(1))
+                        }
+                    }
+                }
+            } catch (_: Exception) {}
+            if (phone.isNotEmpty() || name.isNotEmpty()) {
+                val qt = JSONObject.quote(targetKey)
+                val qn = JSONObject.quote(name.trim())
+                val qp = JSONObject.quote(phone.trim())
+                evalJsSafe("window.wkOnContactPicked && window.wkOnContactPicked($qt, $qn, $qp);")
+            } else {
+                evalJsSafe("window.showToast && window.showToast('Nomor telepon tidak ditemukan pada kontak yang dipilih.', 'warning');")
+            }
+        }.start()
+    }
+
+    private fun pushInsetsToJs() {
+        val t = lastInsetsCss[0]
+        val b = lastInsetsCss[1]
+        val l = lastInsetsCss[2]
+        val r = lastInsetsCss[3]
+        val ime = lastInsetsCss[4]
+        evalJsSafe("window.wkSetSafeInsets && window.wkSetSafeInsets($t, $b, $l, $r, $ime);")
+    }
 
     private val audioPermLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -625,19 +726,125 @@ class MainActivity : ComponentActivity() {
             return try {
                 if (Build.VERSION.SDK_INT >= 31) {
                     val isDark = isDeviceDarkMode()
-                    val accent = ContextCompat.getColor(this@MainActivity, if (isDark) android.R.color.system_accent1_200 else android.R.color.system_accent1_700)
-                    val accentBg = ContextCompat.getColor(this@MainActivity, if (isDark) android.R.color.system_accent1_600 else android.R.color.system_accent1_600)
-                    val accentSoft = ContextCompat.getColor(this@MainActivity, if (isDark) android.R.color.system_accent1_900 else android.R.color.system_accent1_100)
-                    val accentSoftText = ContextCompat.getColor(this@MainActivity, if (isDark) android.R.color.system_accent1_100 else android.R.color.system_accent1_800)
-                    val bgApp = ContextCompat.getColor(this@MainActivity, if (isDark) android.R.color.system_neutral2_900 else android.R.color.system_neutral2_50)
-                    val bgCard = ContextCompat.getColor(this@MainActivity, if (isDark) android.R.color.system_neutral2_800 else android.R.color.white)
-                    val bgSurface = ContextCompat.getColor(this@MainActivity, if (isDark) android.R.color.system_accent2_900 else android.R.color.system_neutral2_100)
-                    val borderCol = ContextCompat.getColor(this@MainActivity, if (isDark) android.R.color.system_neutral2_700 else android.R.color.system_neutral2_200)
-                    val mutedText = ContextCompat.getColor(this@MainActivity, if (isDark) android.R.color.system_neutral2_300 else android.R.color.system_neutral2_600)
-                    fun hex(c: Int) = String.format("#%06X", 0xFFFFFF and c)
-                    "{\"supported\":true,\"isDark\":$isDark,\"accent\":\"${hex(accentBg)}\",\"accentText\":\"${hex(accent)}\",\"accentSoft\":\"${hex(accentSoft)}\",\"accentSoftText\":\"${hex(accentSoftText)}\",\"bgApp\":\"${hex(bgApp)}\",\"bgCard\":\"${hex(bgCard)}\",\"bgSurface\":\"${hex(bgSurface)}\",\"border\":\"${hex(borderCol)}\",\"muted\":\"${hex(mutedText)}\"}"
+                    fun c(res: Int) = ContextCompat.getColor(this@MainActivity, res)
+                    fun hex(col: Int) = String.format("#%06X", 0xFFFFFF and col)
+
+                    val primary = c(if (isDark) android.R.color.system_accent1_200 else android.R.color.system_accent1_600)
+                    val onPrimary = c(if (isDark) android.R.color.system_accent1_900 else android.R.color.white)
+                    val primaryContainer = c(if (isDark) android.R.color.system_accent1_900 else android.R.color.system_accent1_100)
+                    val onPrimaryContainer = c(if (isDark) android.R.color.system_accent1_100 else android.R.color.system_accent1_800)
+
+                    val secondary = c(if (isDark) android.R.color.system_accent2_200 else android.R.color.system_accent2_600)
+                    val secondaryContainer = c(if (isDark) android.R.color.system_accent2_800 else android.R.color.system_accent2_100)
+                    val tertiary = c(if (isDark) android.R.color.system_accent3_200 else android.R.color.system_accent3_600)
+                    val tertiaryContainer = c(if (isDark) android.R.color.system_accent3_800 else android.R.color.system_accent3_100)
+
+                    val bgApp = c(if (isDark) android.R.color.system_neutral1_900 else android.R.color.system_neutral2_50)
+                    val surfaceLowest = c(if (isDark) android.R.color.system_neutral1_900 else android.R.color.white)
+                    val surfaceLow = c(if (isDark) android.R.color.system_neutral2_900 else android.R.color.system_neutral2_50)
+                    val surfaceContainer = c(if (isDark) android.R.color.system_neutral2_800 else android.R.color.system_neutral2_100)
+                    val surfaceHigh = c(if (isDark) android.R.color.system_neutral1_800 else android.R.color.system_neutral2_200)
+                    val surfaceHighest = c(if (isDark) android.R.color.system_neutral2_700 else android.R.color.system_neutral2_300)
+
+                    val onSurface = c(if (isDark) android.R.color.system_neutral1_50 else android.R.color.system_neutral1_900)
+                    val onSurfaceVariant = c(if (isDark) android.R.color.system_neutral2_200 else android.R.color.system_neutral2_600)
+                    val outline = c(if (isDark) android.R.color.system_neutral2_500 else android.R.color.system_neutral2_400)
+                    val outlineVariant = c(if (isDark) android.R.color.system_neutral2_700 else android.R.color.system_neutral2_200)
+
+                    JSONObject().apply {
+                        put("supported", true)
+                        put("isDark", isDark)
+                        put("accent", hex(primary))
+                        put("onPrimary", hex(onPrimary))
+                        put("accentText", hex(primary))
+                        put("accentSoft", hex(primaryContainer))
+                        put("accentSoftText", hex(onPrimaryContainer))
+                        put("secondary", hex(secondary))
+                        put("secondaryContainer", hex(secondaryContainer))
+                        put("tertiary", hex(tertiary))
+                        put("tertiaryContainer", hex(tertiaryContainer))
+                        put("bgApp", hex(bgApp))
+                        put("bgCard", hex(surfaceLow))
+                        put("bgSurface", hex(surfaceContainer))
+                        put("surfaceLowest", hex(surfaceLowest))
+                        put("surfaceLow", hex(surfaceLow))
+                        put("surfaceContainer", hex(surfaceContainer))
+                        put("surfaceHigh", hex(surfaceHigh))
+                        put("surfaceHighest", hex(surfaceHighest))
+                        put("onSurface", hex(onSurface))
+                        put("border", hex(outlineVariant))
+                        put("outline", hex(outline))
+                        put("muted", hex(onSurfaceVariant))
+                    }.toString()
                 } else "{}"
             } catch (_: Exception) { "{}" }
+        }
+
+        @JavascriptInterface
+        fun setSystemBarAppearance(isDark: Boolean) {
+            runOnUiThread {
+                try {
+                    if (::webView.isInitialized) {
+                        val controller = WindowInsetsControllerCompat(window, webView)
+                        controller.isAppearanceLightStatusBars = !isDark
+                        controller.isAppearanceLightNavigationBars = !isDark
+                    }
+                } catch (_: Exception) {}
+            }
+        }
+
+        @JavascriptInterface
+        fun setCanHandleBack(canHandle: Boolean) {
+            runOnUiThread {
+                backCallback.isEnabled = canHandle
+            }
+        }
+
+        @JavascriptInterface
+        fun pickContact(targetKey: String): Boolean {
+            return try {
+                pendingContactTargetKey = targetKey
+                runOnUiThread {
+                    try {
+                        val intent17 = if (Build.VERSION.SDK_INT >= 37) {
+                            Intent("android.provider.action.PICK_CONTACTS").apply {
+                                putStringArrayListExtra(
+                                    "android.provider.extra.PICK_CONTACTS_REQUESTED_DATA_FIELDS",
+                                    arrayListOf(ContactsContract.CommonDataKinds.Phone.CONTENT_ITEM_TYPE)
+                                )
+                            }
+                        } else null
+                        val chosen = if (intent17 != null && intent17.resolveActivity(packageManager) != null) {
+                            intent17
+                        } else {
+                            Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI)
+                        }
+                        contactPickerLauncher.launch(chosen)
+                    } catch (_: Exception) {
+                        pendingContactTargetKey = ""
+                        evalJsSafe("window.showToast && window.showToast('Pemilih kontak tidak tersedia pada perangkat ini.', 'warning');")
+                    }
+                }
+                true
+            } catch (_: Exception) {
+                false
+            }
+        }
+
+        @JavascriptInterface
+        fun showLiveUpdateNotification(key: String, title: String, subtitle: String, progress: Int, badgeText: String) {
+            runOnUiThread {
+                try {
+                    RondaReminderReceiver.showPromotedLiveNotification(
+                        this@MainActivity,
+                        key,
+                        title,
+                        subtitle,
+                        progress,
+                        badgeText
+                    )
+                } catch (_: Exception) {}
+            }
         }
 
         @JavascriptInterface
@@ -1167,13 +1374,23 @@ class MainActivity : ComponentActivity() {
             webView.evaluateJavascript("window.wkOnDeviceThemeChange && window.wkOnDeviceThemeChange()", null)
         }
         lastNightModeMask = curNight
+        if (::webView.isInitialized) {
+            ViewCompat.requestApplyInsets(webView)
+        }
     }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)
+        )
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         lastNightModeMask = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
         try { createNotificationChannel() } catch (_: Exception) {}
+        try { RondaReminderReceiver.ensureLiveChannel(this) } catch (_: Exception) {}
         try {
             tts = TextToSpeech(this) { status ->
                 if (status == TextToSpeech.SUCCESS) {
@@ -1185,6 +1402,7 @@ class MainActivity : ComponentActivity() {
         try { UpdateCheckReceiver.schedulePeriodicCheck(this) } catch (_: Exception) {}
 
         webView = WebView(this).apply {
+            setBackgroundColor(Color.TRANSPARENT)
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.allowFileAccess = false
@@ -1236,6 +1454,8 @@ class MainActivity : ComponentActivity() {
                 }
                 override fun onPageFinished(view: WebView?, url: String?) {
                     super.onPageFinished(view, url)
+                    pushInsetsToJs()
+                    evalJsSafe("window.wkSyncBackState && window.wkSyncBackState();")
                     if (intent?.getBooleanExtra("open_update", false) == true) {
                         intent?.removeExtra("open_update")
                         evalJsSafe("setTimeout(function(){ window.wkCheckUpdateNow && window.wkCheckUpdateNow(); }, 950);")
@@ -1289,45 +1509,24 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-        val resId = resources.getIdentifier("status_bar_height", "dimen", "android")
-        val fallbackTop = if (resId > 0) resources.getDimensionPixelSize(resId) else 0
         setContentView(webView)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            webView.setOnApplyWindowInsetsListener { v, insets ->
-                val bars = insets.getInsets(WindowInsets.Type.systemBars())
-                val ime = insets.getInsets(WindowInsets.Type.ime())
-                val topM = if (bars.top > 0) bars.top else fallbackTop
-                val bottomM = maxOf(bars.bottom, ime.bottom)
-                (v.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp ->
-                    if (lp.topMargin != topM || lp.bottomMargin != bottomM || lp.leftMargin != bars.left || lp.rightMargin != bars.right) {
-                        lp.setMargins(bars.left, topM, bars.right, bottomM)
-                        v.layoutParams = lp
-                    }
-                }
-                insets
-            }
-        } else {
-            @Suppress("DEPRECATION")
-            webView.setOnApplyWindowInsetsListener { v, insets ->
-                (v.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp ->
-                    lp.setMargins(insets.systemWindowInsetLeft, insets.systemWindowInsetTop, insets.systemWindowInsetRight, insets.systemWindowInsetBottom)
-                    v.layoutParams = lp
-                }
-                insets
-            }
+        ViewCompat.setOnApplyWindowInsetsListener(webView) { _, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+            val density = resources.displayMetrics.density.coerceAtLeast(1f)
+            lastInsetsCss[0] = kotlin.math.round((bars.top / density) * 100.0) / 100.0
+            lastInsetsCss[1] = kotlin.math.round((bars.bottom / density) * 100.0) / 100.0
+            lastInsetsCss[2] = kotlin.math.round((bars.left / density) * 100.0) / 100.0
+            lastInsetsCss[3] = kotlin.math.round((bars.right / density) * 100.0) / 100.0
+            lastInsetsCss[4] = kotlin.math.round((maxOf(0, ime.bottom - bars.bottom) / density) * 100.0) / 100.0
+            pushInsetsToJs()
+            insets
         }
+        ViewCompat.requestApplyInsets(webView)
+
         webView.loadUrl("file:///android_asset/wargakita.html")
         try { requestInitialPermissions() } catch (_: Exception) {}
         notifHandler.postDelayed(notifRunnable, 15000L)
-
-        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() {
-                webView.evaluateJavascript("(window.wkHandleBack ? window.wkHandleBack() : false)") { res ->
-                    if (res == "false" || res == "null") {
-                        if (webView.canGoBack()) webView.goBack() else finish()
-                    }
-                }
-            }
-        })
+        onBackPressedDispatcher.addCallback(this, backCallback)
     }
 }

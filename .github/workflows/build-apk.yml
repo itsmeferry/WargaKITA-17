@@ -19,42 +19,39 @@ jobs:
       - name: Siapkan Sumber Android
         run: |
           rm -rf extracted_repo
-          if [ -f "WargaKITA_GitHub_Backup_v1.17.0.zip" ]; then
-            LATEST_ZIP="WargaKITA_GitHub_Backup_v1.17.0.zip"
-          else
-            LATEST_ZIP=$(ls -1 WargaKITA_GitHub_Backup*.zip 2>/dev/null | sort -V | tail -n1 || true)
-          fi
-          if [ -n "$LATEST_ZIP" ] && [ -f "$LATEST_ZIP" ]; then
-            unzip -oq "$LATEST_ZIP" -d extracted_repo
-          elif [ -f "android/app/build.gradle.kts" ]; then
+          if [ -f "android/app/build.gradle.kts" ]; then
             mkdir -p extracted_repo
             cp -r android extracted_repo/android
           else
-            echo "Folder android/ atau file WargaKITA_GitHub_Backup*.zip tidak ditemukan."
-            exit 1
+            LATEST_ZIP=$(ls -1 WargaKITA_GitHub_Backup*.zip 2>/dev/null | sort -V | tail -n1 || true)
+            if [ -n "$LATEST_ZIP" ] && [ -f "$LATEST_ZIP" ]; then
+              unzip -oq "$LATEST_ZIP" -d extracted_repo
+            else
+              echo "Folder android/ atau file WargaKITA_GitHub_Backup*.zip tidak ditemukan."
+              exit 1
+            fi
           fi
           cat << 'PROPS' > extracted_repo/android/gradle.properties
           org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
           android.useAndroidX=true
-          android.enableJetifier=true
           kotlin.code.style=official
           PROPS
 
-      - name: Setup Java 17
+      - name: Setup Java 21
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: '21'
 
-      - name: Install Android SDK 35
+      - name: Install Android SDK 37
         uses: android-actions/setup-android@v3
         with:
-          packages: 'platforms;android-35 build-tools;35.0.0'
+          packages: 'platforms;android-37.0 build-tools;37.0.0'
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.9'
+          gradle-version: '9.6.1'
 
       - name: Siapkan Keystore & Build APK
         working-directory: extracted_repo/android
@@ -102,17 +99,14 @@ jobs:
 
             ### Sub-APK Tersedia
             - **WargaKITA RT-17 v${{ env.VER_NAME }} Version Code: ${{ env.VER_CODE }}** (`${{ env.APK_OUT }}`) — *Build Terbaru*
-            - **WargaKITA RT-17 v1.17.0 Version Code: 29** (`WargaKITA-RT17-v1.17.0.apk`) — *Rilis Awal v1.17.0*
 
             ### Pembaruan Version Code ${{ env.VER_CODE }} (v${{ env.VER_NAME }})
-            - **Pembaruan Jadwal Ronda Desember 2026 (8 Regu) & Sinkronisasi Ulang Kalender HP:** Memperbarui seluruh jadwal Ronda 1–31 Desember 2026 ke susunan terbaru **8 Regu** (+ 2 Warga Kost per malam) beserta pembersihan & penggantian otomatis entri lama dan pengingat di Kalender HP agar selalu sinkron tanpa jadwal lama atau duplikat.
-            - **Kontras Mode Gelap Rincian Piutang & Kalender Hari Ini:** Memperbaiki kontras kartu *Rincian Piutang Lintas Tahun* pada mode gelap di semua palet Material You serta mengatur kalender dashboard agar langsung menampilkan agenda & ulang tahun hari ini saat aplikasi dibuka.
-            - **NawakAI Bubble Android 17, Animasi Muncul & Posisi Terakhir:** Tampilan bubble sapaan dan chat NawakAI kini imut, ekspresif, dan mengikuti warna tema aktif, muncul beranimasi langsung dari ikon NawakAI, selalu mengikuti tombol saat digeser, dan memulihkan posisi terakhir saat aplikasi dibuka ulang.
-            - **Tombol Unduh APK Ringkas:** Menyederhanakan label tombol menjadi **Unduh APK Terbaru**.
-            - **Perbaikan Paket Tunggal, Ikon Asli & Anti Duplikat Kalender:** Menggunakan Application ID resmi `id.kebonagung.rt17.wargakita` dan ikon asli WargaKITA 17, serta pembersihan duplikat kalender lintas-kalender dan dropdown adaptif tema Material You.
-            - **Deteksi Update Sub-APK Multi-Build (`Version Code`):** Menampilkan `v${{ env.VER_NAME }} (Version Code: ${{ env.VER_CODE }})` di dalam aplikasi, popup **"Apa yang Baru"**, notifikasi update latar belakang, anti auto-scroll, tombol Back menutup dropdown, dan warna ikon refresh adaptif tema.
+            - **Adopsi Penuh Android 17 (API Level 37) & Material 3 Expressive:** Token `--md-sys-color-*`, Dynamic Color perangkat, Extended Dark Mode 5 lapis (`surface-container-lowest` hingga `surface-container-highest`), efek Frosted Glass + mode Hemat Baterai, dan animasi pegas M3 Expressive.
+            - **Edge-to-Edge Transparan & Splash Screen Mulus:** Bilah status & navigasi menyatu hingga ke tepi layar dengan CSS safe-area insets serta dukungan penuh layar lebar, tablet, lipat, dan jendela desktop.
+            - **Fitur Fungsional Android 17:** Notifikasi *Live Updates* (`NotificationCompat.ProgressStyle`) dengan aksi Tutup, pemilih kontak privat tanpa izin `READ_CONTACTS`, *Predictive Back* mengintip ke layar utama, serta *Expressive Bottom Sheet* untuk NawakAI & progres ekspor OOXML.
+            - **Perbaikan Kalender Ronda HP Ganda:** Mengubah rentang sinkronisasi Kalender Android acara Ronda menjadi `22:30–23:59 WIB` (tanggal yang sama) agar tidak tampil ganda pada dua tanggal berturut-turut di Samsung/Android Calendar.
 
             ### Fitur Utama v1.17.0
-            - **Desain Android 17 (Material 3 Expressive) & Dark Mode Dinamis:** Redesign 5 tab utama, *Desktop Navigation Rail*, dan 4 palet warna Material You.
+            - **Desain Android 17 (Material 3 Expressive) & Dark Mode Dinamis:** Redesign 5 tab utama, *Desktop Navigation Rail*, dan palet Material You adaptif perangkat.
             - **Iuran Tahunan (`010`) & Urutan KK Baku (`009`):** Konsolidasi 1 tagihan/tahun/kategori, cicilan lintas bulan, rollover tahunan (`2026 ↔ 2027`), pelunasan FIFO, dan koreksi tunggakan manual tahun sebelumnya.
             - **Notifikasi Real-Time WebSocket, Laporan Petugas & 14 Hak Akses:** Siaran Info Warga *real-time* `/ws`, kontrol siaran & kartu ulang tahun khusus pengurus inti, serta unduh & pasang APK langsung di dalam aplikasi.

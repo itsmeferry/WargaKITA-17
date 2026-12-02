@@ -1,3 +1,17 @@
+## [1.17.5] — 2026-12-02 (`applicationId = id.kebonagung.rt17.wargakita`, `versionCode = 35`, Owner: `itsmefsw`)
+
+- **Detail Aplikasi:** Application ID `id.kebonagung.rt17.wargakita` • Owner `itsmefsw` (hyperlink ke portofolio `https://itsmefsw-portfolio.ai.studio/`)
+
+### Adopsi Penuh Android 17 (API Level 37), Material 3 Expressive, & Perbaikan Kalender Ganda
+- **Perbaikan Kalender Samsung/Android Ganda (`cleanupExpiredEventsAndSyncCalendar`):** Menyesuaikan durasi sinkronisasi kalender HP untuk acara Ronda Malam menjadi `22:30 – 23:59 WIB` pada hari yang sama (`5.340.000 ms`) sehingga Samsung Calendar hanya menampilkan satu batang agenda per tanggal tanpa menyeberangi tengah malam (logika kedaluwarsa & status aktif Ronda hingga `04:00 WIB` tetap dipertahankan).
+- **Sistem Tema & Warna Android 17:** Menambahkan token CSS `--md-sys-color-*`, palet `"dinamis"` yang menyelaraskan warna Material You perangkat via `AndroidBridge.getDevicePaletteJson()`, **Extended Dark Mode** 5 tingkat elevasi (`surface-container-lowest` hingga `surface-container-highest`), serta Edge-to-Edge transparan penuh (`WindowCompat.setDecorFitsSystemWindows(false)` + `--wk-inset-*`).
+- **Material 3 Expressive & Frosted Glass UX:** Memperbarui kartu kas, navigasi mengambang (`.wk-glass-bar`), animasi spring, target sentuh minimal `44px`, opsi tampilan **Efek Kaca / Hemat Baterai** beserta dukungan aksesibilitas `prefers-reduced-transparency` / `prefers-reduced-motion`, `androidx.core:core-splashscreen:1.2.0`, dan dukungan adaptif tablet/layar lipat tanpa kunci orientasi.
+- **Fitur Native Android 17 (`MainActivity.kt` & `RondaReminderReceiver.kt`):**
+  - **Live Updates (`ProgressStyle`):** Notifikasi pengingat & kemajuan progres (Ronda & ekspor dokumen) dengan `POST_PROMOTED_NOTIFICATIONS` dan tombol aksi **Tutup**.
+  - **Private Contacts Picker:** Pemilih kontak aman menggunakan `android.provider.action.PICK_CONTACTS` (Android 17) dengan fallback `Intent.ACTION_PICK` tanpa izin `READ_CONTACTS` pada form tambah/edit warga & profil.
+  - **Predictive Back & Expressive Bottom Sheets:** Dukungan `enableOnBackInvokedCallback="true"` yang tersinkronisasi dinamis dengan navigasi modal/tab (`wkSyncBackState`), serta lembaran bawah M3 Expressive untuk NawakAI dan progres ekspor OOXML.
+- **Konfigurasi Build Android 17 (API 37):** Upgrade `compileSdk = 37`, `targetSdk = 37`, `versionCode = 35`, Android Gradle Plugin `9.5.3` (*built-in Kotlin*), Gradle `9.6.1`, Java `21`, dan pembaruan library AndroidX terkini.
+
 ## [1.17.4] — 2026-12-01 (`applicationId = id.kebonagung.rt17.wargakita`, `versionCode = 34`, Owner: `itsmefsw`)
 
 - **Detail Aplikasi:** Application ID `id.kebonagung.rt17.wargakita` • Owner `itsmefsw` (hyperlink ke portofolio `https://itsmefsw-portfolio.ai.studio/`)

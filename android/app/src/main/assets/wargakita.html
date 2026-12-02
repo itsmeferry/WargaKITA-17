@@ -15,71 +15,143 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --color-bg: #f4f7fb;
-      --color-surface: #ffffff;
-      --color-surface-subtle: #edf2fa;
-      --color-surface-high: #e3ebf7;
-      --color-border: #dce4f0;
-      --color-text: #0f172a;
-      --color-muted: #64748b;
-      --color-accent: #1d4ed8;
-      --md-on-primary: #ffffff;
-      --md-primary-container: #dbeafe;
-      --md-on-primary-container: #1e3a8a;
+      --wk-inset-top: env(safe-area-inset-top, 0px);
+      --wk-inset-bottom: env(safe-area-inset-bottom, 0px);
+      --wk-inset-left: env(safe-area-inset-left, 0px);
+      --wk-inset-right: env(safe-area-inset-right, 0px);
+      --wk-ime-bottom: 0px;
+
+      --md-sys-color-primary: #1d4ed8;
+      --md-sys-color-on-primary: #ffffff;
+      --md-sys-color-primary-container: #dbeafe;
+      --md-sys-color-on-primary-container: #1e3a8a;
+      --md-sys-color-secondary: #0284c7;
+      --md-sys-color-secondary-container: #e0f2fe;
+      --md-sys-color-tertiary: #4f46e5;
+      --md-sys-color-tertiary-container: #e0e7ff;
+      --md-sys-color-surface: #f4f7fb;
+      --md-sys-color-surface-container-lowest: #ffffff;
+      --md-sys-color-surface-container-low: #f8fafe;
+      --md-sys-color-surface-container: #edf2fa;
+      --md-sys-color-surface-container-high: #e3ebf7;
+      --md-sys-color-surface-container-highest: #d6e1f2;
+      --md-sys-color-on-surface: #0f172a;
+      --md-sys-color-on-surface-variant: #52637a;
+      --md-sys-color-outline: #94a3b8;
+      --md-sys-color-outline-variant: #dce4f0;
+
+      --color-bg: var(--md-sys-color-surface);
+      --color-surface: var(--md-sys-color-surface-container-lowest);
+      --color-surface-subtle: var(--md-sys-color-surface-container);
+      --color-surface-high: var(--md-sys-color-surface-container-high);
+      --color-border: var(--md-sys-color-outline-variant);
+      --color-text: var(--md-sys-color-on-surface);
+      --color-muted: var(--md-sys-color-on-surface-variant);
+      --color-accent: var(--md-sys-color-primary);
+      --md-on-primary: var(--md-sys-color-on-primary);
+      --md-primary-container: var(--md-sys-color-primary-container);
+      --md-on-primary-container: var(--md-sys-color-on-primary-container);
       --md-bar-muted: #93c5fd;
       --md-bar-active: #f59e0b;
-      --shadow-card: 0 1px 2px rgba(15, 23, 42, .03);
-      --motion-ease: cubic-bezier(.2, .8, .2, 1);
+      --wk-glass-bar-bg: rgba(255, 255, 255, 0.78);
+      --wk-glass-card-bg: rgba(255, 255, 255, 0.86);
+      --wk-sheet-bg: rgba(255, 255, 255, 0.92);
+      --shadow-card: 0 2px 8px rgba(15, 23, 42, .04), 0 1px 2px rgba(15, 23, 42, .03);
+      --motion-ease: cubic-bezier(.2, .85, .25, 1);
+      --motion-spring: cubic-bezier(0.2, 1.15, 0.3, 1);
     }
     * { font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
-    h1, h2, h3 { font-family: 'Plus Jakarta Sans', 'Inter', ui-sans-serif, system-ui, sans-serif; }
-    html, body { height: 100%; margin: 0; padding: 0; background: var(--color-bg); color: var(--color-text); overflow: hidden; }
-    .app-shell { max-width: 1120px; margin: 0 auto; height: 100dvh; max-height: 100dvh; background: var(--color-bg); display: flex; flex-direction: column; position: relative; overflow: hidden; }
+    h1, h2, h3 { font-family: 'Plus Jakarta Sans', 'Inter', ui-sans-serif, system-ui, sans-serif; letter-spacing: -0.015em; }
+    html, body { height: 100%; margin: 0; padding: 0; background: var(--md-sys-color-surface); color: var(--md-sys-color-on-surface); overflow: hidden; }
+    .app-shell {
+      max-width: 1120px; margin: 0 auto; height: 100dvh; max-height: 100dvh;
+      background: var(--md-sys-color-surface); display: flex; flex-direction: column;
+      position: relative; overflow: hidden;
+      padding-left: var(--wk-inset-left); padding-right: var(--wk-inset-right);
+    }
     .app-shell.mobile-mode { max-width: 430px; }
     @media (min-width: 768px) {
-      .app-shell:not(.mobile-mode) { flex-direction: row; height: calc(100dvh - 44px); max-height: calc(100dvh - 44px); border-radius: 28px; border: 1px solid var(--color-border); box-shadow: 0 12px 32px rgba(15, 23, 42, .06); }
+      .app-shell:not(.mobile-mode) { flex-direction: row; height: calc(100dvh - 44px); max-height: calc(100dvh - 44px); border-radius: 28px; border: 1px solid var(--md-sys-color-outline-variant); box-shadow: 0 16px 38px rgba(15, 23, 42, .07); }
     }
     @media (min-width: 640px) {
       .app-shell.mobile-mode {
         height: 840px; max-height: 92dvh; margin-top: 10px; margin-bottom: 10px;
-        border-radius: 28px; border: 1px solid var(--color-border);
+        border-radius: 28px; border: 1px solid var(--md-sys-color-outline-variant);
         box-shadow: 0 16px 40px rgba(15, 23, 42, .10); overflow: hidden;
       }
+    }
+    @media (max-height: 620px) and (min-width: 768px) {
+      .app-shell:not(.mobile-mode) { height: 100dvh; max-height: 100dvh; border-radius: 0; border: none; }
     }
     .wk-nav-rail { display: none; }
     .wk-bottom-nav { display: grid; }
     @media (min-width: 768px) {
-      .app-shell:not(.mobile-mode) .wk-nav-rail { display: flex; width: 88px; flex-shrink: 0; flex-direction: column; align-items: center; justify-content: space-between; padding: 16px 8px; background: var(--color-surface); border-right: 1px solid var(--color-border); z-index: 30; }
+      .app-shell:not(.mobile-mode) .wk-nav-rail {
+        display: flex; width: 92px; flex-shrink: 0; flex-direction: column; align-items: center; justify-content: space-between;
+        padding: calc(16px + var(--wk-inset-top)) 8px calc(16px + var(--wk-inset-bottom));
+        background: var(--wk-glass-bar-bg);
+        backdrop-filter: blur(22px) saturate(1.4); -webkit-backdrop-filter: blur(22px) saturate(1.4);
+        border-right: 1px solid var(--md-sys-color-outline-variant); z-index: 30;
+      }
       .app-shell:not(.mobile-mode) .wk-bottom-nav { display: none; }
-      .app-shell:not(.mobile-mode) .scroll-area { padding-bottom: 36px; }
-      .app-shell:not(.mobile-mode) .fab-btn { bottom: 24px; right: 24px; }
-      .app-shell:not(.mobile-mode) .nawak-float-btn { right: 24px; bottom: 24px; }
+      .app-shell:not(.mobile-mode) .scroll-area { padding-top: calc(10px + var(--wk-inset-top)); padding-bottom: calc(36px + var(--wk-inset-bottom)); }
+      .app-shell:not(.mobile-mode) .fab-btn { bottom: calc(24px + var(--wk-inset-bottom)); right: 24px; }
+      .app-shell:not(.mobile-mode) .nawak-float-btn { right: 24px; bottom: calc(24px + var(--wk-inset-bottom)); }
     }
-    .scroll-area { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain; padding-bottom: 112px; touch-action: pan-y; scrollbar-width: none; -ms-overflow-style: none; }
+    .scroll-area {
+      flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain;
+      padding-top: var(--wk-inset-top);
+      padding-bottom: calc(116px + var(--wk-inset-bottom));
+      touch-action: pan-y; scrollbar-width: none; -ms-overflow-style: none;
+    }
+    .wk-login-safe { padding-top: calc(16px + var(--wk-inset-top)); padding-bottom: calc(16px + var(--wk-inset-bottom)); }
     .scroll-area::-webkit-scrollbar { display: none; width: 0; height: 0; }
     * { scrollbar-width: none; -ms-overflow-style: none; }
     *::-webkit-scrollbar { display: none; width: 0; height: 0; }
     html.wk-dark {
-      --color-bg: #0b1120;
-      --color-surface: #121b2d;
-      --color-surface-subtle: #19253b;
-      --color-surface-high: #20304b;
-      --color-border: #25344f;
-      --color-text: #f8fafc;
-      --color-muted: #94a3b8;
-      --color-accent: #60a5fa;
-      --md-on-primary: #082047;
-      --md-primary-container: #1e3a8a;
-      --md-on-primary-container: #dbeafe;
+      --md-sys-color-primary: #60a5fa;
+      --md-sys-color-on-primary: #062147;
+      --md-sys-color-primary-container: #1e3a8a;
+      --md-sys-color-on-primary-container: #dbeafe;
+      --md-sys-color-secondary: #38bdf8;
+      --md-sys-color-secondary-container: #0c4a6e;
+      --md-sys-color-tertiary: #818cf8;
+      --md-sys-color-tertiary-container: #312e81;
+      --md-sys-color-surface: #0b1120;
+      --md-sys-color-surface-container-lowest: #080d1a;
+      --md-sys-color-surface-container-low: #111a2e;
+      --md-sys-color-surface-container: #16223a;
+      --md-sys-color-surface-container-high: #1c2b47;
+      --md-sys-color-surface-container-highest: #243554;
+      --md-sys-color-on-surface: #f8fafc;
+      --md-sys-color-on-surface-variant: #94a3b8;
+      --md-sys-color-outline: #475569;
+      --md-sys-color-outline-variant: #25344f;
+
+      --color-bg: var(--md-sys-color-surface);
+      --color-surface: var(--md-sys-color-surface-container-low);
+      --color-surface-subtle: var(--md-sys-color-surface-container);
+      --color-surface-high: var(--md-sys-color-surface-container-high);
+      --color-border: var(--md-sys-color-outline-variant);
+      --color-text: var(--md-sys-color-on-surface);
+      --color-muted: var(--md-sys-color-on-surface-variant);
+      --color-accent: var(--md-sys-color-primary);
+      --md-on-primary: var(--md-sys-color-on-primary);
+      --md-primary-container: var(--md-sys-color-primary-container);
+      --md-on-primary-container: var(--md-sys-color-on-primary-container);
       --md-bar-muted: #2563eb;
       --md-bar-active: #facc15;
-      --shadow-card: 0 1px 2px rgba(0, 0, 0, .28);
+      --wk-glass-bar-bg: rgba(17, 26, 46, 0.80);
+      --wk-glass-card-bg: rgba(22, 34, 58, 0.86);
+      --wk-sheet-bg: rgba(17, 26, 46, 0.94);
+      --shadow-card: 0 2px 10px rgba(0, 0, 0, .28);
       color-scheme: dark;
     }
-    html.wk-dark body { background-color: var(--color-bg) !important; color: var(--color-text) !important; }
-    html.wk-dark .bg-white, html.wk-dark .bg-white\/90, html.wk-dark .bg-\[\#ffffff\] { background-color: var(--color-surface) !important; }
-    html.wk-dark .bg-white\/80 { background-color: var(--color-surface-subtle) !important; }
-    html.wk-dark .bg-slate-50, html.wk-dark .bg-\[\#f8fafc\], html.wk-dark .bg-slate-100, html.wk-dark .bg-slate-100\/40 { background-color: var(--color-surface-subtle) !important; }
+    html.wk-dark body { background-color: var(--md-sys-color-surface) !important; color: var(--md-sys-color-on-surface) !important; }
+    html.wk-dark .bg-white, html.wk-dark .bg-white\/90, html.wk-dark .bg-\[\#ffffff\] { background-color: var(--md-sys-color-surface-container-low) !important; }
+    html.wk-dark .bg-white\/80 { background-color: var(--md-sys-color-surface-container) !important; }
+    html.wk-dark .bg-slate-50, html.wk-dark .bg-\[\#f8fafc\], html.wk-dark .bg-slate-100, html.wk-dark .bg-slate-100\/40 { background-color: var(--md-sys-color-surface-container) !important; }
+    html.wk-dark .bg-slate-200 { background-color: var(--md-sys-color-surface-container-high) !important; }
     html.wk-dark .bg-\[\#eff6ff\], html.wk-dark .bg-\[\#dbeafe\], html.wk-dark [class*="bg-blue-50"] { background-color: var(--md-primary-container) !important; color: var(--md-on-primary-container) !important; }
     html.wk-dark .bg-emerald-50 { background-color: rgba(6, 78, 59, 0.52) !important; color: #a7f3d0 !important; }
     html.wk-dark .bg-rose-50, html.wk-dark .bg-rose-50\/25, html.wk-dark .bg-rose-50\/60, html.wk-dark .bg-rose-50\/90 { background-color: rgba(76, 5, 25, 0.52) !important; color: #fecdd3 !important; }
@@ -97,45 +169,71 @@
     html.wk-dark .text-\[\#1d4ed8\] { color: var(--color-accent) !important; }
     html.wk-dark .text-emerald-700, html.wk-dark .text-emerald-800, html.wk-dark .text-emerald-600 { color: #6ee7b7 !important; }
     html.wk-dark .text-rose-700, html.wk-dark .text-rose-800, html.wk-dark .text-rose-600 { color: #fda4af !important; }
-    html.wk-dark .border-slate-200, html.wk-dark .border-slate-100, html.wk-dark .border-blue-100, html.wk-dark .border-blue-200, html.wk-dark .border-emerald-200, html.wk-dark .border-rose-100, html.wk-dark .border-rose-200, html.wk-dark .border-rose-300, html.wk-dark .border-amber-200, html.wk-dark .border-amber-300, html.wk-dark .border-orange-300, html.wk-dark .border-indigo-200, html.wk-dark .border-sky-200, html.wk-dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: var(--color-border) !important; }
+    html.wk-dark .border-slate-200, html.wk-dark .border-slate-100, html.wk-dark .border-blue-100, html.wk-dark .border-blue-200, html.wk-dark .border-emerald-200, html.wk-dark .border-rose-100, html.wk-dark .border-rose-200, html.wk-dark .border-rose-300, html.wk-dark .border-amber-200, html.wk-dark .border-amber-300, html.wk-dark .border-orange-300, html.wk-dark .border-indigo-200, html.wk-dark .border-sky-200, html.wk-dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: var(--md-sys-color-outline-variant) !important; }
     html.wk-dark .ring-rose-300 { --tw-ring-color: rgba(251, 113, 133, 0.45) !important; }
     .wk-arrears-box { background: rgba(255, 241, 242, 0.92); border: 1px solid #fecdd3; }
     .wk-arrears-year-card { background: rgba(255, 255, 255, 0.94); border: 1px solid #ffe4e6; }
-    html.wk-dark .wk-arrears-box { background: rgba(88, 16, 36, 0.42); border-color: rgba(251, 113, 133, 0.34); }
-    html.wk-dark .wk-arrears-year-card { background: var(--color-surface); border-color: rgba(251, 113, 133, 0.22); }
-    html.wk-dark input, html.wk-dark select, html.wk-dark textarea { background-color: var(--color-surface-subtle) !important; color: var(--color-text) !important; border-color: var(--color-border) !important; }
+    html.wk-dark .wk-arrears-box { background: rgba(88, 16, 36, 0.44); border-color: rgba(251, 113, 133, 0.34); }
+    html.wk-dark .wk-arrears-year-card { background: var(--md-sys-color-surface-container-high); border-color: rgba(251, 113, 133, 0.24); }
+    html.wk-dark input, html.wk-dark select, html.wk-dark textarea { background-color: var(--md-sys-color-surface-container) !important; color: var(--color-text) !important; border-color: var(--md-sys-color-outline-variant) !important; }
     html.wk-dark input::placeholder, html.wk-dark textarea::placeholder { color: var(--color-muted) !important; }
-    html.wk-dark nav { background-color: var(--color-surface) !important; border-color: var(--color-border) !important; }
-    html.wk-dark .hover\:bg-slate-50:hover, html.wk-dark .hover\:bg-slate-100:hover { background-color: var(--color-surface-subtle) !important; }
+    html.wk-dark nav { background-color: var(--wk-glass-bar-bg) !important; border-color: var(--md-sys-color-outline-variant) !important; }
+    html.wk-dark .hover\:bg-slate-50:hover, html.wk-dark .hover\:bg-slate-100:hover { background-color: var(--md-sys-color-surface-container-high) !important; }
     html.wk-dark .hover\:bg-blue-100:hover { background-color: var(--md-primary-container) !important; }
-    .flat-card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 22px; box-shadow: var(--shadow-card); }
-    .flat-card-sm { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 16px; }
-    .m3-tonal-surface { background: var(--color-surface-subtle); border: 1px solid var(--color-border); border-radius: 18px; }
-    .m3-hero-tonal { background: var(--md-primary-container); color: var(--md-on-primary-container); border: 1px solid transparent; border-radius: 22px; }
-    .m3-primary-card { background: var(--color-accent); color: var(--md-on-primary); border-radius: 24px; }
-    .wk-card-inactive { background: var(--color-surface-subtle); border-color: var(--color-border); }
-    .wk-nav-pill { border-radius: 999px; padding: 4px 16px; transition: background-color 160ms var(--motion-ease), color 160ms var(--motion-ease), transform 140ms var(--motion-ease); }
-    .wk-nav-pill.active { background: var(--md-primary-container); color: var(--md-on-primary-container); }
-    .btn-accent { background: var(--color-accent); color: var(--md-on-primary); border-radius: 16px; transition: filter 150ms var(--motion-ease), transform 120ms var(--motion-ease); }
+    .flat-card { background: var(--md-sys-color-surface-container-low); border: 1px solid var(--md-sys-color-outline-variant); border-radius: 24px; box-shadow: var(--shadow-card); transition: transform 180ms var(--motion-spring), border-color 160ms ease, background-color 160ms ease; }
+    .flat-card-sm { background: var(--md-sys-color-surface-container-lowest); border: 1px solid var(--md-sys-color-outline-variant); border-radius: 18px; }
+    .m3-tonal-surface { background: var(--md-sys-color-surface-container); border: 1px solid var(--md-sys-color-outline-variant); border-radius: 20px; }
+    .m3-hero-tonal { background: var(--md-primary-container); color: var(--md-on-primary-container); border: 1px solid transparent; border-radius: 24px; }
+    .m3-primary-card { background: var(--color-accent); color: var(--md-on-primary); border-radius: 26px; }
+    .wk-card-inactive { background: var(--md-sys-color-surface-container); border-color: var(--md-sys-color-outline-variant); }
+    .wk-glass-bar {
+      background: var(--wk-glass-bar-bg) !important;
+      backdrop-filter: blur(22px) saturate(1.4);
+      -webkit-backdrop-filter: blur(22px) saturate(1.4);
+    }
+    .wk-glass-card {
+      background: var(--wk-glass-card-bg) !important;
+      backdrop-filter: blur(20px) saturate(1.35);
+      -webkit-backdrop-filter: blur(20px) saturate(1.35);
+    }
+    .wk-bottom-sheet {
+      background: var(--wk-sheet-bg);
+      backdrop-filter: blur(24px) saturate(1.35);
+      -webkit-backdrop-filter: blur(24px) saturate(1.35);
+      border-top: 1px solid var(--md-sys-color-outline-variant);
+      border-radius: 28px 28px 0 0;
+      padding-bottom: max(16px, var(--wk-inset-bottom));
+    }
+    @media (min-width: 640px) {
+      .wk-bottom-sheet { border: 1px solid var(--md-sys-color-outline-variant); border-radius: 28px; }
+    }
+    .wk-sheet-handle { width: 38px; height: 4px; border-radius: 999px; background: var(--md-sys-color-outline); opacity: 0.45; margin: 0 auto 8px; }
+    .wk-nav-pill { border-radius: 999px; padding: 5px 18px; transition: background-color 180ms var(--motion-ease), color 180ms var(--motion-ease), transform 220ms var(--motion-spring); }
+    .wk-nav-pill.active { background: var(--md-primary-container); color: var(--md-on-primary-container); transform: scale(1.04); }
+    .wk-nav-item:active .wk-nav-pill { transform: scale(0.92); }
+    .btn-accent { background: var(--color-accent); color: var(--md-on-primary); border-radius: 18px; min-height: 44px; transition: filter 150ms var(--motion-ease), transform 180ms var(--motion-spring); }
     .btn-accent:hover { filter: brightness(1.06); }
-    .btn-accent:active { transform: scale(0.985); }
+    .btn-accent:active { transform: scale(0.97); }
+    .wk-contact-pick-btn { min-height: 44px; border-radius: 14px; transition: transform 160ms var(--motion-spring), background-color 140ms ease; }
+    .wk-contact-pick-btn:active { transform: scale(0.96); }
     .fab-btn {
       position: fixed;
-      bottom: 84px;
+      bottom: calc(84px + var(--wk-inset-bottom));
       right: 16px;
       z-index: 35;
-      border-radius: 18px;
-      box-shadow: 0 8px 20px -4px rgba(15, 23, 42, 0.25);
-      transition: transform 140ms var(--motion-ease);
+      min-height: 48px;
+      border-radius: 20px;
+      box-shadow: 0 10px 24px -6px rgba(15, 23, 42, 0.28);
+      transition: transform 180ms var(--motion-spring);
     }
-    .fab-btn:active { transform: scale(0.96); }
+    .fab-btn:active { transform: scale(0.94); }
     .nawak-float-btn {
       position: absolute;
       right: 16px;
-      bottom: 84px;
+      bottom: calc(84px + var(--wk-inset-bottom));
       z-index: 38;
-      width: 50px;
-      height: 50px;
+      width: 52px;
+      height: 52px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -146,9 +244,35 @@
       touch-action: none;
       user-select: none;
       filter: drop-shadow(0 8px 16px rgba(29, 78, 216, 0.38));
-      transition: transform 140ms var(--motion-ease);
+      transition: transform 180ms var(--motion-spring);
     }
-    .nawak-float-btn:active { cursor: grabbing; transform: scale(0.94); }
+    .nawak-float-btn:active { cursor: grabbing; transform: scale(0.92); }
+    html.wk-reduced-glass .wk-glass-bar,
+    html.wk-reduced-glass .wk-glass-card,
+    html.wk-reduced-glass .wk-bottom-sheet,
+    html.wk-reduced-glass .wk-blur-backdrop,
+    html.wk-reduced-glass .wk-blur-sheet,
+    html.wk-reduced-glass .wk-select-backdrop,
+    html.wk-reduced-glass .wk-select-menu,
+    html.wk-reduced-glass .nawak-bubble-card,
+    html.wk-reduced-glass .wk-nav-rail {
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
+    html.wk-reduced-glass .wk-glass-bar,
+    html.wk-reduced-glass .wk-nav-rail { background: var(--md-sys-color-surface-container-low) !important; }
+    html.wk-reduced-glass .wk-bottom-sheet,
+    html.wk-reduced-glass .wk-blur-sheet { background: var(--md-sys-color-surface-container-low) !important; }
+    @media (prefers-reduced-transparency: reduce) {
+      .wk-glass-bar, .wk-glass-card, .wk-bottom-sheet, .wk-blur-backdrop, .wk-blur-sheet, .wk-select-backdrop, .wk-select-menu, .nawak-bubble-card, .wk-nav-rail {
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        background: var(--md-sys-color-surface-container-low) !important;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+    }
     @keyframes nawakBob {
       0%, 100% { transform: translateY(0px); }
       50% { transform: translateY(-4px); }
@@ -292,32 +416,32 @@
     .nawak-step-enter { animation: nawakStepIn 240ms ease forwards; }
     .nawak-user-collapsed { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
     @keyframes nawakAndroidOpen {
-      0% { opacity: 0; transform: translate3d(calc(var(--nw-ox, 0px) * 0.35), calc(var(--nw-oy, 80px) * 0.35), 0) scale(0.86); }
+      0% { opacity: 0; transform: translate3d(0, 44px, 0) scale(0.96); }
       100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
     }
     @keyframes nawakAndroidClose {
       0% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
-      100% { opacity: 0; transform: translate3d(calc(var(--nw-ox, 0px) * 0.35), calc(var(--nw-oy, 80px) * 0.35), 0) scale(0.88); }
+      100% { opacity: 0; transform: translate3d(0, 48px, 0) scale(0.97); }
     }
     @keyframes nawakBackdropIn { from { opacity: 0; } to { opacity: 1; } }
     @keyframes nawakEqPulse { 0%, 100% { transform: scaleY(0.32); } 50% { transform: scaleY(1); } }
     .nawak-pop-in {
-      animation: nawakAndroidOpen 250ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: nawakAndroidOpen 290ms var(--motion-spring) forwards;
       will-change: transform, opacity;
-      transform-origin: center center;
+      transform-origin: bottom center;
     }
-        @keyframes nawakMenuPop {
+    @keyframes nawakMenuPop {
       0% { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.92); }
       100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
     }
     #nawakChatScroll { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scroll-behavior: smooth; }
     .nawak-attach-popover {
-      animation: nawakMenuPop 160ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: nawakMenuPop 170ms var(--motion-spring) forwards;
       transform-origin: bottom left;
       will-change: transform, opacity;
     }
     .nawak-pop-out {
-      animation: nawakAndroidClose 170ms cubic-bezier(0.4, 0, 1, 1) forwards;
+      animation: nawakAndroidClose 180ms ease-in forwards;
       will-change: transform, opacity;
       pointer-events: none;
     }
@@ -888,10 +1012,10 @@
   </div>
 
   <div id="appFrame" class="app-shell">
-    <div id="wkLiveBannerRoot" class="fixed top-3 left-1/2 -translate-x-1/2 z-[95] w-[calc(100%-24px)] max-w-md pointer-events-none flex flex-col gap-2 no-print"></div>
+    <div id="wkLiveBannerRoot" style="top:calc(12px + var(--wk-inset-top));" class="fixed left-1/2 -translate-x-1/2 z-[95] w-[calc(100%-24px)] max-w-md pointer-events-none flex flex-col gap-2 no-print"></div>
     <div id="screenRoot" class="flex-1 flex flex-col md:flex-row min-h-0 overflow-hidden"></div>
-    <div id="toastBox" class="hidden fixed bottom-24 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-slate-900 text-white text-xs font-medium shadow-lg max-w-[90vw] text-center no-print"></div>
-    <div id="modalRoot" style="height:var(--vvh, 100dvh);" class="hidden fixed top-0 left-0 right-0 z-40 bg-slate-900/50 flex items-end sm:items-center justify-center p-0 sm:p-4 no-print"></div>
+    <div id="toastBox" style="bottom:calc(88px + var(--wk-inset-bottom) + var(--wk-ime-bottom));" class="hidden fixed left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-slate-900 text-white text-xs font-medium shadow-lg max-w-[90vw] text-center no-print"></div>
+    <div id="modalRoot" style="height:var(--vvh, 100dvh); padding-bottom:var(--wk-ime-bottom);" class="hidden fixed top-0 left-0 right-0 z-40 wk-blur-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4 no-print"></div>
   </div>
 
 <script>
@@ -1172,8 +1296,8 @@ function saveProfileExtra(uid, obj) {
 }
 
 const APP_VERSION = "v1.17.0";
-const APP_VERSION_CODE = 34;
-const APP_BUILD_EPOCH = 1796176500000;
+const APP_VERSION_CODE = 35;
+const APP_BUILD_EPOCH = 1796240000000;
 const APP_APPLICATION_ID = "id.kebonagung.rt17.wargakita";
 const APP_OWNER = "itsmefsw";
 const APP_PORTFOLIO_URL = "https://itsmefsw-portfolio.ai.studio/";
@@ -1392,6 +1516,29 @@ const RONDA_DES_2026 = [{"id":"ronda_2026-12-01","title":"Ronda Malam — Regu 1
 
 const CAT_COLORS = ["#2563eb", "#0284c7", "#4f46e5", "#d97706", "#0d9488", "#64748b", "#38bdf8", "#818cf8"];
 const MATERIAL_PALETTES = {
+  dinamis: {
+    id: "dinamis",
+    name: "Dinamis Perangkat",
+    subtitle: "Selaras Material You Android 17",
+    swatch: "#2563eb",
+    chartColors: ["#2563eb", "#0ea5e9", "#6366f1", "#10b981", "#f59e0b", "#64748b"],
+    light: {
+      bg: "#f3f6fc", surface: "#ffffff", surfaceLowest: "#ffffff", surfaceLow: "#f8fafe",
+      surfaceSubtle: "#eaf0fa", surfaceHigh: "#dfe8f6", surfaceHighest: "#d3e0f2",
+      border: "#d5e0f2", outline: "#94a3b8", text: "#0f172a", muted: "#52637a", accent: "#1d4ed8",
+      onPrimary: "#ffffff", primaryContainer: "#dbeafe", onPrimaryContainer: "#1e3a8a",
+      secondary: "#0284c7", secondaryContainer: "#e0f2fe", tertiary: "#4f46e5", tertiaryContainer: "#e0e7ff",
+      barMuted: "#93c5fd", barActive: "#1d4ed8"
+    },
+    dark: {
+      bg: "#0b1120", surface: "#111a2e", surfaceLowest: "#080d1a", surfaceLow: "#111a2e",
+      surfaceSubtle: "#16223a", surfaceHigh: "#1c2b47", surfaceHighest: "#243554",
+      border: "#263654", outline: "#475569", text: "#f8fafc", muted: "#94a3b8", accent: "#60a5fa",
+      onPrimary: "#062147", primaryContainer: "#1e3a8a", onPrimaryContainer: "#dbeafe",
+      secondary: "#38bdf8", secondaryContainer: "#0c4a6e", tertiary: "#818cf8", tertiaryContainer: "#312e81",
+      barMuted: "#2563eb", barActive: "#facc15"
+    }
+  },
   samudra: {
     id: "samudra",
     name: "Samudra RT 17",
@@ -1399,15 +1546,19 @@ const MATERIAL_PALETTES = {
     swatch: "#2563eb",
     chartColors: ["#2563eb", "#38bdf8", "#6366f1", "#f59e0b", "#14b8a6", "#64748b"],
     light: {
-      bg: "#f3f6fc", surface: "#ffffff", surfaceSubtle: "#eaf0fa", surfaceHigh: "#dfe8f6",
-      border: "#d5e0f2", text: "#0f172a", muted: "#64748b", accent: "#1d4ed8",
+      bg: "#f3f6fc", surface: "#ffffff", surfaceLowest: "#ffffff", surfaceLow: "#f8fafe",
+      surfaceSubtle: "#eaf0fa", surfaceHigh: "#dfe8f6", surfaceHighest: "#d3e0f2",
+      border: "#d5e0f2", outline: "#94a3b8", text: "#0f172a", muted: "#64748b", accent: "#1d4ed8",
       onPrimary: "#ffffff", primaryContainer: "#dbeafe", onPrimaryContainer: "#1e3a8a",
+      secondary: "#0284c7", secondaryContainer: "#e0f2fe", tertiary: "#4f46e5", tertiaryContainer: "#e0e7ff",
       barMuted: "#93c5fd", barActive: "#1d4ed8"
     },
     dark: {
-      bg: "#0b1120", surface: "#121c30", surfaceSubtle: "#192640", surfaceHigh: "#213252",
-      border: "#263654", text: "#f8fafc", muted: "#94a3b8", accent: "#60a5fa",
+      bg: "#0b1120", surface: "#111a2e", surfaceLowest: "#080d1a", surfaceLow: "#121c30",
+      surfaceSubtle: "#192640", surfaceHigh: "#213252", surfaceHighest: "#293e66",
+      border: "#263654", outline: "#475569", text: "#f8fafc", muted: "#94a3b8", accent: "#60a5fa",
       onPrimary: "#062147", primaryContainer: "#1e3a8a", onPrimaryContainer: "#dbeafe",
+      secondary: "#38bdf8", secondaryContainer: "#0c4a6e", tertiary: "#818cf8", tertiaryContainer: "#312e81",
       barMuted: "#2563eb", barActive: "#facc15"
     }
   },
@@ -1418,15 +1569,19 @@ const MATERIAL_PALETTES = {
     swatch: "#059669",
     chartColors: ["#10b981", "#14b8a6", "#06b6d4", "#84cc16", "#0ea5e9", "#64748b"],
     light: {
-      bg: "#f2f8f5", surface: "#ffffff", surfaceSubtle: "#e7f3ec", surfaceHigh: "#d9ebe1",
-      border: "#cce2d6", text: "#0b1f17", muted: "#527164", accent: "#047857",
+      bg: "#f2f8f5", surface: "#ffffff", surfaceLowest: "#ffffff", surfaceLow: "#f7fbf9",
+      surfaceSubtle: "#e7f3ec", surfaceHigh: "#d9ebe1", surfaceHighest: "#c9e0d3",
+      border: "#cce2d6", outline: "#84a596", text: "#0b1f17", muted: "#527164", accent: "#047857",
       onPrimary: "#ffffff", primaryContainer: "#d1fae5", onPrimaryContainer: "#064e3b",
+      secondary: "#0d9488", secondaryContainer: "#ccfbf1", tertiary: "#0284c7", tertiaryContainer: "#e0f2fe",
       barMuted: "#6ee7b7", barActive: "#047857"
     },
     dark: {
-      bg: "#081511", surface: "#10211b", surfaceSubtle: "#162d25", surfaceHigh: "#1d3b30",
-      border: "#224438", text: "#f0fdf4", muted: "#94b8a8", accent: "#34d399",
+      bg: "#081511", surface: "#0e1d17", surfaceLowest: "#05100c", surfaceLow: "#10211b",
+      surfaceSubtle: "#162d25", surfaceHigh: "#1d3b30", surfaceHighest: "#264b3d",
+      border: "#224438", outline: "#3f6b5b", text: "#f0fdf4", muted: "#94b8a8", accent: "#34d399",
       onPrimary: "#022c22", primaryContainer: "#065f46", onPrimaryContainer: "#d1fae5",
+      secondary: "#2dd4bf", secondaryContainer: "#115e59", tertiary: "#38bdf8", tertiaryContainer: "#075985",
       barMuted: "#047857", barActive: "#facc15"
     }
   },
@@ -1437,15 +1592,19 @@ const MATERIAL_PALETTES = {
     swatch: "#7c3aed",
     chartColors: ["#8b5cf6", "#6366f1", "#ec4899", "#a855f7", "#06b6d4", "#94a3b8"],
     light: {
-      bg: "#f6f4fc", surface: "#ffffff", surfaceSubtle: "#efeafd", surfaceHigh: "#e5dcfb",
-      border: "#dcd1f7", text: "#161029", muted: "#645b7d", accent: "#6d28d9",
+      bg: "#f6f4fc", surface: "#ffffff", surfaceLowest: "#ffffff", surfaceLow: "#faf8fe",
+      surfaceSubtle: "#efeafd", surfaceHigh: "#e5dcfb", surfaceHighest: "#d7cbf8",
+      border: "#dcd1f7", outline: "#9e92be", text: "#161029", muted: "#645b7d", accent: "#6d28d9",
       onPrimary: "#ffffff", primaryContainer: "#ede9fe", onPrimaryContainer: "#4c1d95",
+      secondary: "#6366f1", secondaryContainer: "#e0e7ff", tertiary: "#db2777", tertiaryContainer: "#fce7f3",
       barMuted: "#c4b5fd", barActive: "#6d28d9"
     },
     dark: {
-      bg: "#100c1e", surface: "#18132c", surfaceSubtle: "#221b3d", surfaceHigh: "#2c234f",
-      border: "#332959", text: "#f5f3ff", muted: "#a89fc4", accent: "#a78bfa",
+      bg: "#100c1e", surface: "#161128", surfaceLowest: "#0b0816", surfaceLow: "#18132c",
+      surfaceSubtle: "#221b3d", surfaceHigh: "#2c234f", surfaceHighest: "#372c62",
+      border: "#332959", outline: "#5a4b8c", text: "#f5f3ff", muted: "#a89fc4", accent: "#a78bfa",
       onPrimary: "#250e4d", primaryContainer: "#4c1d95", onPrimaryContainer: "#ede9fe",
+      secondary: "#818cf8", secondaryContainer: "#312e81", tertiary: "#f472b6", tertiaryContainer: "#831843",
       barMuted: "#6d28d9", barActive: "#f472b6"
     }
   },
@@ -1456,15 +1615,19 @@ const MATERIAL_PALETTES = {
     swatch: "#ea580c",
     chartColors: ["#f97316", "#f59e0b", "#fb7185", "#eab308", "#14b8a6", "#94a3b8"],
     light: {
-      bg: "#fbf6f2", surface: "#ffffff", surfaceSubtle: "#f7ece3", surfaceHigh: "#f0dfd1",
-      border: "#ead4c2", text: "#221610", muted: "#785f51", accent: "#c2410c",
+      bg: "#fbf6f2", surface: "#ffffff", surfaceLowest: "#ffffff", surfaceLow: "#fdfaf7",
+      surfaceSubtle: "#f7ece3", surfaceHigh: "#f0dfd1", surfaceHighest: "#e7d0bd",
+      border: "#ead4c2", outline: "#b39684", text: "#221610", muted: "#785f51", accent: "#c2410c",
       onPrimary: "#ffffff", primaryContainer: "#ffedd5", onPrimaryContainer: "#7c2d12",
+      secondary: "#d97706", secondaryContainer: "#fef3c7", tertiary: "#e11d48", tertiaryContainer: "#ffe4e6",
       barMuted: "#fdba74", barActive: "#c2410c"
     },
     dark: {
-      bg: "#111318", surface: "#181b22", surfaceSubtle: "#222631", surfaceHigh: "#2b303d",
-      border: "#2c313d", text: "#f8fafc", muted: "#9ca3af", accent: "#fb923c",
+      bg: "#111318", surface: "#161920", surfaceLowest: "#0c0e12", surfaceLow: "#181b22",
+      surfaceSubtle: "#222631", surfaceHigh: "#2b303d", surfaceHighest: "#363c4c",
+      border: "#2c313d", outline: "#525a6e", text: "#f8fafc", muted: "#9ca3af", accent: "#fb923c",
       onPrimary: "#3b1704", primaryContainer: "#7c2d12", onPrimaryContainer: "#ffedd5",
+      secondary: "#fbbf24", secondaryContainer: "#78350f", tertiary: "#fb7185", tertiaryContainer: "#881337",
       barMuted: "#7c3816", barActive: "#facc15"
     }
   }
@@ -1492,7 +1655,8 @@ const state = {
   updateInfo: null,
   updateCheckedOnce: false,
   themeMode: localStorage.getItem("wk_theme") || "system",
-  themePalette: localStorage.getItem("wk_theme_palette") || "samudra",
+  themePalette: localStorage.getItem("wk_theme_palette") || (window.AndroidBridge && typeof window.AndroidBridge.getDevicePaletteJson === "function" ? "dinamis" : "samudra"),
+  glassMode: localStorage.getItem("wk_glass_mode") || "on",
   lang: localStorage.getItem("wk_lang") || "id",
   cashSearch: "",
   cashStatusFilter: "Semua",
@@ -1690,16 +1854,101 @@ function greetingText() {
   return "Selamat Malam,";
 }
 
+function getDeviceDynamicPaletteRaw() {
+  try {
+    if (window.AndroidBridge && typeof window.AndroidBridge.getDevicePaletteJson === "function") {
+      const parsed = JSON.parse(window.AndroidBridge.getDevicePaletteJson() || "{}");
+      if (parsed && parsed.supported) return parsed;
+    }
+  } catch (_) {}
+  return null;
+}
+
 function getActivePaletteTokens(isDark = document.documentElement.classList.contains("wk-dark")) {
   const palId = MATERIAL_PALETTES[state.themePalette] ? state.themePalette : "samudra";
-  const pal = MATERIAL_PALETTES[palId];
-  return { pal, tokens: isDark ? pal.dark : pal.light };
+  const basePal = MATERIAL_PALETTES[palId];
+  const baseTokens = isDark ? basePal.dark : basePal.light;
+  if (palId === "dinamis") {
+    const dev = getDeviceDynamicPaletteRaw();
+    if (dev && dev.supported) {
+      const matchScheme = (!!dev.isDark === !!isDark);
+      const palCopy = {
+        ...basePal,
+        swatch: dev.accent || basePal.swatch,
+        chartColors: [
+          dev.accent || "#2563eb",
+          dev.secondary || "#0ea5e9",
+          dev.tertiary || "#6366f1",
+          "#10b981",
+          "#f59e0b",
+          "#64748b"
+        ]
+      };
+      if (matchScheme) {
+        return {
+          pal: palCopy,
+          tokens: {
+            ...baseTokens,
+            bg: dev.bgApp || baseTokens.bg,
+            surface: dev.bgCard || dev.surfaceLow || baseTokens.surface,
+            surfaceLowest: dev.surfaceLowest || baseTokens.surfaceLowest,
+            surfaceLow: dev.surfaceLow || dev.bgCard || baseTokens.surfaceLow,
+            surfaceSubtle: dev.bgSurface || dev.surfaceContainer || baseTokens.surfaceSubtle,
+            surfaceHigh: dev.surfaceHigh || baseTokens.surfaceHigh,
+            surfaceHighest: dev.surfaceHighest || baseTokens.surfaceHighest,
+            border: dev.border || baseTokens.border,
+            outline: dev.outline || baseTokens.outline,
+            text: dev.onSurface || baseTokens.text,
+            muted: dev.muted || baseTokens.muted,
+            accent: dev.accent || baseTokens.accent,
+            onPrimary: dev.onPrimary || baseTokens.onPrimary,
+            primaryContainer: dev.accentSoft || baseTokens.primaryContainer,
+            onPrimaryContainer: dev.accentSoftText || baseTokens.onPrimaryContainer,
+            secondary: dev.secondary || baseTokens.secondary,
+            secondaryContainer: dev.secondaryContainer || baseTokens.secondaryContainer,
+            tertiary: dev.tertiary || baseTokens.tertiary,
+            tertiaryContainer: dev.tertiaryContainer || baseTokens.tertiaryContainer,
+            barMuted: dev.secondary || baseTokens.barMuted,
+            barActive: dev.accent || baseTokens.barActive
+          }
+        };
+      }
+      return {
+        pal: palCopy,
+        tokens: {
+          ...baseTokens,
+          accent: dev.accent || baseTokens.accent,
+          barActive: dev.accent || baseTokens.barActive
+        }
+      };
+    }
+  }
+  return { pal: basePal, tokens: baseTokens };
 }
 
 function applyMaterialPaletteCSS(isDark) {
   let stEl = document.getElementById("wkDynamicPaletteStyle");
   const { pal, tokens } = getActivePaletteTokens(isDark);
   const rootStyle = document.documentElement.style;
+  rootStyle.setProperty("--md-sys-color-primary", tokens.accent);
+  rootStyle.setProperty("--md-sys-color-on-primary", tokens.onPrimary);
+  rootStyle.setProperty("--md-sys-color-primary-container", tokens.primaryContainer);
+  rootStyle.setProperty("--md-sys-color-on-primary-container", tokens.onPrimaryContainer);
+  rootStyle.setProperty("--md-sys-color-secondary", tokens.secondary || tokens.accent);
+  rootStyle.setProperty("--md-sys-color-secondary-container", tokens.secondaryContainer || tokens.primaryContainer);
+  rootStyle.setProperty("--md-sys-color-tertiary", tokens.tertiary || tokens.accent);
+  rootStyle.setProperty("--md-sys-color-tertiary-container", tokens.tertiaryContainer || tokens.primaryContainer);
+  rootStyle.setProperty("--md-sys-color-surface", tokens.bg);
+  rootStyle.setProperty("--md-sys-color-surface-container-lowest", tokens.surfaceLowest || tokens.surface);
+  rootStyle.setProperty("--md-sys-color-surface-container-low", tokens.surfaceLow || tokens.surface);
+  rootStyle.setProperty("--md-sys-color-surface-container", tokens.surfaceSubtle);
+  rootStyle.setProperty("--md-sys-color-surface-container-high", tokens.surfaceHigh);
+  rootStyle.setProperty("--md-sys-color-surface-container-highest", tokens.surfaceHighest || tokens.surfaceHigh);
+  rootStyle.setProperty("--md-sys-color-on-surface", tokens.text);
+  rootStyle.setProperty("--md-sys-color-on-surface-variant", tokens.muted);
+  rootStyle.setProperty("--md-sys-color-outline", tokens.outline || tokens.muted);
+  rootStyle.setProperty("--md-sys-color-outline-variant", tokens.border);
+
   rootStyle.setProperty("--color-bg", tokens.bg);
   rootStyle.setProperty("--color-surface", tokens.surface);
   rootStyle.setProperty("--color-surface-subtle", tokens.surfaceSubtle);
@@ -1719,8 +1968,29 @@ function applyMaterialPaletteCSS(isDark) {
     stEl.id = "wkDynamicPaletteStyle";
     document.head.appendChild(stEl);
   }
+  const glassBarBg = isDark ? `${tokens.surfaceLow || tokens.surface}cc` : `${tokens.surfaceLowest || tokens.surface}c7`;
+  const glassCardBg = isDark ? `${tokens.surfaceSubtle}db` : `${tokens.surface}db`;
+  const sheetBg = isDark ? `${tokens.surfaceLow || tokens.surface}f2` : `${tokens.surface}f2`;
   stEl.textContent = `
     html, html.wk-dark {
+      --md-sys-color-primary: ${tokens.accent} !important;
+      --md-sys-color-on-primary: ${tokens.onPrimary} !important;
+      --md-sys-color-primary-container: ${tokens.primaryContainer} !important;
+      --md-sys-color-on-primary-container: ${tokens.onPrimaryContainer} !important;
+      --md-sys-color-secondary: ${tokens.secondary || tokens.accent} !important;
+      --md-sys-color-secondary-container: ${tokens.secondaryContainer || tokens.primaryContainer} !important;
+      --md-sys-color-tertiary: ${tokens.tertiary || tokens.accent} !important;
+      --md-sys-color-tertiary-container: ${tokens.tertiaryContainer || tokens.primaryContainer} !important;
+      --md-sys-color-surface: ${tokens.bg} !important;
+      --md-sys-color-surface-container-lowest: ${tokens.surfaceLowest || tokens.surface} !important;
+      --md-sys-color-surface-container-low: ${tokens.surfaceLow || tokens.surface} !important;
+      --md-sys-color-surface-container: ${tokens.surfaceSubtle} !important;
+      --md-sys-color-surface-container-high: ${tokens.surfaceHigh} !important;
+      --md-sys-color-surface-container-highest: ${tokens.surfaceHighest || tokens.surfaceHigh} !important;
+      --md-sys-color-on-surface: ${tokens.text} !important;
+      --md-sys-color-on-surface-variant: ${tokens.muted} !important;
+      --md-sys-color-outline: ${tokens.outline || tokens.muted} !important;
+      --md-sys-color-outline-variant: ${tokens.border} !important;
       --color-bg: ${tokens.bg} !important;
       --color-surface: ${tokens.surface} !important;
       --color-surface-subtle: ${tokens.surfaceSubtle} !important;
@@ -1734,6 +2004,9 @@ function applyMaterialPaletteCSS(isDark) {
       --md-on-primary-container: ${tokens.onPrimaryContainer} !important;
       --md-bar-muted: ${tokens.barMuted} !important;
       --md-bar-active: ${tokens.barActive} !important;
+      --wk-glass-bar-bg: ${glassBarBg} !important;
+      --wk-glass-card-bg: ${glassCardBg} !important;
+      --wk-sheet-bg: ${sheetBg} !important;
     }
     html body, html.wk-dark body,
     html .app-shell, html.wk-dark .app-shell,
@@ -1741,12 +2014,18 @@ function applyMaterialPaletteCSS(isDark) {
       background-color: ${tokens.bg} !important;
       color: ${tokens.text} !important;
     }
-    html .flat-card, html.wk-dark .flat-card,
-    html .flat-card-sm, html.wk-dark .flat-card-sm,
+    html .flat-card, html.wk-dark .flat-card {
+      background-color: ${tokens.surfaceLow || tokens.surface} !important;
+      border-color: ${tokens.border} !important;
+    }
+    html .flat-card-sm, html.wk-dark .flat-card-sm {
+      background-color: ${tokens.surfaceLowest || tokens.surface} !important;
+      border-color: ${tokens.border} !important;
+    }
     html .wk-nav-rail, html.wk-dark .wk-nav-rail,
     html .wk-bottom-nav, html.wk-dark .wk-bottom-nav,
     html nav, html.wk-dark nav {
-      background-color: ${tokens.surface} !important;
+      background-color: ${glassBarBg} !important;
       border-color: ${tokens.border} !important;
     }
     html .m3-tonal-surface, html.wk-dark .m3-tonal-surface {
@@ -1788,16 +2067,16 @@ function applyMaterialPaletteCSS(isDark) {
       color: ${isDark ? tokens.onPrimaryContainer : tokens.accent} !important;
     }
     html .wk-approval-card, html.wk-dark .wk-approval-card {
-      background-color: ${tokens.surface} !important;
+      background-color: ${tokens.surfaceLow || tokens.surface} !important;
       border-color: ${tokens.border} !important;
     }
     html .nawak-gemini-modal, html.wk-dark .nawak-gemini-modal {
-      --ng-bg: ${tokens.surface} !important;
+      --ng-bg: ${sheetBg} !important;
       --ng-user-bubble: ${tokens.surfaceSubtle} !important;
       --ng-user-bg: ${tokens.primaryContainer} !important;
       --ng-user-fg: ${tokens.onPrimaryContainer} !important;
       --ng-bot-bubble: ${tokens.surfaceSubtle} !important;
-      --ng-input: ${tokens.surfaceSubtle} !important;
+      --ng-input: ${tokens.surfaceHigh || tokens.surfaceSubtle} !important;
       --ng-border: ${tokens.border} !important;
       --ng-send-bg: ${tokens.accent} !important;
       --ng-send-fg: ${tokens.onPrimary} !important;
@@ -1834,6 +2113,7 @@ function applyTheme(mode, paletteId) {
   try {
     localStorage.setItem("wk_theme", m);
     localStorage.setItem("wk_theme_palette", p);
+    localStorage.setItem("wk_glass_mode", state.glassMode || "on");
   } catch (_) {}
   let dark = false;
   if (m === "dark") dark = true;
@@ -1846,8 +2126,78 @@ function applyTheme(mode, paletteId) {
     }
   }
   document.documentElement.classList.toggle("wk-dark", dark);
+  document.documentElement.classList.toggle("wk-reduced-glass", (state.glassMode || "on") === "off");
   applyMaterialPaletteCSS(dark);
+  try {
+    if (window.AndroidBridge && typeof window.AndroidBridge.setSystemBarAppearance === "function") {
+      window.AndroidBridge.setSystemBarAppearance(dark);
+    }
+  } catch (_) {}
 }
+window.wkSetSafeInsets = function(top, bottom, left, right, imeBottom) {
+  const root = document.documentElement.style;
+  root.setProperty("--wk-inset-top", `${Math.max(0, Number(top || 0))}px`);
+  root.setProperty("--wk-inset-bottom", `${Math.max(0, Number(bottom || 0))}px`);
+  root.setProperty("--wk-inset-left", `${Math.max(0, Number(left || 0))}px`);
+  root.setProperty("--wk-inset-right", `${Math.max(0, Number(right || 0))}px`);
+  root.setProperty("--wk-ime-bottom", `${Math.max(0, Number(imeBottom || 0))}px`);
+  if (typeof syncVvh === "function") syncVvh();
+};
+
+window.__wkContactPickTargets = window.__wkContactPickTargets || {};
+window.wkPickDeviceContact = function(targetKey, onPicked) {
+  window.__wkContactPickTargets[targetKey] = onPicked;
+  if (window.AndroidBridge && typeof window.AndroidBridge.pickContact === "function") {
+    try {
+      const ok = window.AndroidBridge.pickContact(targetKey);
+      if (ok) return;
+    } catch (_) {}
+  }
+  if (navigator.contacts && typeof navigator.contacts.select === "function") {
+    navigator.contacts.select(["name", "tel"], { multiple: false }).then(list => {
+      const item = Array.isArray(list) ? list[0] : null;
+      if (!item) return;
+      const n = (Array.isArray(item.name) ? item.name[0] : item.name) || "";
+      const p = (Array.isArray(item.tel) ? item.tel[0] : item.tel) || "";
+      window.wkOnContactPicked(targetKey, String(n), String(p).replace(/[^0-9+]/g, ""));
+    }).catch(() => showToast("Pemilih kontak tidak tersedia pada browser ini."));
+    return;
+  }
+  showToast("Fitur Pilih Kontak tersedia di aplikasi Android WargaKITA 17.");
+};
+window.wkOnContactPicked = function(targetKey, name, phone) {
+  const cb = window.__wkContactPickTargets && window.__wkContactPickTargets[targetKey];
+  if (typeof cb === "function") {
+    try { cb(String(name || ""), String(phone || "")); } catch (_) {}
+  }
+};
+
+window.wkSyncBackState = function() {
+  try {
+    const blurSel = document.getElementById("wkBlurSelectOverlay");
+    const confOv = document.getElementById("wkConfirmOverlay");
+    const expOv = document.getElementById("wkExportSheetOverlay");
+    const qrisOv = document.getElementById("qrisFullscreenOverlay");
+    const attachPop = document.getElementById("nawakAttachPopover");
+    const driveSheet = document.getElementById("nawakDriveSheet");
+    const modal = document.getElementById("modalRoot");
+    const canHandle = !!(
+      blurSel ||
+      confOv ||
+      expOv ||
+      qrisOv ||
+      (attachPop && !attachPop.classList.contains("hidden")) ||
+      (driveSheet && !driveSheet.classList.contains("hidden")) ||
+      (modal && !modal.classList.contains("hidden")) ||
+      state.selectedHouseholdId ||
+      (state.activeTab && state.activeTab !== "dashboard")
+    );
+    if (window.AndroidBridge && typeof window.AndroidBridge.setCanHandleBack === "function") {
+      window.AndroidBridge.setCanHandleBack(canHandle);
+    }
+  } catch (_) {}
+};
+
 window.wkOnDeviceThemeChange = function() {
   if ((state.themeMode || "system") === "system") {
     applyTheme("system", state.themePalette);
@@ -1876,11 +2226,12 @@ function showConfirmModal({ title = "Konfirmasi Tindakan", message = "Apakah And
   if (ex) ex.remove();
   const ov = document.createElement("div");
   ov.id = "wkConfirmOverlay";
-  ov.className = "fixed inset-0 z-[110] wk-blur-backdrop flex items-center justify-center p-4";
+  ov.className = "fixed inset-0 z-[110] wk-blur-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4";
   ov.innerHTML = `
-    <div class="wk-blur-sheet w-full max-w-sm rounded-2xl p-5 shadow-2xl space-y-3.5">
+    <div class="wk-bottom-sheet w-full max-w-sm p-5 shadow-2xl space-y-3.5">
+      <div class="wk-sheet-handle sm:hidden"></div>
       <div class="flex items-start gap-3">
-        <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${danger ? 'bg-rose-50 text-rose-600' : 'bg-[#eff6ff] text-[#1d4ed8]'}">
+        <div class="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${danger ? 'bg-rose-50 text-rose-600' : 'bg-[#eff6ff] text-[#1d4ed8]'}">
           ${danger ? IC.trash("w-4 h-4") : IC.check("w-4 h-4")}
         </div>
         <div class="min-w-0">
@@ -1888,20 +2239,22 @@ function showConfirmModal({ title = "Konfirmasi Tindakan", message = "Apakah And
           <p class="text-xs text-slate-600 mt-1 leading-relaxed">${message}</p>
         </div>
       </div>
-      <div class="grid grid-cols-2 gap-2 pt-1">
-        <button id="wkConfCancelBtn" type="button" class="h-10 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">${cancelText}</button>
-        <button id="wkConfOkBtn" type="button" class="h-10 rounded-xl text-white text-xs font-semibold ${danger ? 'bg-rose-600 hover:bg-rose-700' : 'bg-[#1d4ed8] hover:bg-blue-800'}">${confirmText}</button>
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button id="wkConfCancelBtn" type="button" class="min-h-[44px] rounded-2xl m3-tonal-surface text-slate-700 text-xs font-semibold">${cancelText}</button>
+        <button id="wkConfOkBtn" type="button" class="min-h-[44px] rounded-2xl text-white text-xs font-semibold ${danger ? 'bg-rose-600 hover:bg-rose-700' : 'bg-[#1d4ed8] hover:bg-blue-800'}">${confirmText}</button>
       </div>
     </div>
   `;
   document.body.appendChild(ov);
-  ov.onclick = (e) => { if (e.target === ov) ov.remove(); };
-  document.getElementById("wkConfCancelBtn").onclick = () => ov.remove();
+  window.wkSyncBackState();
+  const closeConfirm = () => { ov.remove(); window.wkSyncBackState(); };
+  ov.onclick = (e) => { if (e.target === ov) closeConfirm(); };
+  document.getElementById("wkConfCancelBtn").onclick = closeConfirm;
   const okBtn = document.getElementById("wkConfOkBtn");
   okBtn.onclick = async () => {
     okBtn.disabled = true;
     okBtn.textContent = "Memproses...";
-    try { if (onConfirm) await onConfirm(); } finally { ov.remove(); }
+    try { if (onConfirm) await onConfirm(); } finally { closeConfirm(); }
   };
 }
 
@@ -1968,6 +2321,7 @@ function openBlurSelectPicker(sel) {
   ov.appendChild(menu);
   document.body.appendChild(ov);
   sel.dataset.wkSelectOpen = "1";
+  window.wkSyncBackState();
 
   let closed = false;
   const cleanupListeners = () => {
@@ -1982,11 +2336,12 @@ function openBlurSelectPicker(sel) {
     cleanupListeners();
     if (immediate) {
       ov.remove();
+      window.wkSyncBackState();
       return;
     }
     ov.classList.add("is-closing");
     menu.classList.add("is-closing");
-    setTimeout(() => ov.remove(), 120);
+    setTimeout(() => { ov.remove(); window.wkSyncBackState(); }, 120);
   };
   ov._wkClose = closeMenu;
 
@@ -2164,11 +2519,13 @@ function openModal(html) {
   m.innerHTML = html;
   m.classList.remove("hidden");
   setupCustomSelectPickers(m);
+  window.wkSyncBackState();
 }
 function closeModal() {
   const m = document.getElementById("modalRoot");
   m.classList.add("hidden");
   m.innerHTML = "";
+  window.wkSyncBackState();
 }
 
 
@@ -3079,7 +3436,7 @@ async function cleanupExpiredEventsAndSyncCalendar() {
       const startMs = parseEventStartMs(ev.event_date, ev.event_time);
       const isAutoRonda = !!(ev._isRonda || String(ev.id || "").startsWith("ronda_"));
       const isRonda = !!(isAutoRonda || /ronda/i.test(ev.title || ""));
-      const durMs = isRonda ? 19800000 : 3600000; // Ronda 22:30 - 04:00 WIB (5.5 jam)
+      const durMs = isRonda ? 5340000 : 3600000; // Ronda disinkronkan 22:30 - 23:59 WIB (tanggal yang sama) agar tidak tampil ganda pada dua hari berturut-turut di Kalender HP
       const endMs = startMs + durMs;
       const syncKey = `ev_${ev.id}`;
       const evSig = getEventSignature(ev);
@@ -3700,7 +4057,7 @@ function getNavTabsMeta() {
 function renderDesktopNavRail() {
   const tabs = getNavTabsMeta();
   return `
-    <aside class="wk-nav-rail no-print" aria-label="Navigasi Utama">
+    <aside class="wk-nav-rail wk-glass-bar no-print" aria-label="Navigasi Utama">
       <div class="flex flex-col items-center gap-3 w-full">
         <button type="button" data-nav="dashboard" title="WargaKITA 17" class="w-11 h-11 rounded-2xl overflow-hidden border border-slate-200 flex items-center justify-center shrink-0">
           <img src="${ICON_SRC}" alt="WargaKITA 17" class="w-full h-full object-cover" />
@@ -3709,7 +4066,7 @@ function renderDesktopNavRail() {
           ${tabs.map(t => {
             const active = state.activeTab === t.id;
             return `
-              <button type="button" data-nav="${t.id}" class="wk-nav-item ${active ? 'active' : 'text-slate-500'} w-full flex flex-col items-center justify-center gap-1 py-1.5 rounded-2xl transition">
+              <button type="button" data-nav="${t.id}" class="wk-nav-item ${active ? 'active' : 'text-slate-500'} w-full min-h-[48px] flex flex-col items-center justify-center gap-1 py-1.5 rounded-2xl transition">
                 <span class="wk-nav-pill ${active ? 'active' : ''} inline-flex items-center justify-center">
                   <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="${active ? '2.2' : '1.7'}" viewBox="0 0 24 24">${t.svg}</svg>
                 </span>
@@ -3732,10 +4089,13 @@ function renderDesktopNavRail() {
 
 function render() {
   applyTheme(state.themeMode, state.themePalette);
+  window.wkSyncBackState();
   const root = document.getElementById("screenRoot");
   if (!state.session || !state.profile) {
     window.__wkLastRenderedView = "";
     root.innerHTML = renderLoginScreen();
+    const loginWrap = root.firstElementChild;
+    if (loginWrap) loginWrap.classList.add("wk-login-safe");
     bindLoginEvents();
     return;
   }
@@ -4980,11 +5340,12 @@ function renderLainnya() {
         <div class="space-y-2">
           <p class="text-xs font-medium text-slate-500">Palet Warna Dinamis</p>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            ${Object.values(MATERIAL_PALETTES).map(pal => {
+            ${Object.values(MATERIAL_PALETTES).filter(pal => pal.id !== "dinamis" || !!getDeviceDynamicPaletteRaw()).map(pal => {
               const isAct = activePalId === pal.id;
+              const previewSwatch = pal.id === "dinamis" ? (getDeviceDynamicPaletteRaw()?.accent || pal.swatch) : pal.swatch;
               return `
-                <button type="button" data-theme-palette="${pal.id}" class="p-3 rounded-2xl border text-left flex items-center gap-3 transition ${isAct ? 'm3-hero-tonal border-[#1d4ed8]' : 'm3-tonal-surface hover:opacity-90'}">
-                  <span class="w-9 h-9 rounded-full shrink-0 flex items-center justify-center text-white shadow-sm" style="background:${pal.swatch}">
+                <button type="button" data-theme-palette="${pal.id}" class="p-3 min-h-[56px] rounded-2xl border text-left flex items-center gap-3 transition ${isAct ? 'm3-hero-tonal border-[#1d4ed8]' : 'm3-tonal-surface hover:opacity-90'}">
+                  <span class="w-9 h-9 rounded-full shrink-0 flex items-center justify-center text-white shadow-sm" style="background:${previewSwatch}">
                     ${isAct ? IC.check("w-4 h-4") : ''}
                   </span>
                   <div class="min-w-0 flex-1">
@@ -4994,6 +5355,17 @@ function renderLainnya() {
                 </button>
               `;
             }).join("")}
+          </div>
+        </div>
+
+        <div class="p-2.5 pl-3.5 rounded-2xl m3-tonal-surface flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-xs font-semibold text-slate-800 truncate">Efek Permukaan</p>
+            <p class="text-[10.5px] text-slate-500 truncate">Kaca Buram Ekspresif atau Solid Hemat Baterai</p>
+          </div>
+          <div class="inline-flex items-center gap-1 shrink-0">
+            <button type="button" data-glass-mode="on" class="px-3 min-h-[36px] rounded-full text-[11px] font-bold transition ${(state.glassMode || 'on') === 'on' ? 'm3-hero-tonal' : 'text-slate-500'}">Efek Kaca</button>
+            <button type="button" data-glass-mode="off" class="px-3 min-h-[36px] rounded-full text-[11px] font-bold transition ${state.glassMode === 'off' ? 'm3-hero-tonal' : 'text-slate-500'}">Hemat Baterai</button>
           </div>
         </div>
 
@@ -5010,7 +5382,7 @@ function renderLainnya() {
               { code: "en", label: "EN" },
               { code: "jv", label: "JV" }
             ].map(l => `
-              <button type="button" data-lang-pick="${l.code}" class="px-3 h-8 rounded-full text-[11px] font-bold transition whitespace-nowrap ${state.lang === l.code ? 'm3-hero-tonal' : 'text-slate-500 hover:text-slate-800'}">${l.label}</button>
+              <button type="button" data-lang-pick="${l.code}" class="px-3 h-9 rounded-full text-[11px] font-bold transition whitespace-nowrap ${state.lang === l.code ? 'm3-hero-tonal' : 'text-slate-500 hover:text-slate-800'}">${l.label}</button>
             `).join("")}
           </div>
         </div>
@@ -5037,7 +5409,7 @@ function renderLainnya() {
         ${state.updateInfo ? `<div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2.5 text-xs"><div class="flex items-center gap-2 font-semibold text-emerald-800 min-w-0">${IC.spark("w-4 h-4 shrink-0")}<span class="truncate">Update <strong>${escHtml(state.updateInfo.version)}${state.updateInfo.versionCode ? ` (VC ${Number(state.updateInfo.versionCode)})` : ''}</strong> tersedia!</span></div><button id="openUpdateModalBtn" type="button" class="px-3 py-1 rounded-xl bg-emerald-600 text-white font-semibold shrink-0">Lihat</button></div>` : ''}
         <div class="grid grid-cols-1 gap-2">
           <button id="directDownloadApkBtn" type="button" class="w-full h-11 btn-accent text-xs font-semibold flex items-center justify-center gap-2"><span class="inline-flex items-center justify-center gap-1.5">${IC.download("w-4 h-4")} ${tr("dl_apk")}</span></button>
-          <button id="checkUpdateManualBtn" type="button" class="w-full h-10 rounded-2xl m3-tonal-surface text-slate-700 text-xs font-semibold hover:opacity-90"><span class="inline-flex items-center justify-center gap-1.5">${IC.refresh("w-3.5 h-3.5")} ${tr("check_upd")}</span></button>
+          <button id="checkUpdateManualBtn" type="button" class="w-full h-11 rounded-2xl m3-tonal-surface text-slate-700 text-xs font-semibold hover:opacity-90"><span class="inline-flex items-center justify-center gap-1.5">${IC.refresh("w-3.5 h-3.5")} ${tr("check_upd")}</span></button>
         </div>
       </div>
     </div>
@@ -5047,10 +5419,10 @@ function renderLainnya() {
 function renderBottomNav() {
   const tabs = getNavTabsMeta();
   return `
-    <nav class="wk-bottom-nav sticky bottom-0 inset-x-0 bg-white border-t border-slate-200 grid grid-cols-5 w-full px-1 pt-1.5 pb-[max(10px,env(safe-area-inset-bottom))] min-h-[70px] z-30 shrink-0 no-print">
+    <nav class="wk-bottom-nav wk-glass-bar sticky bottom-0 inset-x-0 border-t border-slate-200 grid grid-cols-5 w-full px-1 pt-1.5 pb-[max(10px,var(--wk-inset-bottom))] min-h-[72px] z-30 shrink-0 no-print">
       ${tabs.map(t => {
         const active = state.activeTab === t.id;
-        return `<button type="button" data-nav="${t.id}" class="wk-nav-item ${active ? 'active' : 'text-slate-500'} w-full min-w-0 flex flex-col items-center justify-center gap-0.5 py-0.5"><span class="wk-nav-pill ${active ? 'active' : ''} inline-flex items-center justify-center"><svg class="w-[19px] h-[19px] shrink-0" fill="none" stroke="currentColor" stroke-width="${active ? '2.1' : '1.7'}" viewBox="0 0 24 24">${t.svg}</svg></span><span class="text-[10.5px] leading-tight ${active ? 'font-bold' : 'font-medium'} whitespace-nowrap truncate max-w-full px-0.5">${t.label}</span></button>`;
+        return `<button type="button" data-nav="${t.id}" class="wk-nav-item ${active ? 'active' : 'text-slate-500'} w-full min-w-0 min-h-[52px] flex flex-col items-center justify-center gap-0.5 py-0.5"><span class="wk-nav-pill ${active ? 'active' : ''} inline-flex items-center justify-center"><svg class="w-[19px] h-[19px] shrink-0" fill="none" stroke="currentColor" stroke-width="${active ? '2.1' : '1.7'}" viewBox="0 0 24 24">${t.svg}</svg></span><span class="text-[10.5px] leading-tight ${active ? 'font-bold' : 'font-medium'} whitespace-nowrap truncate max-w-full px-0.5">${t.label}</span></button>`;
       }).join("")}
     </nav>
   `;
@@ -7494,6 +7866,73 @@ function buildValidDocxBytes(title, subtitle, header, metaRows, summaryLines, co
   return out;
 }
 
+function wkShowExportProgressSheet(title, subtitle) {
+  const ex = document.getElementById("wkExportSheetOverlay");
+  if (ex) ex.remove();
+  const ov = document.createElement("div");
+  ov.id = "wkExportSheetOverlay";
+  ov.className = "fixed inset-0 z-[105] wk-blur-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4";
+  ov.innerHTML = `
+    <div class="wk-bottom-sheet nawak-pop-in w-full max-w-md p-5 shadow-2xl space-y-4">
+      <div class="wk-sheet-handle sm:hidden"></div>
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-2xl m3-hero-tonal flex items-center justify-center shrink-0">
+            ${IC.download("w-5 h-5")}
+          </div>
+          <div class="min-w-0">
+            <h4 id="wkExportSheetTitle" class="text-sm font-bold text-slate-900 truncate">${escHtml(title || "Membuat Dokumen...")}</h4>
+            <p id="wkExportSheetSub" class="text-[11px] text-slate-500 truncate">${escHtml(subtitle || "Menyiapkan struktur file RT 17")}</p>
+          </div>
+        </div>
+        <span id="wkExportSheetPct" class="px-2.5 py-1 rounded-full m3-hero-tonal text-[11px] font-extrabold wk-num shrink-0">10%</span>
+      </div>
+      <div class="w-full h-2.5 rounded-full overflow-hidden m3-tonal-surface p-0.5">
+        <div id="wkExportSheetBar" class="h-full rounded-full transition-all duration-300" style="width:10%; background: var(--md-sys-color-primary);"></div>
+      </div>
+      <p id="wkExportSheetStatus" class="text-xs font-medium text-slate-600">Mengumpulkan data warga & format...</p>
+      <div class="flex justify-end">
+        <button id="wkExportSheetCloseBtn" type="button" class="px-4 min-h-[44px] rounded-2xl m3-tonal-surface text-xs font-semibold text-slate-700">Tutup</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(ov);
+  window.wkSyncBackState();
+  const closeBtn = document.getElementById("wkExportSheetCloseBtn");
+  if (closeBtn) closeBtn.onclick = wkCloseExportProgressSheet;
+  ov.onclick = (e) => { if (e.target === ov) wkCloseExportProgressSheet(); };
+}
+function wkUpdateExportProgressSheet(pct, statusText, isDone = false, nativeTitle = "") {
+  const safePct = Math.max(0, Math.min(100, Math.round(pct)));
+  const bar = document.getElementById("wkExportSheetBar");
+  const pctEl = document.getElementById("wkExportSheetPct");
+  const stEl = document.getElementById("wkExportSheetStatus");
+  if (bar) bar.style.width = `${safePct}%`;
+  if (pctEl) pctEl.textContent = `${safePct}%`;
+  if (stEl && statusText) stEl.textContent = statusText;
+  try {
+    if (window.AndroidBridge && typeof window.AndroidBridge.showLiveUpdateNotification === "function") {
+      window.AndroidBridge.showLiveUpdateNotification(
+        "export_warga",
+        nativeTitle || "Ekspor Data WargaKITA 17",
+        statusText || "Memproses dokumen...",
+        safePct,
+        isDone ? "Selesai" : `${safePct}%`
+      );
+    }
+  } catch (_) {}
+  if (isDone) {
+    setTimeout(() => wkCloseExportProgressSheet(), 1200);
+  }
+}
+function wkCloseExportProgressSheet() {
+  const ov = document.getElementById("wkExportSheetOverlay");
+  if (ov) {
+    ov.remove();
+    window.wkSyncBackState();
+  }
+}
+
 async function exportWargaByFormat(fmt, selectedKeys, selectedStatuses) {
   const allSortedKK = getSortedWargaGrouped();
   const statusSet = new Set(Array.isArray(selectedStatuses) && selectedStatuses.length ? selectedStatuses : (state.nawakExportStatuses || EXPORT_STATUS_OPTIONS.map(x => x.key)));
@@ -7501,6 +7940,11 @@ async function exportWargaByFormat(fmt, selectedKeys, selectedStatuses) {
   const keySet = new Set(Array.isArray(selectedKeys) && selectedKeys.length ? selectedKeys : (state.nawakExportCols || EXPORT_COL_OPTIONS.map(c => c.key)));
   const activeCols = EXPORT_COL_OPTIONS.filter(c => keySet.has(c.key));
   if (!activeCols.length) return showToast("Pilih minimal 1 kolom data.");
+
+  const fmtLabel = fmt === "excel" ? "Excel (.xlsx)" : (fmt === "word" ? "Word (.docx)" : (fmt === "pdf" ? "PDF" : "PNG"));
+  wkShowExportProgressSheet(`Mengekspor ${fmtLabel}`, `${activeCols.length} kolom aktif`);
+  wkUpdateExportProgressSheet(25, `Menyusun ${activeCols.length} kolom data warga (${fmtLabel})...`, false, `Ekspor ${fmtLabel}`);
+  await new Promise(r => setTimeout(r, 30));
 
   const matchesStatus = (h, m) => {
     const effSt = getEffectiveResidentStatus(m, h, h.head);
@@ -7599,7 +8043,8 @@ async function exportWargaByFormat(fmt, selectedKeys, selectedStatuses) {
   };
 
   const { header, metaRows, expStats: stats } = buildFilteredRows();
-  if (!metaRows.length) return showToast("Tidak ada data warga yang cocok dengan filter status terpilih.");
+  if (!metaRows.length) { wkCloseExportProgressSheet(); return showToast("Tidak ada data warga yang cocok dengan filter status terpilih."); }
+  wkUpdateExportProgressSheet(55, `Menyiapkan ${metaRows.length} baris untuk ${fmtLabel}...`, false, `Ekspor ${fmtLabel}`);
 
   const dynamicCards = [
     { lbl: "Total KK (Export)", val: `${stats.totalKK} KK`, bgHex: "#eff6ff", fgHex: "#1d4ed8", bgRgb: [239, 246, 255], fgRgb: [29, 78, 216] },
@@ -7621,7 +8066,7 @@ async function exportWargaByFormat(fmt, selectedKeys, selectedStatuses) {
   const conclusionText = `Kesimpulan Laporan Export: Total ${stats.totalKK} KK (${stats.totalWarga} warga) yang diekspor — terdiri dari ${concParts.join(", ")}.`;
 
   if (fmt === "excel") {
-    if (!window.XLSX) { showToast("Memuat modul Excel..."); try { await loadScriptOnce("https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"); } catch (_) { return showToast("Gagal memuat modul Excel. Periksa koneksi."); } }
+    if (!window.XLSX) { showToast("Memuat modul Excel..."); try { await loadScriptOnce("https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"); } catch (_) { wkCloseExportProgressSheet(); return showToast("Gagal memuat modul Excel. Periksa koneksi."); } }
     const rows = [
       ["LAPORAN DATA WARGA — RT 17 / RW 03 KEBONAGUNG"],
       ["Desa Kebonagung, Kec. Pakisaji, Kab. Malang"],
@@ -7640,18 +8085,21 @@ async function exportWargaByFormat(fmt, selectedKeys, selectedStatuses) {
     XLSX.utils.book_append_sheet(wb, ws, "Data Warga RT 17");
     if (window.AndroidBridge && window.AndroidBridge.saveAndShareBase64) {
       const b64 = XLSX.write(wb, { bookType: "xlsx", type: "base64" });
+      wkUpdateExportProgressSheet(100, "Data_Warga_RT17_Kebonagung.xlsx siap dibagikan!", true, "Ekspor Excel Selesai");
       window.AndroidBridge.saveAndShareBase64(b64, "Data_Warga_RT17_Kebonagung.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
       return;
     }
     const ab = XLSX.write(wb, { bookType: "xlsx", type: "array" });
     const blob = new Blob([ab], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "Data_Warga_RT17_Kebonagung.xlsx"; a.click();
+    wkUpdateExportProgressSheet(100, "Data_Warga_RT17_Kebonagung.xlsx berhasil diunduh!", true, "Ekspor Excel Selesai");
     showToast("Data warga (Excel) diunduh.");
     await triggerWebShareFallback([new File([blob], "Data_Warga_RT17_Kebonagung.xlsx", { type: blob.type })], "Data Warga RT 17");
     return;
   }
 
   if (fmt === "word") {
+    wkUpdateExportProgressSheet(80, "Mengemas paket OOXML Word (.docx)...", false, "Ekspor Word");
     const docxBytes = buildValidDocxBytes(
       "LAPORAN DATA WARGA — RT 17 / RW 03 KEBONAGUNG",
       "Desa Kebonagung, Kec. Pakisaji, Kab. Malang",
@@ -7665,17 +8113,19 @@ async function exportWargaByFormat(fmt, selectedKeys, selectedStatuses) {
     if (window.AndroidBridge && typeof window.AndroidBridge.saveAndShareBase64 === "function") {
       let bin = "";
       for (let i = 0; i < docxBytes.length; i++) bin += String.fromCharCode(docxBytes[i]);
+      wkUpdateExportProgressSheet(100, "Data_Warga_RT17_Kebonagung.docx siap dibagikan!", true, "Ekspor Word Selesai");
       window.AndroidBridge.saveAndShareBase64(btoa(bin), "Data_Warga_RT17_Kebonagung.docx", docxMime);
       return;
     }
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "Data_Warga_RT17_Kebonagung.docx"; a.click();
+    wkUpdateExportProgressSheet(100, "Data_Warga_RT17_Kebonagung.docx berhasil diunduh!", true, "Ekspor Word Selesai");
     showToast("Data warga (Word .docx) diunduh.");
     await triggerWebShareFallback([new File([blob], "Data_Warga_RT17_Kebonagung.docx", { type: docxMime })], "Data Warga RT 17");
     return;
   }
 
   if (fmt === "pdf") {
-    if (!window.jspdf || !window.jspdf.jsPDF) { showToast("Memuat modul PDF..."); try { await loadScriptOnce("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"); } catch (_) { return showToast("Gagal memuat modul PDF. Periksa koneksi."); } }
+    if (!window.jspdf || !window.jspdf.jsPDF) { showToast("Memuat modul PDF..."); try { await loadScriptOnce("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"); } catch (_) { wkCloseExportProgressSheet(); return showToast("Gagal memuat modul PDF. Periksa koneksi."); } }
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF({ orientation: "landscape", unit: "pt", format: "a4" });
     const gapPdf = 4;
@@ -7756,11 +8206,13 @@ async function exportWargaByFormat(fmt, selectedKeys, selectedStatuses) {
 
     const b64 = doc.output("datauristring").split(",")[1];
     if (window.AndroidBridge && typeof window.AndroidBridge.saveAndShareBase64 === "function") {
+      wkUpdateExportProgressSheet(100, "Data_Warga_RT17_Kebonagung.pdf siap dibagikan!", true, "Ekspor PDF Selesai");
       window.AndroidBridge.saveAndShareBase64(b64, "Data_Warga_RT17_Kebonagung.pdf", "application/pdf");
       return;
     }
     const blob = doc.output("blob");
     doc.save("Data_Warga_RT17_Kebonagung.pdf");
+    wkUpdateExportProgressSheet(100, "Data_Warga_RT17_Kebonagung.pdf berhasil diunduh!", true, "Ekspor PDF Selesai");
     showToast("Data warga (PDF) diunduh.");
     await triggerWebShareFallback([new File([blob], "Data_Warga_RT17_Kebonagung.pdf", { type: "application/pdf" })], "Data Warga RT 17");
     return;
@@ -7907,10 +8359,12 @@ async function exportWargaByFormat(fmt, selectedKeys, selectedStatuses) {
     }
 
     if (window.AndroidBridge && typeof window.AndroidBridge.saveAndShareMultipleBase64 === "function" && filesPayload.length > 1) {
+      wkUpdateExportProgressSheet(100, `${filesPayload.length} halaman PNG siap dibagikan!`, true, "Ekspor PNG Selesai");
       window.AndroidBridge.saveAndShareMultipleBase64(JSON.stringify(filesPayload.map(f => ({ name: f.name, base64: f.base64 }))), "image/png");
       return;
     }
     if (window.AndroidBridge && typeof window.AndroidBridge.saveAndShareBase64 === "function") {
+      wkUpdateExportProgressSheet(100, "Gambar PNG Data Warga siap dibagikan!", true, "Ekspor PNG Selesai");
       window.AndroidBridge.saveAndShareBase64(filesPayload[0].base64, filesPayload[0].name, "image/png");
       return;
     }
@@ -7922,6 +8376,7 @@ async function exportWargaByFormat(fmt, selectedKeys, selectedStatuses) {
       const b = await res.blob();
       webFiles.push(new File([b], f.name, { type: "image/png" }));
     }
+    wkUpdateExportProgressSheet(100, totalPages > 1 ? `${totalPages} gambar PNG berhasil diunduh!` : "Data warga PNG berhasil diunduh!", true, "Ekspor PNG Selesai");
     showToast(totalPages > 1 ? `${totalPages} gambar PNG Data Warga berhasil diunduh.` : "Data warga (PNG) berhasil diunduh.");
     await triggerWebShareFallback(webFiles, "Data Warga RT 17");
   }
@@ -8240,18 +8695,19 @@ function showNawakAIModal(originX = 0, originY = 120) {
     const existingShell = document.getElementById("nawakPopupShell");
     if (!existingShell) {
       openModal(`
-        <div id="nawakPopupShell" class="nawak-pop-in relative w-[calc(100%-24px)] max-w-md mx-auto my-auto mt-10 mb-3 self-center" style="--nw-ox:${originX}px; --nw-oy:${originY}px;">
-          <div class="absolute -top-7 left-1/2 -translate-x-1/2 z-20 pointer-events-none">
-            <div id="nawakTopLauncherIcon" class="w-14 h-14 flex items-center justify-center drop-shadow-md">
-              ${getNawakSvg(state.nawakMood || "idle", "w-14 h-14")}
+        <div id="nawakPopupShell" class="nawak-pop-in relative w-full sm:w-[calc(100%-24px)] max-w-md mx-auto self-end sm:self-center sm:my-auto" style="--nw-ox:${originX}px; --nw-oy:${originY}px;">
+          <div class="absolute -top-6 left-1/2 -translate-x-1/2 z-20 pointer-events-none">
+            <div id="nawakTopLauncherIcon" class="w-12 h-12 flex items-center justify-center drop-shadow-md">
+              ${getNawakSvg(state.nawakMood || "idle", "w-12 h-12")}
             </div>
           </div>
 
-          <div class="nawak-gemini-modal w-full rounded-[28px] border px-4 pt-4 pb-3.5 sm:px-5 flex flex-col h-[min(calc(var(--vvh,100dvh)-84px),680px)] shadow-2xl overflow-hidden box-border" style="border-color: var(--ng-border);">
-            <div class="relative flex items-center justify-between pb-3 shrink-0 min-h-[42px]">
-              <button id="nawakClearBtn" type="button" title="Kembali ke Beranda NawakAI" class="w-8 h-8 rounded-full flex items-center justify-center z-10 transition" style="background: var(--ng-user-bubble); color: var(--ng-text);">${IC.refresh("w-4 h-4")}</button>
-              <span class="absolute left-1/2 -translate-x-1/2 top-2.5 pointer-events-none text-[11px] font-bold px-2.5 py-0.5 rounded-full border whitespace-nowrap" style="background: var(--ng-user-bubble); border-color: var(--ng-border); color: var(--ng-done-step);">NawakAI • RT 17</span>
-              <button id="closeModalBtn" type="button" title="Tutup Popup" class="w-8 h-8 rounded-full flex items-center justify-center z-10 transition" style="background: var(--ng-user-bubble); color: var(--ng-text);">${IC.close("w-4 h-4")}</button>
+          <div class="nawak-gemini-modal wk-bottom-sheet w-full px-4 pt-3 pb-[max(14px,var(--wk-inset-bottom))] sm:px-5 flex flex-col h-[min(calc(var(--vvh,100dvh)-54px),700px)] shadow-2xl overflow-hidden box-border" style="border-color: var(--ng-border);">
+            <div class="wk-sheet-handle sm:hidden mt-1 mb-1"></div>
+            <div class="relative flex items-center justify-between pb-2.5 shrink-0 min-h-[44px]">
+              <button id="nawakClearBtn" type="button" title="Kembali ke Beranda NawakAI" class="w-9 h-9 rounded-full flex items-center justify-center z-10 transition" style="background: var(--ng-user-bubble); color: var(--ng-text);">${IC.refresh("w-4 h-4")}</button>
+              <span class="pointer-events-none text-[11px] font-bold px-3 py-1 rounded-full border whitespace-nowrap" style="background: var(--ng-user-bubble); border-color: var(--ng-border); color: var(--ng-done-step);">NawakAI • RT 17</span>
+              <button id="closeModalBtn" type="button" title="Tutup Sheet" class="w-9 h-9 rounded-full flex items-center justify-center z-10 transition" style="background: var(--ng-user-bubble); color: var(--ng-text);">${IC.close("w-4 h-4")}</button>
             </div>
 
             <div id="nawakChatScroll" class="flex-1 min-h-0 overflow-y-auto py-2 space-y-3.5">${chatHtml}</div>
@@ -8261,7 +8717,7 @@ function showNawakAIModal(originX = 0, originY = 120) {
             <input id="nawakAttachInput" type="file" class="hidden" />
 
             <!-- Panel Google Drive Smart Reader (Flat UI) -->
-            <div id="nawakDriveSheet" class="hidden absolute inset-0 z-40 rounded-[28px] p-5 flex flex-col justify-center" style="background: var(--ng-bg);">
+            <div id="nawakDriveSheet" class="hidden absolute inset-0 z-40 rounded-t-[28px] sm:rounded-[28px] p-5 flex flex-col justify-center" style="background: var(--ng-bg);">
               <div class="space-y-4">
                 <div class="flex items-center justify-between">
                   <div class="flex items-center gap-2.5">
@@ -10353,7 +10809,10 @@ function showAddWargaModal() {
                       ${["Kepala Keluarga","Suami","Istri","Pasangan","Anak","Menantu","Cucu","Orang Tua Laki-laki","Orang Tua Perempuan","Orang Tua","Mertua","Famili Lain","Lainnya"].map(rel => `<option value="${rel}" ${m.family_relationship===rel?'selected':''}>${rel}</option>`).join("")}
                     </select>
                   </div>
-                  <input data-m-idx="${i}" data-m-field="phone" type="tel" value="${escHtml(m.phone)}" placeholder="No. Telp / WA (opsional)" class="w-full h-9 px-2.5 rounded-lg border border-slate-200 bg-white" />
+                  <div class="flex items-center gap-2">
+                    <input data-m-idx="${i}" data-m-field="phone" type="tel" value="${escHtml(m.phone)}" placeholder="No. Telp / WA (opsional)" class="flex-1 min-w-0 h-11 px-3 rounded-xl border border-slate-200 bg-white" />
+                    <button type="button" data-pick-contact="member_${i}" class="wk-contact-pick-btn px-3 m3-hero-tonal text-[11px] font-bold shrink-0">Pilih Kontak</button>
+                  </div>
                 </div>
               `).join("")}
             </div>
@@ -10362,26 +10821,29 @@ function showAddWargaModal() {
         ` : `
           <div class="space-y-2 text-xs">
             <div><label class="text-[11px] font-semibold text-slate-500">Pilih KK Existing (Urut A–Z)</label>
-              <select id="nwExistingKK" class="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white">
+              <select id="nwExistingKK" class="w-full h-11 px-3 rounded-xl border border-slate-200 bg-white">
                 ${sortedKK.map(h => `<option value="${escHtml(h.id)}">${escHtml(h.headName)} — ${escHtml(h.address)}</option>`).join("")}
               </select>
             </div>
             <div>
-              <input id="nwNik" type="text" inputmode="numeric" maxlength="16" placeholder="NIK 16 Digit" class="w-full h-10 px-3 rounded-xl border border-slate-200 font-mono" />
+              <input id="nwNik" type="text" inputmode="numeric" maxlength="16" placeholder="NIK 16 Digit" class="w-full h-11 px-3 rounded-xl border border-slate-200 font-mono" />
               <p id="nwNikFeedback" class="text-[10.5px] mt-1 text-slate-400"></p>
             </div>
-            <input id="nwName" type="text" placeholder="Nama Lengkap" class="w-full h-10 px-3 rounded-xl border border-slate-200" />
+            <input id="nwName" type="text" placeholder="Nama Lengkap" class="w-full h-11 px-3 rounded-xl border border-slate-200" />
             <div class="grid grid-cols-2 gap-2">
-              <input id="nwBirthPlace" type="text" placeholder="Tempat Lahir" class="h-10 px-3 rounded-xl border border-slate-200" />
-              <input id="nwBirthDate" type="date" class="h-10 px-3 rounded-xl border border-slate-200" />
+              <input id="nwBirthPlace" type="text" placeholder="Tempat Lahir" class="h-11 px-3 rounded-xl border border-slate-200" />
+              <input id="nwBirthDate" type="date" class="h-11 px-3 rounded-xl border border-slate-200" />
             </div>
             <div class="grid grid-cols-2 gap-2">
-              <select id="nwGender" class="h-10 px-3 rounded-xl border border-slate-200 bg-white"><option value="Laki-laki">Laki-laki</option><option value="Perempuan">Perempuan</option></select>
-              <select id="nwReligion" class="h-10 px-3 rounded-xl border border-slate-200 bg-white"><option value="Islam">Islam</option><option value="Kristen">Kristen</option><option value="Hindu">Hindu</option><option value="Buddha">Buddha</option></select>
+              <select id="nwGender" class="h-11 px-3 rounded-xl border border-slate-200 bg-white"><option value="Laki-laki">Laki-laki</option><option value="Perempuan">Perempuan</option></select>
+              <select id="nwReligion" class="h-11 px-3 rounded-xl border border-slate-200 bg-white"><option value="Islam">Islam</option><option value="Kristen">Kristen</option><option value="Hindu">Hindu</option><option value="Buddha">Buddha</option></select>
             </div>
-            <div class="grid grid-cols-2 gap-2">
-              <select id="nwRel" class="h-10 px-3 rounded-xl border border-slate-200 bg-white">${["Kepala Keluarga","Suami","Istri","Pasangan","Anak","Menantu","Cucu","Orang Tua Laki-laki","Orang Tua Perempuan","Orang Tua","Mertua","Famili Lain","Lainnya"].map(rel => `<option value="${rel}" ${rel==="Anak"?"selected":""}>${rel}</option>`).join("")}</select>
-              <input id="nwPhone" type="tel" placeholder="No. Telp / HP" class="h-10 px-3 rounded-xl border border-slate-200" />
+            <div class="space-y-2">
+              <select id="nwRel" class="w-full h-11 px-3 rounded-xl border border-slate-200 bg-white">${["Kepala Keluarga","Suami","Istri","Pasangan","Anak","Menantu","Cucu","Orang Tua Laki-laki","Orang Tua Perempuan","Orang Tua","Mertua","Famili Lain","Lainnya"].map(rel => `<option value="${rel}" ${rel==="Anak"?"selected":""}>${rel}</option>`).join("")}</select>
+              <div class="flex items-center gap-2">
+                <input id="nwPhone" type="tel" placeholder="No. Telp / HP" class="flex-1 min-w-0 h-11 px-3 rounded-xl border border-slate-200" />
+                <button type="button" data-pick-contact="nwLama" class="wk-contact-pick-btn px-3 m3-hero-tonal text-[11px] font-bold shrink-0">Pilih Kontak</button>
+              </div>
             </div>
             <button id="saveWargaLamaBtn" type="button" class="w-full h-11 btn-accent text-xs font-semibold">Tambahkan ke KK Terpilih</button>
           </div>
@@ -10392,6 +10854,26 @@ function showAddWargaModal() {
     document.getElementById("closeModalBtn").onclick = closeModal;
     document.getElementById("modeBaruBtn").onclick = () => { mode = "baru"; renderAddModal(); };
     document.getElementById("modeLamaBtn").onclick = () => { mode = "lama"; renderAddModal(); };
+    document.querySelectorAll("[data-pick-contact]").forEach(btn => {
+      btn.onclick = () => {
+        const key = btn.getAttribute("data-pick-contact");
+        window.wkPickDeviceContact(key, (pickedName, pickedPhone) => {
+          if (key === "nwLama") {
+            const pEl = document.getElementById("nwPhone");
+            const nEl = document.getElementById("nwName");
+            if (pEl && pickedPhone) pEl.value = pickedPhone;
+            if (nEl && !nEl.value.trim() && pickedName) nEl.value = pickedName;
+          } else if (key.startsWith("member_")) {
+            const idx = Number(key.replace("member_", ""));
+            const pEl = document.querySelector(`[data-m-idx="${idx}"][data-m-field="phone"]`);
+            const nEl = document.querySelector(`[data-m-idx="${idx}"][data-m-field="full_name"]`);
+            if (pEl && pickedPhone) { pEl.value = pickedPhone; newMembers[idx].phone = pickedPhone; }
+            if (nEl && !nEl.value.trim() && pickedName) { nEl.value = pickedName; newMembers[idx].full_name = pickedName; }
+          }
+          showToast(`Kontak ${pickedName || pickedPhone} diisikan.`);
+        });
+      };
+    });
 
     if (isBaru) {
       document.querySelectorAll("[data-m-idx]").forEach(el => {
@@ -10530,30 +11012,36 @@ function showWargaDetailModal(wargaId) {
       <div class="flex items-center justify-between"><h3 class="text-base font-bold">${canEdit ? 'Tinjau / Edit Data Warga' : 'Tinjau Data Warga'}</h3><button id="closeModalBtn" type="button">✕</button></div>
       ${canEdit ? `
         <div class="space-y-2 text-xs">
-          <div><label class="text-[11px] font-semibold text-slate-500">Nama Lengkap</label><input id="ewName" type="text" value="${escHtml(r.full_name || '')}" class="w-full h-10 px-3 rounded-xl border border-slate-200" /></div>
-          <div class="grid grid-cols-2 gap-2">
+          <div><label class="text-[11px] font-semibold text-slate-500">Nama Lengkap</label><input id="ewName" type="text" value="${escHtml(r.full_name || '')}" class="w-full h-11 px-3 rounded-xl border border-slate-200" /></div>
+          <div class="space-y-2">
             <div>
               <label class="text-[11px] font-semibold text-slate-500">NIK (16 Digit)</label>
-              <input id="ewNik" type="text" inputmode="numeric" maxlength="16" value="${escHtml(r.nik || '')}" class="w-full h-10 px-3 rounded-xl border border-slate-200 font-mono" />
+              <input id="ewNik" type="text" inputmode="numeric" maxlength="16" value="${escHtml(r.nik || '')}" class="w-full h-11 px-3 rounded-xl border border-slate-200 font-mono" />
               <p id="ewNikFeedback" class="text-[10.5px] mt-1 text-slate-400"></p>
             </div>
-            <div><label class="text-[11px] font-semibold text-slate-500">No. Telp / HP</label><input id="ewPhone" type="tel" value="${escHtml(r.phone || '')}" placeholder="08..." class="w-full h-10 px-3 rounded-xl border border-slate-200" /></div>
+            <div>
+              <label class="text-[11px] font-semibold text-slate-500">No. Telp / HP</label>
+              <div class="flex items-center gap-2">
+                <input id="ewPhone" type="tel" value="${escHtml(r.phone || '')}" placeholder="08..." class="flex-1 min-w-0 h-11 px-3 rounded-xl border border-slate-200" />
+                <button id="ewPickContactBtn" type="button" class="wk-contact-pick-btn px-3 m3-hero-tonal text-[11px] font-bold shrink-0">Pilih Kontak</button>
+              </div>
+            </div>
           </div>
           <div class="grid grid-cols-2 gap-2">
-            <div><label class="text-[11px] font-semibold text-slate-500">Tempat Lahir</label><input id="ewBirthPlace" type="text" value="${escHtml(r.birth_place || '')}" class="w-full h-10 px-3 rounded-xl border border-slate-200" /></div>
-            <div><label class="text-[11px] font-semibold text-slate-500">Tanggal Lahir</label><input id="ewBirthDate" type="date" value="${escHtml(r.birth_date || '')}" class="w-full h-10 px-3 rounded-xl border border-slate-200" /></div>
+            <div><label class="text-[11px] font-semibold text-slate-500">Tempat Lahir</label><input id="ewBirthPlace" type="text" value="${escHtml(r.birth_place || '')}" class="w-full h-11 px-3 rounded-xl border border-slate-200" /></div>
+            <div><label class="text-[11px] font-semibold text-slate-500">Tanggal Lahir</label><input id="ewBirthDate" type="date" value="${escHtml(r.birth_date || '')}" class="w-full h-11 px-3 rounded-xl border border-slate-200" /></div>
           </div>
           <div class="grid grid-cols-2 gap-2">
-            <select id="ewGender" class="h-10 px-3 rounded-xl border border-slate-200 bg-white"><option value="">Jenis Kelamin</option><option value="Laki-laki" ${r.gender === 'Laki-laki' ? 'selected' : ''}>Laki-laki</option><option value="Perempuan" ${r.gender === 'Perempuan' ? 'selected' : ''}>Perempuan</option></select>
-            <select id="ewReligion" class="h-10 px-3 rounded-xl border border-slate-200 bg-white">${["Islam","Kristen","Hindu","Buddha"].map(x => `<option value="${x}" ${r.religion === x ? 'selected' : ''}>${x}</option>`).join("")}</select>
+            <select id="ewGender" class="h-11 px-3 rounded-xl border border-slate-200 bg-white"><option value="">Jenis Kelamin</option><option value="Laki-laki" ${r.gender === 'Laki-laki' ? 'selected' : ''}>Laki-laki</option><option value="Perempuan" ${r.gender === 'Perempuan' ? 'selected' : ''}>Perempuan</option></select>
+            <select id="ewReligion" class="h-11 px-3 rounded-xl border border-slate-200 bg-white">${["Islam","Kristen","Hindu","Buddha"].map(x => `<option value="${x}" ${r.religion === x ? 'selected' : ''}>${x}</option>`).join("")}</select>
           </div>
           <div class="grid grid-cols-2 gap-2">
-            <select id="ewRel" class="h-10 px-3 rounded-xl border border-slate-200 bg-white">${Array.from(new Set([...["Kepala Keluarga","Suami","Istri","Pasangan","Anak","Menantu","Cucu","Orang Tua Laki-laki","Orang Tua Perempuan","Orang Tua","Mertua","Famili Lain","Lainnya"], ...(r.family_relationship ? [r.family_relationship] : [])])).map(x => `<option value="${escHtml(x)}" ${r.family_relationship === x ? 'selected' : ''}>${escHtml(x)}</option>`).join("")}</select>
-            <select id="ewResStatus" class="h-10 px-3 rounded-xl border border-slate-200 bg-white">${["Permanen","Kontrak","Kost","Pindah"].map(x => `<option value="${x}" ${hh && hh.residence_status === x ? 'selected' : ''}>Status: ${x}</option>`).join("")}</select>
+            <select id="ewRel" class="h-11 px-3 rounded-xl border border-slate-200 bg-white">${Array.from(new Set([...["Kepala Keluarga","Suami","Istri","Pasangan","Anak","Menantu","Cucu","Orang Tua Laki-laki","Orang Tua Perempuan","Orang Tua","Mertua","Famili Lain","Lainnya"], ...(r.family_relationship ? [r.family_relationship] : [])])).map(x => `<option value="${escHtml(x)}" ${r.family_relationship === x ? 'selected' : ''}>${escHtml(x)}</option>`).join("")}</select>
+            <select id="ewResStatus" class="h-11 px-3 rounded-xl border border-slate-200 bg-white">${["Permanen","Kontrak","Kost","Pindah"].map(x => `<option value="${x}" ${hh && hh.residence_status === x ? 'selected' : ''}>Status: ${x}</option>`).join("")}</select>
           </div>
-          <select id="ewDomisili" aria-label="Status Kependudukan Warga" class="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white"><option value="aktif" ${r.is_active ? 'selected' : ''}>Aktif Tinggal di RT 17</option><option value="tidak_aktif" ${isInactiveRTResident(r) ? 'selected' : ''}>Tidak Aktif di RT 17</option><option value="pindah" ${(!r.is_active && !isDeceasedResident(r) && !isInactiveRTResident(r)) ? 'selected' : ''}>Pindah Domisili</option><option value="meninggal" ${isDeceasedResident(r) ? 'selected' : ''}>Meninggal Dunia</option></select>
-          <input id="ewAddress" type="text" value="${escHtml(r.address_override || (hh ? hh.address : ''))}" placeholder="Alamat Lengkap" class="w-full h-10 px-3 rounded-xl border border-slate-200" />
-          <input id="ewNotes" type="text" value="${escHtml(String(r.notes || '').replace(/\s*\[STATUS:(MENINGGAL|TIDAK_AKTIF)\]/gi, '').trim())}" placeholder="Catatan administrasi (opsional)" class="w-full h-10 px-3 rounded-xl border border-slate-200" />
+          <select id="ewDomisili" aria-label="Status Kependudukan Warga" class="w-full h-11 px-3 rounded-xl border border-slate-200 bg-white"><option value="aktif" ${r.is_active ? 'selected' : ''}>Aktif Tinggal di RT 17</option><option value="tidak_aktif" ${isInactiveRTResident(r) ? 'selected' : ''}>Tidak Aktif di RT 17</option><option value="pindah" ${(!r.is_active && !isDeceasedResident(r) && !isInactiveRTResident(r)) ? 'selected' : ''}>Pindah Domisili</option><option value="meninggal" ${isDeceasedResident(r) ? 'selected' : ''}>Meninggal Dunia</option></select>
+          <input id="ewAddress" type="text" value="${escHtml(r.address_override || (hh ? hh.address : ''))}" placeholder="Alamat Lengkap" class="w-full h-11 px-3 rounded-xl border border-slate-200" />
+          <input id="ewNotes" type="text" value="${escHtml(String(r.notes || '').replace(/\s*\[STATUS:(MENINGGAL|TIDAK_AKTIF)\]/gi, '').trim())}" placeholder="Catatan administrasi (opsional)" class="w-full h-11 px-3 rounded-xl border border-slate-200" />
         </div>
         <button id="saveEditWargaBtn" type="button" class="w-full h-11 btn-accent text-xs font-semibold">Simpan Perubahan Data</button>
       ` : `<div class="space-y-1 text-xs text-slate-600"><p>Nama: <strong>${escHtml(r.full_name)}</strong></p><p>NIK: <span class="font-mono">${escHtml(perms.canUnmaskNik ? r.nik : maskLast4(r.nik))}</span></p><p>No. HP: ${escHtml(r.phone || "-")}</p><p>Agama: ${escHtml(r.religion || "-")} • ${escHtml(getDisplayFamilyRole(r))}</p></div>`}
@@ -10587,6 +11075,18 @@ function showWargaDetailModal(wargaId) {
     </div>
   `);
   document.getElementById("closeModalBtn").onclick = closeModal;
+  const ewPickBtn = document.getElementById("ewPickContactBtn");
+  if (ewPickBtn) {
+    ewPickBtn.onclick = () => {
+      window.wkPickDeviceContact("edit_warga", (pickedName, pickedPhone) => {
+        const pEl = document.getElementById("ewPhone");
+        const nEl = document.getElementById("ewName");
+        if (pEl && pickedPhone) pEl.value = pickedPhone;
+        if (nEl && !nEl.value.trim() && pickedName) nEl.value = pickedName;
+        if (pickedPhone) showToast(`Nomor kontak ${pickedName || pickedPhone} diisikan.`);
+      });
+    };
+  }
   document.querySelectorAll("[data-switch-warga]").forEach(b => b.onclick = () => showWargaDetailModal(b.getAttribute("data-switch-warga")));
   const ewNikEl = document.getElementById("ewNik");
   const ewNikFeedbackEl = document.getElementById("ewNikFeedback");
@@ -10770,6 +11270,7 @@ async function showQrisFullscreenModal(amount = 0) {
     </div>
   `;
   document.body.appendChild(wrap);
+  window.wkSyncBackState();
 
   const closeOverlay = () => {
     try {
@@ -10778,6 +11279,7 @@ async function showQrisFullscreenModal(amount = 0) {
       }
     } catch (_) {}
     wrap.remove();
+    window.wkSyncBackState();
   };
   document.getElementById("closeQrisFullBtn").onclick = closeOverlay;
   document.getElementById("closeQrisFullBottomBtn").onclick = closeOverlay;
@@ -12430,29 +12932,37 @@ window.wkHandleBack = function() {
   const blurSel = document.getElementById("wkBlurSelectOverlay");
   if (blurSel) {
     if (typeof blurSel._wkClose === "function") blurSel._wkClose(true);
-    else blurSel.remove();
+    else { blurSel.remove(); window.wkSyncBackState(); }
     return true;
   }
   const confOv = document.getElementById("wkConfirmOverlay");
   if (confOv) {
     confOv.remove();
+    window.wkSyncBackState();
+    return true;
+  }
+  const expOv = document.getElementById("wkExportSheetOverlay");
+  if (expOv) {
+    wkCloseExportProgressSheet();
     return true;
   }
   const qrisOv = document.getElementById("qrisFullscreenOverlay");
   if (qrisOv) {
     const closeQBtn = document.getElementById("closeQrisFullBtn");
     if (closeQBtn) closeQBtn.click();
-    else qrisOv.remove();
+    else { qrisOv.remove(); window.wkSyncBackState(); }
     return true;
   }
   const attachPop = document.getElementById("nawakAttachPopover");
   if (attachPop && !attachPop.classList.contains("hidden")) {
     attachPop.classList.add("hidden");
+    window.wkSyncBackState();
     return true;
   }
   const driveSheet = document.getElementById("nawakDriveSheet");
   if (driveSheet && !driveSheet.classList.contains("hidden")) {
     driveSheet.classList.add("hidden");
+    window.wkSyncBackState();
     return true;
   }
   const modal = document.getElementById("modalRoot");
@@ -12475,6 +12985,10 @@ window.wkHandleBack = function() {
     state.activeTab = "dashboard";
     render();
     return true;
+  }
+  if (window.AndroidBridge) {
+    window.wkSyncBackState();
+    return false;
   }
   const now = Date.now();
   if (now - lastBackPress < 2000) {
@@ -13062,6 +13576,13 @@ function bindScreenEvents() {
       render();
     };
   });
+  document.querySelectorAll("[data-glass-mode]").forEach(btn => {
+    btn.onclick = () => {
+      state.glassMode = btn.getAttribute("data-glass-mode") || "on";
+      applyTheme(state.themeMode, state.themePalette);
+      render();
+    };
+  });
 
   const dlApkBtn = document.getElementById("directDownloadApkBtn");
   if (dlApkBtn) dlApkBtn.onclick = async () => {
@@ -13202,8 +13723,11 @@ function bindScreenEvents() {
   };
 
   const xlsBtn = document.getElementById("exportWargaExcelBtn");
-  if (xlsBtn) xlsBtn.onclick = () => {
+  if (xlsBtn) xlsBtn.onclick = async () => {
     if (!window.XLSX) return showToast("Library Excel sedang dimuat, coba lagi.");
+    wkShowExportProgressSheet("Mengekspor Database Global", "Format OOXML Excel (.xlsx)");
+    wkUpdateExportProgressSheet(30, "Menyusun daftar seluruh KK dan warga...", false, "Ekspor Database Excel");
+    await new Promise(r => setTimeout(r, 25));
     const rows = [["No / Anggota", "Alamat", "Nomor KK", "NIK", "Hubungan Keluarga", "Tanggal Lahir", "No. HP", "Status"]];
     const sortedKK = getSortedWargaGrouped();
     sortedKK.forEach((h, idx) => {
@@ -13216,16 +13740,19 @@ function bindScreenEvents() {
         rows.push([`   - ${m.full_name}`, m.address_override || "", "", m.nik || "-", getDisplayFamilyRole(m), formatBirthDateShort(m.birth_date), m.phone || "-", getEffectiveResidentStatus(m, h, head)]);
       });
     });
+    wkUpdateExportProgressSheet(75, `Mengemas ${rows.length - 1} baris warga ke workbook OOXML...`, false, "Ekspor Database Excel");
     const wb = XLSX.utils.book_new();
     const ws = XLSX.utils.aoa_to_sheet(rows);
     ws["!cols"] = [{ wch: 30 }, { wch: 44 }, { wch: 20 }, { wch: 20 }, { wch: 22 }, { wch: 14 }, { wch: 16 }, { wch: 18 }];
     XLSX.utils.book_append_sheet(wb, ws, "Data Warga RT 17");
     if (window.AndroidBridge && window.AndroidBridge.saveAndShareBase64) {
       const b64 = XLSX.write(wb, { bookType: "xlsx", type: "base64" });
+      wkUpdateExportProgressSheet(100, "Data_Warga_RT17_Kebonagung.xlsx siap dibagikan!", true, "Ekspor Excel Selesai");
       window.AndroidBridge.saveAndShareBase64(b64, "Data_Warga_RT17_Kebonagung.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
       return;
     }
     XLSX.writeFile(wb, "Data_Warga_RT17_Kebonagung.xlsx");
+    wkUpdateExportProgressSheet(100, "Data_Warga_RT17_Kebonagung.xlsx berhasil diunduh!", true, "Ekspor Excel Selesai");
     showToast("Data warga Excel (.xlsx) berhasil diunduh.");
   };
 
@@ -13323,17 +13850,34 @@ function showEditProfileModal() {
   const p = state.profile;
   const extra = getProfileExtra(p.id);
   openModal(`
-    <div class="bg-white w-full max-w-md rounded-t-2xl sm:rounded-2xl p-5 space-y-3 shadow-xl">
-      <div class="flex items-center justify-between"><h3 class="text-base font-bold text-slate-800">Edit Profil Saya</h3><button id="closeModalBtn" type="button" class="text-slate-400">✕</button></div>
+    <div class="wk-bottom-sheet w-full max-w-md p-5 space-y-3 shadow-xl">
+      <div class="wk-sheet-handle sm:hidden"></div>
+      <div class="flex items-center justify-between"><h3 class="text-base font-bold text-slate-800">Edit Profil Saya</h3><button id="closeModalBtn" type="button" class="w-9 h-9 rounded-full flex items-center justify-center text-slate-400">✕</button></div>
       <div class="space-y-2.5 text-xs">
-        <div><label class="text-[11px] font-semibold text-slate-600 block mb-1">Nama Tampilan</label><input id="epName" type="text" value="${escHtml(p.display_name || '')}" class="w-full h-10 px-3 rounded-xl border border-slate-200" /></div>
-        <div><label class="text-[11px] font-semibold text-slate-600 block mb-1">No. HP / WhatsApp</label><input id="epPhone" type="tel" value="${escHtml(extra.phone || '')}" placeholder="08xxxxxxxxxx" class="w-full h-10 px-3 rounded-xl border border-slate-200" /></div>
-        <div><label class="text-[11px] font-semibold text-slate-600 block mb-1">Keterangan / Jabatan</label><input id="epBio" type="text" value="${escHtml(extra.bio || '')}" placeholder="Contoh: Pengurus RT 17 Kebonagung" class="w-full h-10 px-3 rounded-xl border border-slate-200" /></div>
+        <div><label class="text-[11px] font-semibold text-slate-600 block mb-1">Nama Tampilan</label><input id="epName" type="text" value="${escHtml(p.display_name || '')}" class="w-full h-11 px-3 rounded-xl border border-slate-200" /></div>
+        <div>
+          <label class="text-[11px] font-semibold text-slate-600 block mb-1">No. HP / WhatsApp</label>
+          <div class="flex items-center gap-2">
+            <input id="epPhone" type="tel" value="${escHtml(extra.phone || '')}" placeholder="08xxxxxxxxxx" class="flex-1 min-w-0 h-11 px-3 rounded-xl border border-slate-200" />
+            <button id="epPickContactBtn" type="button" class="wk-contact-pick-btn px-3 m3-hero-tonal text-[11px] font-bold shrink-0">Pilih Kontak</button>
+          </div>
+        </div>
+        <div><label class="text-[11px] font-semibold text-slate-600 block mb-1">Keterangan / Jabatan</label><input id="epBio" type="text" value="${escHtml(extra.bio || '')}" placeholder="Contoh: Pengurus RT 17 Kebonagung" class="w-full h-11 px-3 rounded-xl border border-slate-200" /></div>
       </div>
       <button id="saveProfileBtn" type="button" class="w-full h-11 btn-accent text-xs font-semibold">Simpan Profil</button>
     </div>
   `);
   document.getElementById("closeModalBtn").onclick = closeModal;
+  const epPick = document.getElementById("epPickContactBtn");
+  if (epPick) {
+    epPick.onclick = () => {
+      window.wkPickDeviceContact("edit_profile", (pickedName, pickedPhone) => {
+        const pEl = document.getElementById("epPhone");
+        if (pEl && pickedPhone) pEl.value = pickedPhone;
+        showToast(`Nomor kontak ${pickedName || pickedPhone} diisikan.`);
+      });
+    };
+  }
   document.getElementById("saveProfileBtn").onclick = async () => {
     const newName = document.getElementById("epName").value.trim();
     const phone = document.getElementById("epPhone").value.trim();
