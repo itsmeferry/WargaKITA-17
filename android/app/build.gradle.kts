@@ -8,7 +8,7 @@ android {
 
     defaultConfig {
         applicationId = "id.kebonagung.rt17.wargakita"
-        minSdk = 23
+        minSdk = 24
         targetSdk = 37
         versionCode = 35
         versionName = "1.17.0"

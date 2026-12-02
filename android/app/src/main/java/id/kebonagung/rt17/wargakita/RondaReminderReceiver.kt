@@ -63,16 +63,15 @@ class RondaReminderReceiver : BroadcastReceiver() {
             .addAction(0, "Tutup", dismissPi)
 
         try {
-            val progressStyle = NotificationCompat.ProgressStyle().apply {
-                setProgress(30)
-                setProgressTrackerIcon(IconCompat.createWithResource(context, R.mipmap.ic_launcher))
-                setProgressSegments(
+            val progressStyle = NotificationCompat.ProgressStyle()
+                .setProgress(30)
+                .setProgressTrackerIcon(IconCompat.createWithResource(context, R.mipmap.ic_launcher))
+                .setProgressSegments(
                     listOf(
                         NotificationCompat.ProgressStyle.Segment(30).setColor(Color.parseColor("#0284C7")),
                         NotificationCompat.ProgressStyle.Segment(70).setColor(Color.parseColor("#CBD5E1"))
                     )
                 )
-            }
             builder.setStyle(progressStyle)
         } catch (_: Exception) {
             builder.setStyle(NotificationCompat.BigTextStyle().bigText(body))
@@ -163,11 +162,10 @@ class RondaReminderReceiver : BroadcastReceiver() {
                 .addAction(0, "Tutup", dismissPi)
 
             try {
-                val style = NotificationCompat.ProgressStyle().apply {
-                    setProgress(pct)
-                    setProgressTrackerIcon(IconCompat.createWithResource(context, R.mipmap.ic_launcher))
-                    setProgressSegments(segments)
-                }
+                val style = NotificationCompat.ProgressStyle()
+                    .setProgress(pct)
+                    .setProgressTrackerIcon(IconCompat.createWithResource(context, R.mipmap.ic_launcher))
+                    .setProgressSegments(segments)
                 builder.setStyle(style)
             } catch (_: Exception) {
                 builder.setStyle(NotificationCompat.BigTextStyle().bigText(subtitle))
