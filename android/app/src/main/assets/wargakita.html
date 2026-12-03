@@ -1317,8 +1317,8 @@ function saveProfileExtra(uid, obj) {
 }
 
 const APP_VERSION = "v1.17.0";
-const APP_VERSION_CODE = 36;
-const APP_BUILD_EPOCH = 1796260000000;
+const APP_VERSION_CODE = 37;
+const APP_BUILD_EPOCH = 1796263000000;
 const APP_APPLICATION_ID = "id.kebonagung.rt17.wargakita";
 const APP_OWNER = "itsmefsw";
 const APP_PORTFOLIO_URL = "https://itsmefsw-portfolio.ai.studio/";
@@ -2152,6 +2152,9 @@ async function insertCashTransactionSafe(payload) {
 
 function formatDbActionError(err, fallback = "Terjadi kesalahan") {
   const msg = String(err?.message || fallback);
+  if (/request_fingerprint|violates not-null constraint/i.test(msg)) {
+    return `${msg} — Jalankan migrasi supabase/013_fix_payments_request_fingerprint_and_notnulls.sql di Supabase SQL Editor lalu coba lagi.`;
+  }
   if (/operator does not exist:\s*uuid\s*=\s*text|cash_transactions_status_check/i.test(msg)) {
     return `${msg} — Jalankan migrasi supabase/012_fix_status_check_and_uuid_casts.sql di Supabase SQL Editor lalu coba lagi.`;
   }

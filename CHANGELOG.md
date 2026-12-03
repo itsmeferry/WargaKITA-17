@@ -1,3 +1,11 @@
+## [1.17.7] — 2026-12-03 (`applicationId = id.kebonagung.rt17.wargakita`, `versionCode = 37`, Owner: `itsmefsw`)
+
+- **Detail Aplikasi:** Application ID `id.kebonagung.rt17.wargakita` • Owner `itsmefsw` (hyperlink ke portofolio `https://itsmefsw-portfolio.ai.studio/`)
+
+### Perbaikan Input Pembayaran Iuran (`request_fingerprint` & Kolom NOT NULL Ekstra)
+- **Migrasi `supabase/013_fix_payments_request_fingerprint_and_notnulls.sql`:** Mengatasi error `null value in column "request_fingerprint" of relation "payments" violates not-null constraint` dengan melepaskan konstrain `NOT NULL` serta memberikan nilai bawaan unik (`gen_random_uuid()::TEXT`) pada kolom `request_fingerprint` dan kolom tambahan serupa di `payments`, `payment_allocations`, `cash_transactions`, serta `audit_logs`, sekaligus memastikan `payment_method` pada `cash_transactions` mengizinkan `QRIS` dan me-reload skema PostgREST.
+- **Pesan Error Informatif di Aplikasi:** Memperbarui `formatDbActionError` di `index.html` & `wargakita.html` agar menampilkan panduan menjalankan `013_fix_payments_request_fingerprint_and_notnulls.sql` apabila skema database lama terdeteksi.
+
 ## [1.17.6] — 2026-12-03 (`applicationId = id.kebonagung.rt17.wargakita`, `versionCode = 36`, Owner: `itsmefsw`)
 
 - **Detail Aplikasi:** Application ID `id.kebonagung.rt17.wargakita` • Owner `itsmefsw` (hyperlink ke portofolio `https://itsmefsw-portfolio.ai.studio/`)
