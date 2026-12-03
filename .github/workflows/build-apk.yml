@@ -101,10 +101,10 @@ jobs:
             - **WargaKITA RT-17 v${{ env.VER_NAME }} Version Code: ${{ env.VER_CODE }}** (`${{ env.APK_OUT }}`) — *Build Terbaru*
 
             ### Pembaruan Version Code ${{ env.VER_CODE }} (v${{ env.VER_NAME }})
-            - **Adopsi Penuh Android 17 (API Level 37) & Material 3 Expressive:** Token `--md-sys-color-*`, Dynamic Color perangkat, Extended Dark Mode 5 lapis (`surface-container-lowest` hingga `surface-container-highest`), efek Frosted Glass + mode Hemat Baterai, dan animasi pegas M3 Expressive.
-            - **Edge-to-Edge Transparan & Splash Screen Mulus:** Bilah status & navigasi menyatu hingga ke tepi layar dengan CSS safe-area insets serta dukungan penuh layar lebar, tablet, lipat, dan jendela desktop.
-            - **Fitur Fungsional Android 17:** Notifikasi *Live Updates* (`NotificationCompat.ProgressStyle`) dengan aksi Tutup, pemilih kontak privat tanpa izin `READ_CONTACTS`, *Predictive Back* mengintip ke layar utama, serta *Expressive Bottom Sheet* untuk NawakAI & progres ekspor OOXML.
-            - **Perbaikan Kalender Ronda HP Ganda:** Mengubah rentang sinkronisasi Kalender Android acara Ronda menjadi `22:30–23:59 WIB` (tanggal yang sama) agar tidak tampil ganda pada dua tanggal berturut-turut di Samsung/Android Calendar.
+            - **Perbaikan Menu Dropdown Mengambang:** Mengatasi pilihan dropdown yang sulit diklik pada sentuhan layar HP dengan penanganan touch responsif dan penghapusan lapisan blur ganda.
+            - **NawakAI Bottom Sheet Lebih Rapi:** Ikon NawakAI kini sejajar di header pill tanpa menutupi garis tarik sheet, tombol `Enter` keyboard HP membuat baris baru secara alami, dan *chip* pertanyaan cepat tampil utuh dengan gulir horizontal halus.
+            - **Pemilih Tema Ringkas & Pusat Notifikasi Expressive:** Kartu pilih Tema di tab **Lainnya** dibuat lebih ringkas (*pill* warna + mode tampilan dalam satu kartu) dan Pusat Notifikasi kini hadir sebagai *bottom sheet* Android 17 yang nyaman dijangkau ibu jari.
+            - **Perbaikan Error Kas RT & Pembayaran Iuran:** Memperbaiki error `cash_transactions_status_check` & `operator does not exist: uuid = text` melalui penyesuaian UUID/status aman di aplikasi serta skrip migrasi `supabase/012_fix_status_check_and_uuid_casts.sql`.
 
             ### Fitur Utama v1.17.0
             - **Desain Android 17 (Material 3 Expressive) & Dark Mode Dinamis:** Redesign 5 tab utama, *Desktop Navigation Rail*, dan palet Material You adaptif perangkat.

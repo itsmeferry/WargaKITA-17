@@ -10,7 +10,7 @@ android {
         applicationId = "id.kebonagung.rt17.wargakita"
         minSdk = 24
         targetSdk = 37
-        versionCode = 35
+        versionCode = 36
         versionName = "1.17.0"
 
         buildConfigField("String", "SUPABASE_URL", "\"https://mcezxhdabiuckeztrftm.supabase.co\"")

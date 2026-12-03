@@ -1,3 +1,14 @@
+## [1.17.6] — 2026-12-03 (`applicationId = id.kebonagung.rt17.wargakita`, `versionCode = 36`, Owner: `itsmefsw`)
+
+- **Detail Aplikasi:** Application ID `id.kebonagung.rt17.wargakita` • Owner `itsmefsw` (hyperlink ke portofolio `https://itsmefsw-portfolio.ai.studio/`)
+
+### Perbaikan Touch Dropdown, UI Android 17 Expressive, & Stabilitas Database Kas/Iuran
+- **Menu Dropdown Mengambang Responsif Sentuhan (`openBlurSelectPicker`):** Menghapus `backdrop-filter` bersarang di `.wk-select-menu`, menambahkan penstabil `.is-settled` setelah animasi agar *hit-testing* sentuhan Android WebView akurat, serta memakai delegasi `touchstart`/`touchend` + *click* untuk respons instan di ponsel.
+- **Perbaikan NawakAI Bottom Sheet:** Memindahkan ikon NawakAI ke dalam *pill header* agar tidak menabrak pegangan sheet (`.wk-sheet-handle`), mengatur tombol `Enter` keyboard HP menjadi baris baru (*newline*, kirim tetap via tombol kirim atau `Ctrl/Cmd+Enter`), serta merapikan *chip* rekomendasi cepat dengan *fade mask* horizontal.
+- **Kartu Pemilih Tema Compact (Material 3 Expressive):** Meredesain pemilih tema pada tab **Lainnya** menjadi tata letak ringkas satu kartu berisi pilihan bahasa `ID | EN | JV`, tombol putar cepat mode tampilan, deret warna swatch dalam *pill* rounded, serta tombol pilih Mode Tampilan & Gaya Permukaan (*Kaca* / *Solid*).
+- **Pusat Notifikasi RT 17 (Bottom Sheet M3 Expressive):** Mengubah dialog notifikasi menjadi *bottom sheet* ergonomis dengan header lengket, badge penghitung kontras tinggi, tombol siaran *rounded-full*, dan *safe-area padding* bawah yang lega.
+- **Migrasi Database & Resiliensi Kas/Pembayaran (`supabase/012_fix_status_check_and_uuid_casts.sql`):** Menormalkan tipe kolom `idempotency_key` ke `TEXT`, menyamakan constraint & kebijakan RLS `status` (`posted`/`valid`/`approved`/`pending`/`voided`) pada `cash_transactions` & `payments`, memperbarui RPC `record_payment_atomic` & `record_payments_batch_atomic`, serta menambahkan `generateUuidV4()`, `insertCashTransactionSafe`, dan pesan panduan perbaikan di sisi frontend.
+
 ## [1.17.5] — 2026-12-02 (`applicationId = id.kebonagung.rt17.wargakita`, `versionCode = 35`, Owner: `itsmefsw`)
 
 - **Detail Aplikasi:** Application ID `id.kebonagung.rt17.wargakita` • Owner `itsmefsw` (hyperlink ke portofolio `https://itsmefsw-portfolio.ai.studio/`)

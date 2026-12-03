@@ -524,31 +524,33 @@
     .wk-select-menu {
       position: fixed;
       margin: 0;
-      background: var(--wk-select-bg, rgba(255, 255, 255, 0.88));
+      background: var(--wk-select-bg, rgba(255, 255, 255, 0.95));
       color: var(--color-text, #0f172a);
       border: 1px solid var(--color-border, #dce4f0);
-      border-radius: 16px;
-      backdrop-filter: blur(20px) saturate(1.25);
-      -webkit-backdrop-filter: blur(20px) saturate(1.25);
-      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.20), 0 2px 10px rgba(15, 23, 42, 0.08);
+      border-radius: 18px;
+      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.22), 0 2px 10px rgba(15, 23, 42, 0.10);
       overflow: hidden;
-      will-change: transform, opacity;
       transform-origin: top center;
-      animation: wkDropDownIn 175ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: wkDropDownIn 160ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
     .wk-select-menu.open-up {
       transform-origin: bottom center;
-      animation: wkDropUpIn 175ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: wkDropUpIn 160ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .wk-select-menu.is-settled {
+      animation: none;
+      opacity: 1;
+      transform: none;
     }
     .wk-select-menu.is-closing {
       animation: wkDropOut 115ms ease-in forwards;
       pointer-events: none;
     }
     html.wk-dark .wk-select-menu {
-      background: var(--wk-select-bg, rgba(18, 27, 45, 0.88));
+      background: var(--wk-select-bg, rgba(18, 27, 45, 0.95));
       color: var(--color-text, #f8fafc);
       border-color: var(--color-border, #25344f);
-      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.50), 0 4px 12px rgba(0, 0, 0, 0.28);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.54), 0 4px 12px rgba(0, 0, 0, 0.30);
     }
     .wk-select-list {
       overflow-y: auto;
@@ -591,7 +593,7 @@
       cursor: pointer;
       user-select: none;
       -webkit-user-select: none;
-      touch-action: manipulation;
+      touch-action: pan-y;
       transition: background-color 100ms ease, color 100ms ease, transform 90ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     .wk-select-item:hover:not(:disabled) {
@@ -599,7 +601,7 @@
     }
     .wk-select-item.is-pressing:not(:disabled),
     .wk-select-item:active:not(:disabled) {
-      background: var(--wk-select-press, rgba(15, 23, 42, 0.09));
+      background: var(--wk-select-press, rgba(15, 23, 42, 0.11));
       transform: scale(0.985);
     }
     .wk-select-item.is-selected {
@@ -611,6 +613,25 @@
       opacity: 0.45;
       cursor: not-allowed;
     }
+    .nawak-chip-rail {
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      -webkit-overflow-scrolling: touch;
+      mask-image: linear-gradient(to right, #000 0%, #000 91%, transparent 100%);
+      -webkit-mask-image: linear-gradient(to right, #000 0%, #000 91%, transparent 100%);
+    }
+    .nawak-chip-rail::-webkit-scrollbar { display: none; }
+    .wk-theme-swatch-ring {
+      padding: 3px;
+      border-radius: 17px;
+      border: 2px solid transparent;
+      transition: border-color 180ms var(--motion-ease), transform 160ms var(--motion-spring), background-color 180ms ease;
+    }
+    .wk-theme-swatch-ring.active {
+      border-color: var(--md-sys-color-primary, #2563eb);
+      background: var(--md-primary-container, rgba(37, 99, 235, 0.12));
+    }
+    .wk-theme-swatch-btn:active .wk-theme-swatch-ring { transform: scale(0.92); }
     html.wk-dark .nawak-gemini-modal textarea#nawakInput::placeholder,
     .nawak-gemini-modal textarea#nawakInput::placeholder {
       color: var(--ng-done-step) !important;
@@ -1296,8 +1317,8 @@ function saveProfileExtra(uid, obj) {
 }
 
 const APP_VERSION = "v1.17.0";
-const APP_VERSION_CODE = 35;
-const APP_BUILD_EPOCH = 1796240000000;
+const APP_VERSION_CODE = 36;
+const APP_BUILD_EPOCH = 1796260000000;
 const APP_APPLICATION_ID = "id.kebonagung.rt17.wargakita";
 const APP_OWNER = "itsmefsw";
 const APP_PORTFOLIO_URL = "https://itsmefsw-portfolio.ai.studio/";
@@ -1498,7 +1519,7 @@ function setNawakMood(mood, soundType = "", resetMs = 4500) {
   const btn = document.getElementById("openNawakAIBtn");
   if (btn) btn.innerHTML = getNawakSvg(mood, "w-12 h-12");
   const topIc = document.getElementById("nawakTopLauncherIcon");
-  if (topIc) topIc.innerHTML = getNawakSvg(mood, "w-14 h-14");
+  if (topIc) topIc.innerHTML = getNawakSvg(mood, "w-6 h-6");
   if (resetMs > 0) {
     setTimeout(() => {
       if (state.nawakMood === mood) {
@@ -1506,7 +1527,7 @@ function setNawakMood(mood, soundType = "", resetMs = 4500) {
         const b = document.getElementById("openNawakAIBtn");
         if (b) b.innerHTML = getNawakSvg("idle", "w-12 h-12");
         const t = document.getElementById("nawakTopLauncherIcon");
-        if (t) t.innerHTML = getNawakSvg("idle", "w-14 h-14");
+        if (t) t.innerHTML = getNawakSvg("idle", "w-6 h-6");
       }
     }, resetMs);
   }
@@ -2094,15 +2115,47 @@ function applyMaterialPaletteCSS(isDark) {
       stroke: ${tokens.primaryContainer} !important;
     }
     html .wk-select-menu, html.wk-dark .wk-select-menu {
-      --wk-select-bg: ${tokens.surface}e0;
-      --wk-select-hover: ${tokens.accent}12;
-      --wk-select-press: ${tokens.accent}22;
-      --wk-select-active-bg: ${tokens.primaryContainer}d9;
+      --wk-select-bg: ${isDark ? (tokens.surfaceLow || tokens.surface) + "f2" : (tokens.surface || "#ffffff") + "f5"};
+      --wk-select-hover: ${tokens.accent}14;
+      --wk-select-press: ${tokens.accent}24;
+      --wk-select-active-bg: ${tokens.primaryContainer}e6;
       --wk-select-active-fg: ${tokens.onPrimaryContainer};
       border-color: ${tokens.border} !important;
       color: ${tokens.text} !important;
     }
   `;
+}
+
+function generateUuidV4() {
+  try {
+    if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  } catch (_) {}
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    return (c === "x" ? r : ((r & 0x3) | 0x8)).toString(16);
+  });
+}
+
+async function insertCashTransactionSafe(payload) {
+  const firstStatus = payload?.status || "posted";
+  let res = await db.from("cash_transactions").insert({ ...payload, status: firstStatus }).select("id").single();
+  if (res.error) {
+    const msg = String(res.error.message || "");
+    const code = String(res.error.code || "");
+    if (/cash_transactions_status_check|violates check constraint|row-level security|42501/i.test(msg + " " + code)) {
+      const altStatus = firstStatus === "posted" ? "valid" : "posted";
+      res = await db.from("cash_transactions").insert({ ...payload, status: altStatus }).select("id").single();
+    }
+  }
+  return res;
+}
+
+function formatDbActionError(err, fallback = "Terjadi kesalahan") {
+  const msg = String(err?.message || fallback);
+  if (/operator does not exist:\s*uuid\s*=\s*text|cash_transactions_status_check/i.test(msg)) {
+    return `${msg} — Jalankan migrasi supabase/012_fix_status_check_and_uuid_casts.sql di Supabase SQL Editor lalu coba lagi.`;
+  }
+  return msg;
 }
 
 function applyTheme(mode, paletteId) {
@@ -2314,7 +2367,7 @@ function openBlurSelectPicker(sel) {
   list.innerHTML = opts.map((o, i) => {
     const active = o.value === sel.value;
     const isDisabled = !!o.disabled;
-    return `<button type="button" role="option" aria-selected="${active ? "true" : "false"}" data-blur-opt="${i}" ${isDisabled ? "disabled" : ""} class="wk-select-item ${active ? "is-selected" : ""}"><span class="truncate w-full">${escHtml(o.textContent || "")}</span></button>`;
+    return `<button type="button" role="option" aria-selected="${active ? "true" : "false"}" data-blur-opt="${i}" ${isDisabled ? "disabled" : ""} class="wk-select-item ${active ? "is-selected" : ""}"><span class="truncate w-full pointer-events-none">${escHtml(o.textContent || "")}</span></button>`;
   }).join("");
 
   menu.appendChild(list);
@@ -2322,6 +2375,12 @@ function openBlurSelectPicker(sel) {
   document.body.appendChild(ov);
   sel.dataset.wkSelectOpen = "1";
   window.wkSyncBackState();
+
+  const settleMenu = () => {
+    if (!closed) menu.classList.add("is-settled");
+  };
+  menu.addEventListener("animationend", settleMenu, { once: true });
+  setTimeout(settleMenu, 185);
 
   let closed = false;
   const cleanupListeners = () => {
@@ -2340,6 +2399,7 @@ function openBlurSelectPicker(sel) {
       return;
     }
     ov.classList.add("is-closing");
+    menu.classList.remove("is-settled");
     menu.classList.add("is-closing");
     setTimeout(() => { ov.remove(); window.wkSyncBackState(); }, 120);
   };
@@ -2363,56 +2423,101 @@ function openBlurSelectPicker(sel) {
   window.addEventListener("resize", onResize, { passive: true });
 
   ov.addEventListener("click", (e) => {
-    if (e.target === ov) {
-      if (Date.now() - openedAt < 100) return;
+    if (!menu.contains(e.target)) {
+      if (Date.now() - openedAt < 120) return;
       closeMenu(false);
     }
   });
 
+  let optTouchStartX = 0;
   let optTouchStartY = 0;
   let optTouchMoved = false;
+  let activeTouchBtn = null;
+  let lastTouchCommitTs = 0;
+
   const clearPressing = () => {
     list.querySelectorAll(".wk-select-item.is-pressing").forEach(el => el.classList.remove("is-pressing"));
   };
+
+  const commitBlurOption = (btn) => {
+    if (!btn || btn.disabled || closed) return;
+    clearPressing();
+    list.querySelectorAll(".wk-select-item.is-selected").forEach(el => {
+      el.classList.remove("is-selected");
+      el.setAttribute("aria-selected", "false");
+    });
+    btn.classList.add("is-selected");
+    btn.setAttribute("aria-selected", "true");
+    const idx = Number(btn.getAttribute("data-blur-opt"));
+    const chosen = opts[idx];
+    if (chosen) {
+      const changed = sel.value !== chosen.value;
+      sel.value = chosen.value;
+      if (changed) sel.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    window.__wkLastBlurSelectTs = Date.now();
+    setTimeout(() => closeMenu(false), 75);
+  };
+
   list.addEventListener("touchstart", (e) => {
     const pt = e.touches && e.touches[0];
+    optTouchStartX = pt ? pt.clientX : 0;
     optTouchStartY = pt ? pt.clientY : 0;
     optTouchMoved = false;
+    activeTouchBtn = e.target && e.target.closest ? e.target.closest("[data-blur-opt]") : null;
+    clearPressing();
+    if (activeTouchBtn && !activeTouchBtn.disabled) {
+      activeTouchBtn.classList.add("is-pressing");
+    }
   }, { passive: true });
+
   list.addEventListener("touchmove", (e) => {
     const pt = e.touches && e.touches[0];
-    if (pt && Math.abs(pt.clientY - optTouchStartY) > 6) {
+    if (pt && Math.hypot(pt.clientX - optTouchStartX, pt.clientY - optTouchStartY) > 8) {
       optTouchMoved = true;
+      activeTouchBtn = null;
       clearPressing();
     }
   }, { passive: true });
 
-  list.querySelectorAll("[data-blur-opt]").forEach(btn => {
-    btn.addEventListener("pointerdown", () => {
-      if (!btn.disabled && !optTouchMoved) btn.classList.add("is-pressing");
-    }, { passive: true });
-    btn.addEventListener("pointerup", () => btn.classList.remove("is-pressing"), { passive: true });
-    btn.addEventListener("pointercancel", () => btn.classList.remove("is-pressing"), { passive: true });
-    btn.addEventListener("pointerleave", () => btn.classList.remove("is-pressing"), { passive: true });
+  list.addEventListener("touchcancel", () => {
+    optTouchMoved = false;
+    activeTouchBtn = null;
+    clearPressing();
+  }, { passive: true });
 
-    btn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      if (btn.disabled) return;
-      list.querySelectorAll(".wk-select-item.is-selected").forEach(el => {
-        el.classList.remove("is-selected");
-        el.setAttribute("aria-selected", "false");
-      });
-      btn.classList.add("is-selected");
-      btn.setAttribute("aria-selected", "true");
-      const idx = Number(btn.getAttribute("data-blur-opt"));
-      const chosen = opts[idx];
-      if (chosen) {
-        const changed = sel.value !== chosen.value;
-        sel.value = chosen.value;
-        if (changed) sel.dispatchEvent(new Event("change", { bubbles: true }));
-      }
-      setTimeout(() => closeMenu(false), 55);
-    });
+  list.addEventListener("touchend", (e) => {
+    clearPressing();
+    if (optTouchMoved || !activeTouchBtn || activeTouchBtn.disabled) {
+      activeTouchBtn = null;
+      return;
+    }
+    if (Date.now() - openedAt < 100) {
+      activeTouchBtn = null;
+      return;
+    }
+    const targetBtn = activeTouchBtn;
+    activeTouchBtn = null;
+    lastTouchCommitTs = Date.now();
+    if (e.cancelable) e.preventDefault();
+    e.stopPropagation();
+    commitBlurOption(targetBtn);
+  });
+
+  list.addEventListener("mousedown", (e) => {
+    if (Date.now() - lastTouchCommitTs < 480) return;
+    const btn = e.target && e.target.closest ? e.target.closest("[data-blur-opt]") : null;
+    if (btn && !btn.disabled) btn.classList.add("is-pressing");
+  });
+
+  list.addEventListener("mouseup", () => clearPressing());
+  list.addEventListener("mouseleave", () => clearPressing());
+
+  list.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (Date.now() - lastTouchCommitTs < 480) return;
+    const btn = e.target && e.target.closest ? e.target.closest("[data-blur-opt]") : null;
+    commitBlurOption(btn);
   });
 
   const activeItem = list.querySelector(".wk-select-item.is-selected");
@@ -5310,80 +5415,73 @@ function renderLainnya() {
         ` : ''}
       </div>
 
-      <div class="flat-card p-4 sm:p-5 space-y-4 no-print">
-        <div class="flex items-center gap-2.5">
-          <span class="text-[#1d4ed8] shrink-0">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3a9 9 0 100 18 1.5 1.5 0 001.5-1.5v-.5a1.5 1.5 0 011.5-1.5h1.5a4.5 4.5 0 000-9A9 9 0 0012 3z"/><circle cx="7.5" cy="10.5" r="1" fill="currentColor"/><circle cx="10.5" cy="7.5" r="1" fill="currentColor"/><circle cx="14.5" cy="7.5" r="1" fill="currentColor"/></svg>
-          </span>
-          <h3 class="text-[15px] font-bold text-slate-800 leading-snug">Tema Dinamis Android 17 (Material You)</h3>
-        </div>
-
-        <div class="space-y-2">
-          <p class="text-xs font-medium text-slate-500">Mode Tampilan</p>
-          <div class="grid grid-cols-3 gap-2.5">
-            ${[
-              { id: "light", icon: IC.sun("w-4 h-4"), label: tr("theme_light") },
-              { id: "dark", icon: IC.moon("w-4 h-4"), label: tr("theme_dark") },
-              { id: "system", icon: `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>`, label: "Otomatis" }
-            ].map(th => {
-              const active = state.themeMode === th.id;
-              return `
-                <button type="button" data-theme-mode="${th.id}" class="py-3 px-2 rounded-2xl border transition flex flex-col items-center justify-center gap-1.5 text-xs font-semibold ${active ? 'm3-hero-tonal border-[#1d4ed8]' : 'm3-tonal-surface text-slate-700 hover:opacity-90'}">
-                  ${th.icon}
-                  <span class="whitespace-nowrap">${th.label}</span>
-                </button>
-              `;
-            }).join("")}
-          </div>
-        </div>
-
-        <div class="space-y-2">
-          <p class="text-xs font-medium text-slate-500">Palet Warna Dinamis</p>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            ${Object.values(MATERIAL_PALETTES).filter(pal => pal.id !== "dinamis" || !!getDeviceDynamicPaletteRaw()).map(pal => {
-              const isAct = activePalId === pal.id;
-              const previewSwatch = pal.id === "dinamis" ? (getDeviceDynamicPaletteRaw()?.accent || pal.swatch) : pal.swatch;
-              return `
-                <button type="button" data-theme-palette="${pal.id}" class="p-3 min-h-[56px] rounded-2xl border text-left flex items-center gap-3 transition ${isAct ? 'm3-hero-tonal border-[#1d4ed8]' : 'm3-tonal-surface hover:opacity-90'}">
-                  <span class="w-9 h-9 rounded-full shrink-0 flex items-center justify-center text-white shadow-sm" style="background:${previewSwatch}">
-                    ${isAct ? IC.check("w-4 h-4") : ''}
-                  </span>
-                  <div class="min-w-0 flex-1">
-                    <p class="text-xs font-bold leading-tight">${escHtml(pal.name)}</p>
-                    <p class="text-[11px] opacity-80 mt-0.5 leading-snug">${escHtml(pal.subtitle)}</p>
-                  </div>
-                </button>
-              `;
-            }).join("")}
-          </div>
-        </div>
-
-        <div class="p-2.5 pl-3.5 rounded-2xl m3-tonal-surface flex items-center justify-between gap-2">
-          <div class="min-w-0">
-            <p class="text-xs font-semibold text-slate-800 truncate">Efek Permukaan</p>
-            <p class="text-[10.5px] text-slate-500 truncate">Kaca Buram Ekspresif atau Solid Hemat Baterai</p>
-          </div>
-          <div class="inline-flex items-center gap-1 shrink-0">
-            <button type="button" data-glass-mode="on" class="px-3 min-h-[36px] rounded-full text-[11px] font-bold transition ${(state.glassMode || 'on') === 'on' ? 'm3-hero-tonal' : 'text-slate-500'}">Efek Kaca</button>
-            <button type="button" data-glass-mode="off" class="px-3 min-h-[36px] rounded-full text-[11px] font-bold transition ${state.glassMode === 'off' ? 'm3-hero-tonal' : 'text-slate-500'}">Hemat Baterai</button>
-          </div>
-        </div>
-
-        <div class="p-2.5 pl-3.5 rounded-2xl m3-tonal-surface flex items-center justify-between gap-2">
-          <div class="flex items-center gap-2.5 min-w-0">
+      <div class="flat-card p-4 sm:p-5 space-y-3.5 no-print">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
             <span class="text-[#1d4ed8] shrink-0">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 000 18M12 3a14 14 0 010 18"/></svg>
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3a9 9 0 100 18 1.5 1.5 0 001.5-1.5v-.5a1.5 1.5 0 011.5-1.5h1.5a4.5 4.5 0 000-9A9 9 0 0012 3z"/><circle cx="7.5" cy="10.5" r="1" fill="currentColor"/><circle cx="10.5" cy="7.5" r="1" fill="currentColor"/><circle cx="14.5" cy="7.5" r="1" fill="currentColor"/></svg>
             </span>
-            <span class="text-xs font-semibold text-slate-800 truncate">${tr("lang_title")}</span>
+            <h3 class="text-[15px] font-bold text-slate-800 leading-snug truncate">Tema</h3>
           </div>
-          <div class="inline-flex items-center gap-1 shrink-0">
+          <div class="flex items-center gap-1.5 shrink-0">
+            <div class="p-1 rounded-full m3-tonal-surface border inline-flex items-center gap-0.5">
+              ${[
+                { code: "id", label: "ID" },
+                { code: "en", label: "EN" },
+                { code: "jv", label: "JV" }
+              ].map(l => `
+                <button type="button" data-lang-pick="${l.code}" class="px-2.5 h-7 rounded-full text-[11px] font-bold transition whitespace-nowrap ${state.lang === l.code ? 'm3-hero-tonal shadow-sm' : 'text-slate-500 hover:text-slate-800'}">${l.label}</button>
+              `).join("")}
+            </div>
+            <button id="cycleThemeModeBtn" type="button" title="Ganti Mode Tampilan (${state.themeMode === 'dark' ? 'Gelap' : (state.themeMode === 'light' ? 'Terang' : 'Otomatis')})" class="w-9 h-9 rounded-full m3-tonal-surface border flex items-center justify-center text-slate-700 hover:opacity-90 active:scale-95 transition">
+              ${state.themeMode === 'dark'
+                ? IC.moon("w-4 h-4")
+                : (state.themeMode === 'light'
+                  ? IC.sun("w-4 h-4")
+                  : `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>`)}
+            </button>
+          </div>
+        </div>
+
+        ${(() => {
+          const palList = Object.values(MATERIAL_PALETTES).filter(pal => pal.id !== "dinamis" || !!getDeviceDynamicPaletteRaw());
+          const colCls = palList.length >= 5 ? "grid-cols-5" : "grid-cols-4";
+          const shortNames = { dinamis: "Dinamis", samudra: "Samudra", zamrud: "Zamrud", violet: "Violet", koral: "Koral" };
+          return `
+            <div class="rounded-[26px] px-2.5 py-3.5 m3-tonal-surface border">
+              <div class="grid ${colCls} gap-1 items-start">
+                ${palList.map(pal => {
+                  const isAct = activePalId === pal.id;
+                  const cMain = pal.id === "dinamis" ? (getDeviceDynamicPaletteRaw()?.accent || pal.swatch) : pal.swatch;
+                  const cSoft = pal.id === "dinamis" ? (getDeviceDynamicPaletteRaw()?.secondary || "#60a5fa") : (pal.chartColors?.[1] || pal.light?.secondary || pal.swatch);
+                  const lbl = shortNames[pal.id] || pal.name.split(" ")[0];
+                  return `
+                    <button type="button" data-theme-palette="${pal.id}" class="wk-theme-swatch-btn flex flex-col items-center gap-1.5 py-0.5 rounded-2xl focus:outline-none">
+                      <span class="wk-theme-swatch-ring ${isAct ? 'active' : ''}">
+                        <span class="w-10 h-10 sm:w-11 sm:h-11 rounded-full block shadow-sm" style="background: linear-gradient(135deg, ${cMain} 0%, ${cSoft} 100%);"></span>
+                      </span>
+                      <span class="text-[11px] leading-tight truncate max-w-full px-0.5 ${isAct ? 'font-bold text-slate-800' : 'font-medium text-slate-500'}">${escHtml(lbl)}</span>
+                    </button>
+                  `;
+                }).join("")}
+              </div>
+            </div>
+          `;
+        })()}
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+          <div class="p-1 rounded-full m3-tonal-surface border inline-flex items-center gap-0.5">
             ${[
-              { code: "id", label: "ID" },
-              { code: "en", label: "EN" },
-              { code: "jv", label: "JV" }
-            ].map(l => `
-              <button type="button" data-lang-pick="${l.code}" class="px-3 h-9 rounded-full text-[11px] font-bold transition whitespace-nowrap ${state.lang === l.code ? 'm3-hero-tonal' : 'text-slate-500 hover:text-slate-800'}">${l.label}</button>
+              { id: "light", label: tr("theme_light") },
+              { id: "dark", label: tr("theme_dark") },
+              { id: "system", label: "Otomatis" }
+            ].map(th => `
+              <button type="button" data-theme-mode="${th.id}" class="px-2.5 h-8 rounded-full text-[11px] font-semibold transition whitespace-nowrap ${state.themeMode === th.id ? 'm3-hero-tonal shadow-sm font-bold' : 'text-slate-500'}">${th.label}</button>
             `).join("")}
+          </div>
+          <div class="p-1 rounded-full m3-tonal-surface border inline-flex items-center gap-0.5">
+            <button type="button" data-glass-mode="on" class="px-2.5 h-8 rounded-full text-[11px] font-semibold transition whitespace-nowrap ${(state.glassMode || 'on') === 'on' ? 'm3-hero-tonal shadow-sm font-bold' : 'text-slate-500'}">Kaca</button>
+            <button type="button" data-glass-mode="off" class="px-2.5 h-8 rounded-full text-[11px] font-semibold transition whitespace-nowrap ${state.glassMode === 'off' ? 'm3-hero-tonal shadow-sm font-bold' : 'text-slate-500'}">Solid</button>
           </div>
         </div>
       </div>
@@ -8423,7 +8521,7 @@ function showNawakAIModal(originX = 0, originY = 120) {
     { label: "Data Janda", q: "Ada berapa janda di RT 17?" },
     { label: "Export Warga", q: "__OPEN_EXPORT__" },
     { label: "Ringkasan Kas", q: "Rangkum kondisi kas & pemasukan RT bulan ini" },
-    { label: "Pertumbuhan Kas", q: "Rekap pertumbuhan kas bulan ini dibanding bulan lalu" },
+    { label: "Pertumbuhan", q: "Rekap pertumbuhan kas bulan ini dibanding bulan lalu" },
     { label: "Cek Tunggakan", q: "Siapa saja KK yang belum lunas bulan ini?" },
     { label: "Kartu Ultah", q: "__OPEN_BDAY_CARD__" }
   ];
@@ -8594,9 +8692,9 @@ function showNawakAIModal(originX = 0, originY = 120) {
 
     const composerHtml = `
       ${msgs.length > 0 ? `
-        <div class="flex gap-1.5 overflow-x-auto pb-0.5">
+        <div class="nawak-chip-rail flex gap-1.5 overflow-x-auto pb-0.5 pr-4">
           ${chips.map(c => `
-            <button type="button" data-nawak-q="${escHtml(c.q)}" class="h-8 px-3.5 rounded-full border text-[11.5px] font-semibold whitespace-nowrap shrink-0 transition hover:border-[#3b82f6]/50" style="background: var(--ng-user-bubble); border-color: var(--ng-border); color: var(--ng-text);">${escHtml(c.label)}</button>
+            <button type="button" data-nawak-q="${escHtml(c.q)}" class="h-8 px-3 rounded-full border text-[11px] font-semibold whitespace-nowrap shrink-0 transition active:scale-95 hover:border-[#3b82f6]/50" style="background: var(--ng-user-bubble); border-color: var(--ng-border); color: var(--ng-text);">${escHtml(c.label)}</button>
           `).join("")}
         </div>
       ` : ''}
@@ -8665,7 +8763,7 @@ function showNawakAIModal(originX = 0, originY = 120) {
               <span id="nawakVoiceLiveText" class="text-[11.5px] font-medium truncate max-w-[110px]" style="color: var(--ng-done-step);">${draftInputText ? draftInputText.replace(/</g, "&lt;") : ""}</span>
             </div>
           ` : `
-            <textarea id="nawakInput" rows="1" placeholder="${isBusy ? 'NawakAI sedang memproses...' : 'Tanya NawakAI...'}" class="flex-1 min-w-0 bg-transparent px-1.5 py-1.5 text-[13.5px] leading-snug max-h-[110px] overflow-y-auto resize-none focus:outline-none" style="color: var(--ng-text);">${draftInputText.replace(/</g, "&lt;")}</textarea>
+            <textarea id="nawakInput" rows="1" enterkeyhint="enter" placeholder="${isBusy ? 'NawakAI sedang memproses...' : 'Tanya NawakAI...'}" class="flex-1 min-w-0 bg-transparent px-1.5 py-1.5 text-[13.5px] leading-snug max-h-[120px] overflow-y-auto resize-none focus:outline-none" style="color: var(--ng-text);">${draftInputText.replace(/</g, "&lt;")}</textarea>
           `}
 
           ${isVoiceListening ? `
@@ -8696,17 +8794,16 @@ function showNawakAIModal(originX = 0, originY = 120) {
     if (!existingShell) {
       openModal(`
         <div id="nawakPopupShell" class="nawak-pop-in relative w-full sm:w-[calc(100%-24px)] max-w-md mx-auto self-end sm:self-center sm:my-auto" style="--nw-ox:${originX}px; --nw-oy:${originY}px;">
-          <div class="absolute -top-6 left-1/2 -translate-x-1/2 z-20 pointer-events-none">
-            <div id="nawakTopLauncherIcon" class="w-12 h-12 flex items-center justify-center drop-shadow-md">
-              ${getNawakSvg(state.nawakMood || "idle", "w-12 h-12")}
-            </div>
-          </div>
-
           <div class="nawak-gemini-modal wk-bottom-sheet w-full px-4 pt-3 pb-[max(14px,var(--wk-inset-bottom))] sm:px-5 flex flex-col h-[min(calc(var(--vvh,100dvh)-54px),700px)] shadow-2xl overflow-hidden box-border" style="border-color: var(--ng-border);">
-            <div class="wk-sheet-handle sm:hidden mt-1 mb-1"></div>
+            <div class="wk-sheet-handle sm:hidden mt-0.5 mb-2 shrink-0"></div>
             <div class="relative flex items-center justify-between pb-2.5 shrink-0 min-h-[44px]">
               <button id="nawakClearBtn" type="button" title="Kembali ke Beranda NawakAI" class="w-9 h-9 rounded-full flex items-center justify-center z-10 transition" style="background: var(--ng-user-bubble); color: var(--ng-text);">${IC.refresh("w-4 h-4")}</button>
-              <span class="pointer-events-none text-[11px] font-bold px-3 py-1 rounded-full border whitespace-nowrap" style="background: var(--ng-user-bubble); border-color: var(--ng-border); color: var(--ng-done-step);">NawakAI • RT 17</span>
+              <div class="pointer-events-none inline-flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full border" style="background: var(--ng-user-bubble); border-color: var(--ng-border);">
+                <div id="nawakTopLauncherIcon" class="w-6 h-6 flex items-center justify-center shrink-0">
+                  ${getNawakSvg(state.nawakMood || "idle", "w-6 h-6")}
+                </div>
+                <span class="text-[11.5px] font-bold whitespace-nowrap" style="color: var(--ng-done-step);">NawakAI • RT 17</span>
+              </div>
               <button id="closeModalBtn" type="button" title="Tutup Sheet" class="w-9 h-9 rounded-full flex items-center justify-center z-10 transition" style="background: var(--ng-user-bubble); color: var(--ng-text);">${IC.close("w-4 h-4")}</button>
             </div>
 
@@ -8954,7 +9051,7 @@ function showNawakAIModal(originX = 0, originY = 120) {
     };
 
     const askQuestion = async (text) => {
-      if (Date.now() - openedAt < 320) return;
+      if (Date.now() - openedAt < 100) return;
       const clean = String(text || "").trim();
       const att = pendingAttachment;
       if (!clean && !att) return;
@@ -9596,7 +9693,7 @@ function showNawakAIModal(originX = 0, originY = 120) {
             });
             const pItems = unpaidDues.map(d => ({ due_id: d.id, amount: Number(d._remaining || 0) })).filter(x => x.amount > 0);
             if (!pItems.length) continue;
-            const batchKey = "WK-AI-B-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7);
+            const batchKey = generateUuidV4();
             const { error: bErr } = await db.rpc("record_payments_batch_atomic", {
               p_household_id: h.id, p_items: pItems, p_method: "Tunai", p_idempotency_key: batchKey, p_notes: payNotes
             });
@@ -9605,13 +9702,13 @@ function showNawakAIModal(originX = 0, originY = 120) {
                 for (const item of pItems) {
                   const { error: sErr } = await db.rpc("record_payment_atomic", {
                     p_household_id: h.id, p_due_id: item.due_id, p_amount: item.amount, p_method: "Tunai",
-                    p_idempotency_key: "WK-AI-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7),
+                    p_idempotency_key: generateUuidV4(),
                     p_notes: payNotes
                   });
-                  if (sErr) throw sErr;
+                  if (sErr) throw new Error(formatDbActionError(sErr));
                 }
               } else {
-                throw bErr;
+                throw new Error(formatDbActionError(bErr));
               }
             }
             doneKK++;
@@ -9702,7 +9799,7 @@ function showNawakAIModal(originX = 0, originY = 120) {
           const dbMethod = act.method === "QRIS" ? "QRIS" : (act.method === "Transfer" ? "Transfer" : "Tunai");
           const actorDisplay = state.profile?.display_name || "Admin RT";
           const payNotes = `[Petugas: ${actorDisplay}] [Dicatat via NawakAI]` + (!perms.canApprove ? " [PENDING_APPROVAL]" : "");
-          const idempKey = "NWK-B-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7);
+          const idempKey = generateUuidV4();
           let payId = null;
           const { data: batchRes, error: batchErr } = await db.rpc("record_payments_batch_atomic", {
             p_household_id: act.householdId,
@@ -9719,14 +9816,14 @@ function showNawakAIModal(originX = 0, originY = 120) {
                   p_due_id: al.due_id,
                   p_amount: al.amount,
                   p_method: dbMethod,
-                  p_idempotency_key: "NWK-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7),
+                  p_idempotency_key: generateUuidV4(),
                   p_notes: payNotes
                 });
-                if (sErr) throw sErr;
+                if (sErr) throw new Error(formatDbActionError(sErr));
                 if (pid) payId = pid;
               }
             } else {
-              throw batchErr;
+              throw new Error(formatDbActionError(batchErr));
             }
           } else {
             payId = batchRes?.payment_id || null;
@@ -9747,8 +9844,8 @@ function showNawakAIModal(originX = 0, originY = 120) {
           const todayIso = act.transaction_date || getWibTodayIso();
           const refNo = "NWK-KAS-" + Date.now().toString(36).toUpperCase();
           const actorDisplay = state.profile?.display_name || "Admin RT";
-          const idempKey = (typeof crypto !== "undefined" && crypto.randomUUID) ? crypto.randomUUID() : ("NWK-KAS-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7));
-          const { error: txErr } = await db.from("cash_transactions").insert({
+          const idempKey = generateUuidV4();
+          const { error: txErr } = await insertCashTransactionSafe({
             transaction_type: act.transaction_type || "expense",
             category: act.category || "Operasional RT",
             amount: Number(act.amount || 0),
@@ -9756,14 +9853,14 @@ function showNawakAIModal(originX = 0, originY = 120) {
             payment_method: act.method || "Tunai",
             reference_number: refNo,
             idempotency_key: idempKey,
-            status: "valid",
+            status: "posted",
             description: `${act.description || "Transaksi Kas"} [Petugas: ${actorDisplay}]`,
             created_by: state.profile?.id,
             approval_status: isApprRole ? "approved" : "pending",
             approved_by: isApprRole ? state.profile?.id : null,
             approved_at: isApprRole ? new Date().toISOString() : null
           });
-          if (txErr) throw txErr;
+          if (txErr) throw new Error(formatDbActionError(txErr));
           await logUserActivity("Catat Kas via NawakAI", "cash_transactions", null, `${act.category} • ${formatRp(act.amount)}`);
           await loadAllData(true);
           msg.confirmAction = null;
@@ -9904,7 +10001,7 @@ function showNawakAIModal(originX = 0, originY = 120) {
     if (inp) {
       inp.addEventListener("input", () => { draftInputText = inp.value; autoGrowNawak(); });
       inp.addEventListener("keydown", (ev) => {
-        if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing) {
+        if (ev.key === "Enter" && (ev.ctrlKey || ev.metaKey) && !ev.isComposing) {
           ev.preventDefault();
           const btn = document.getElementById("nawakSendBtn");
           if (btn) btn.click();
@@ -9993,77 +10090,80 @@ function showNotificationsModal() {
     const liveList = (state.liveNotifications || []).filter(isInfoWargaNotif);
     const activeTab = state.notifModalTab || "live";
     return `
-      <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 space-y-3.5 shadow-xl max-h-[86vh] overflow-y-auto">
-        <div class="flex items-center justify-between gap-2">
+      <div class="wk-bottom-sheet w-full max-w-md px-4 pt-3 pb-[max(20px,var(--wk-inset-bottom))] sm:p-5 space-y-3.5 shadow-2xl max-h-[min(calc(var(--vvh,100dvh)-56px),680px)] flex flex-col overflow-hidden box-border">
+        <div class="wk-sheet-handle sm:hidden mt-0.5 mb-0.5 shrink-0"></div>
+        <div class="flex items-center justify-between gap-2 shrink-0">
           <div class="min-w-0">
-            <h3 class="text-base font-bold text-slate-800 inline-flex items-center gap-1.5">${IC.bell("w-4 h-4 text-[#1d4ed8]")} Pusat Notifikasi RT 17</h3>
+            <h3 class="text-base font-bold text-slate-800 inline-flex items-center gap-2">${IC.bell("w-4 h-4 text-[#1d4ed8]")} Pusat Notifikasi RT 17</h3>
             <p class="text-[11px] text-slate-500 mt-0.5">${state.wsConnected ? `WebSocket Aktif • ${Math.max(1, state.wsActiveClients || 1)} perangkat` : "Siaran lingkungan & approval kas"}</p>
           </div>
-          <button id="closeModalBtn" type="button" class="w-9 h-9 rounded-2xl m3-tonal-surface text-slate-500 hover:text-slate-800 flex items-center justify-center shrink-0">✕</button>
+          <button id="closeModalBtn" type="button" aria-label="Tutup" class="w-9 h-9 rounded-full m3-tonal-surface border text-slate-600 hover:text-slate-900 flex items-center justify-center shrink-0 transition active:scale-95">✕</button>
         </div>
 
-        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl m3-tonal-surface text-xs">
-          <button type="button" data-notif-tab="live" class="h-9 rounded-xl font-semibold transition flex items-center justify-center gap-1.5 ${activeTab === 'live' ? 'm3-hero-tonal shadow-sm' : 'text-slate-600'}">
+        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl m3-tonal-surface border text-xs shrink-0">
+          <button type="button" data-notif-tab="live" class="h-10 rounded-xl font-semibold transition flex items-center justify-center gap-1.5 ${activeTab === 'live' ? 'm3-hero-tonal shadow-sm font-bold' : 'text-slate-600'}">
             <span>Info Warga</span>
-            <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-white/80 text-slate-700 wk-num">${liveList.length}</span>
+            <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold wk-num ${activeTab === 'live' ? 'btn-accent' : 'm3-tonal-surface text-slate-600'}">${liveList.length}</span>
           </button>
-          <button type="button" data-notif-tab="approval" class="h-9 rounded-xl font-semibold transition flex items-center justify-center gap-1.5 ${activeTab === 'approval' ? 'm3-hero-tonal shadow-sm' : 'text-slate-600'}">
+          <button type="button" data-notif-tab="approval" class="h-10 rounded-xl font-semibold transition flex items-center justify-center gap-1.5 ${activeTab === 'approval' ? 'm3-hero-tonal shadow-sm font-bold' : 'text-slate-600'}">
             <span>Approval Kas</span>
-            <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold ${pending.length > 0 ? 'bg-amber-500 text-white' : 'bg-white/80 text-slate-700'} wk-num">${pending.length}</span>
+            <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold wk-num ${pending.length > 0 ? 'bg-amber-500 text-white' : (activeTab === 'approval' ? 'btn-accent' : 'm3-tonal-surface text-slate-600')}">${pending.length}</span>
           </button>
         </div>
 
-        ${activeTab === "live" ? `
-          <div class="flex items-center justify-between gap-2">
-            <p class="text-[11px] font-semibold text-slate-500">Siaran Real-Time Lingkungan</p>
-            ${perms.canBroadcastInfo ? `<button id="openBroadcastFromNotifBtn" type="button" class="px-3 h-8 rounded-xl btn-accent text-[11px] font-semibold whitespace-nowrap">+ Siarkan Info Baru</button>` : ""}
-          </div>
-          ${liveList.length === 0 ? `
-            <div class="p-5 rounded-2xl m3-tonal-surface text-xs text-slate-500 text-center space-y-1">
-              <p class="font-semibold text-slate-700">Belum ada siaran info warga</p>
-              <p class="text-[11px]">Info ronda, kerja bakti, agenda kegiatan, dan pengumuman RT akan tampil langsung di sini.</p>
+        <div class="flex-1 min-h-0 overflow-y-auto space-y-3 pr-0.5 pb-1">
+          ${activeTab === "live" ? `
+            <div class="flex items-center justify-between gap-2">
+              <p class="text-[11.5px] font-semibold text-slate-500">Siaran Real-Time Lingkungan</p>
+              ${perms.canBroadcastInfo ? `<button id="openBroadcastFromNotifBtn" type="button" class="px-3.5 min-h-[38px] rounded-full btn-accent text-[11px] font-semibold whitespace-nowrap">+ Siarkan Info Baru</button>` : ""}
             </div>
-          ` : `
-            <div class="space-y-2">
-              ${liveList.map(n => {
-                const meta = getNotifTypeMeta(n.type);
-                const tm = n.createdAt ? new Date(n.createdAt).toLocaleString("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
-                return `
-                  <div class="p-3 rounded-2xl m3-tonal-surface flex items-start gap-2.5 text-xs">
-                    <div class="w-9 h-9 rounded-2xl border flex items-center justify-center shrink-0 ${meta.cls}">${meta.icon}</div>
-                    <div class="min-w-0 flex-1 space-y-0.5">
-                      <div class="flex items-center justify-between gap-2">
-                        <span class="text-[10px] font-bold uppercase tracking-wide text-[#1d4ed8]">${escHtml(meta.label)}</span>
-                        <span class="text-[10px] text-slate-400 shrink-0">${escHtml(tm)}</span>
-                      </div>
-                      <p class="font-bold text-slate-800 leading-snug">${escHtml(n.title || "")}</p>
-                      ${n.body ? `<p class="text-[11px] text-slate-600 leading-relaxed whitespace-pre-line">${escHtml(n.body)}</p>` : ""}
-                      <p class="text-[10px] text-slate-400 pt-0.5">Oleh: ${escHtml(n.sender || "Pengurus RT 17")}</p>
-                    </div>
-                  </div>
-                `;
-              }).join("")}
-            </div>
-          `}
-        ` : `
-          ${pending.length === 0 ? `<div class="p-4 rounded-2xl m3-tonal-surface text-xs text-slate-500 text-center">Tidak ada transaksi menunggu persetujuan.</div>` : pending.map(tx => `
-            <div class="wk-approval-card p-3.5 space-y-2.5 text-xs">
-              <div class="flex justify-between items-start gap-3">
-                <div class="min-w-0">
-                  <p class="font-bold text-slate-800 leading-snug">${escHtml(tx._title)}</p>
-                  <p class="text-[11px] text-slate-500 mt-0.5">${escHtml(tx._catLabel)} • ${escHtml(tx._method)}</p>
-                </div>
-                <span class="font-extrabold text-[13px] shrink-0 wk-num ${tx.transaction_type === 'income' ? 'text-emerald-500' : 'text-rose-500'}">${formatRp(tx.amount)}</span>
+            ${liveList.length === 0 ? `
+              <div class="p-5 rounded-2xl m3-tonal-surface border text-xs text-slate-500 text-center space-y-1">
+                <p class="font-semibold text-slate-700">Belum ada siaran info warga</p>
+                <p class="text-[11px]">Info ronda, kerja bakti, agenda kegiatan, dan pengumuman RT akan tampil langsung di sini.</p>
               </div>
-              ${perms.canApprove ? `
-                <div class="flex gap-2 pt-0.5">
-                  <button type="button" data-modal-approve="${tx.id}" class="flex-1 h-9 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold transition"><span class="inline-flex items-center justify-center gap-1.5">${IC.check("w-3.5 h-3.5")} Approve</span></button>
-                  <button type="button" data-modal-reject="${tx.id}" class="flex-1 h-9 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold transition"><span class="inline-flex items-center justify-center gap-1.5">${IC.close("w-3.5 h-3.5")} Reject</span></button>
+            ` : `
+              <div class="space-y-2.5">
+                ${liveList.map(n => {
+                  const meta = getNotifTypeMeta(n.type);
+                  const tm = n.createdAt ? new Date(n.createdAt).toLocaleString("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+                  return `
+                    <div class="p-3.5 rounded-2xl m3-tonal-surface border flex items-start gap-3 text-xs">
+                      <div class="w-9 h-9 rounded-2xl border flex items-center justify-center shrink-0 ${meta.cls}">${meta.icon}</div>
+                      <div class="min-w-0 flex-1 space-y-0.5">
+                        <div class="flex items-center justify-between gap-2">
+                          <span class="text-[10px] font-bold uppercase tracking-wide text-[#1d4ed8]">${escHtml(meta.label)}</span>
+                          <span class="text-[10px] text-slate-400 shrink-0">${escHtml(tm)}</span>
+                        </div>
+                        <p class="font-bold text-slate-800 leading-snug">${escHtml(n.title || "")}</p>
+                        ${n.body ? `<p class="text-[11.5px] text-slate-600 leading-relaxed whitespace-pre-line">${escHtml(n.body)}</p>` : ""}
+                        <p class="text-[10px] text-slate-400 pt-1">Oleh: ${escHtml(n.sender || "Pengurus RT 17")}</p>
+                      </div>
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+            `}
+          ` : `
+            ${pending.length === 0 ? `<div class="p-5 rounded-2xl m3-tonal-surface border text-xs text-slate-500 text-center">Tidak ada transaksi menunggu persetujuan.</div>` : pending.map(tx => `
+              <div class="wk-approval-card p-3.5 space-y-2.5 text-xs">
+                <div class="flex justify-between items-start gap-3">
+                  <div class="min-w-0">
+                    <p class="font-bold text-slate-800 leading-snug">${escHtml(tx._title)}</p>
+                    <p class="text-[11px] text-slate-500 mt-0.5">${escHtml(tx._catLabel)} • ${escHtml(tx._method)}</p>
+                  </div>
+                  <span class="font-extrabold text-[13px] shrink-0 wk-num ${tx.transaction_type === 'income' ? 'text-emerald-500' : 'text-rose-500'}">${formatRp(tx.amount)}</span>
                 </div>
-              ` : `<p class="text-[11px] text-[#3b82f6] font-semibold">Menunggu persetujuan Pak RT &amp; Wakil RT.</p>`}
-            </div>
-          `).join("")}
-        `}
+                ${perms.canApprove ? `
+                  <div class="flex gap-2 pt-0.5">
+                    <button type="button" data-modal-approve="${tx.id}" class="flex-1 h-9 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold transition"><span class="inline-flex items-center justify-center gap-1.5">${IC.check("w-3.5 h-3.5")} Approve</span></button>
+                    <button type="button" data-modal-reject="${tx.id}" class="flex-1 h-9 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold transition"><span class="inline-flex items-center justify-center gap-1.5">${IC.close("w-3.5 h-3.5")} Reject</span></button>
+                  </div>
+                ` : `<p class="text-[11px] text-[#3b82f6] font-semibold">Menunggu persetujuan Pak RT &amp; Wakil RT.</p>`}
+              </div>
+            `).join("")}
+          `}
+        </div>
       </div>
     `;
   }
@@ -11541,7 +11641,7 @@ function showPaymentModal(preselectKKId) {
         uploadedUrl = await uploadReceiptToSupabase(state.receiptPreviewDataUrl, storagePath);
       }
       const notes = [rawMethod === "QRIS" ? `QRIS a.n. ${getUserQrisConfig().ownerUpper}` : rawMethod, "Petugas: " + collector, state.receiptFileName ? "Bukti: " + state.receiptFileName : "", uploadedUrl ? "BuktiURL: " + uploadedUrl : "", !perms.canApprove ? "[PENDING_APPROVAL]" : ""].filter(Boolean).join(" | ");
-      const batchKey = "WK-B-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7);
+      const batchKey = generateUuidV4();
       let payId = null;
       const { data: batchRes, error: batchErr } = await db.rpc("record_payments_batch_atomic", {
         p_household_id: selectedKKId,
@@ -11558,17 +11658,17 @@ function showPaymentModal(preselectKKId) {
               p_due_id: item.due_id,
               p_amount: item.amount,
               p_method: dbMethod,
-              p_idempotency_key: "WK-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7),
+              p_idempotency_key: generateUuidV4(),
               p_notes: notes
             });
-            if (singleErr) return showToast("Gagal: " + singleErr.message);
+            if (singleErr) return showToast("Gagal: " + formatDbActionError(singleErr));
             if (pid) {
               payId = pid;
               if (state.receiptPreviewDataUrl) saveReceiptLocal(pid, state.receiptFileName, state.receiptPreviewDataUrl);
             }
           }
         } else {
-          return showToast("Gagal: " + batchErr.message);
+          return showToast("Gagal: " + formatDbActionError(batchErr));
         }
       } else {
         payId = batchRes?.payment_id || null;
@@ -11716,16 +11816,20 @@ function showAddCashModal() {
         cashUploadedUrl = await uploadReceiptToSupabase(cashReceiptUrl, storagePath);
       }
       const fullDesc = [desc, cashCollector ? `[Petugas: ${cashCollector}]` : "", cashUploadedUrl ? `[BuktiURL: ${cashUploadedUrl}]` : ""].filter(Boolean).join(" ");
-      const { data: txRow, error } = await db.from("cash_transactions").insert({
-        transaction_type: cashType, category: catSel.value, description: fullDesc, amount: amt,
-        reference_number: refNum, idempotency_key: (crypto.randomUUID ? crypto.randomUUID() : undefined),
-        status: "valid",
+      const { data: txRow, error } = await insertCashTransactionSafe({
+        transaction_type: cashType,
+        category: catSel.value,
+        description: fullDesc,
+        amount: amt,
+        reference_number: refNum,
+        idempotency_key: generateUuidV4(),
+        status: "posted",
         approval_status: autoApprove ? "approved" : "pending",
         approved_by: autoApprove ? state.session.user.id : null,
         approved_at: autoApprove ? new Date().toISOString() : null,
         created_by: state.session.user.id
-      }).select("id").single();
-      if (error) return showToast("Gagal: " + error.message);
+      });
+      if (error) return showToast("Gagal: " + formatDbActionError(error));
       if (cashReceiptUrl) saveReceiptLocal(refNum, cashReceiptName, cashReceiptUrl);
       await logUserActivity(`Catat ${cashType === 'income' ? 'Pemasukan' : 'Pengeluaran'} Kas: ${desc}`, "cash_transactions", txRow?.id, `${catSel.value} • ${formatRp(amt)} (${autoApprove ? 'Approved' : 'Pending Approval'})`);
       closeModal(); showToast(autoApprove ? "Transaksi dicatat & langsung disetujui." : "Transaksi diajukan. Menunggu persetujuan Pak RT & Wakil RT."); await loadAllData(true);
@@ -13564,6 +13668,16 @@ function bindScreenEvents() {
       render();
     };
   });
+  const cycThemeBtn = document.getElementById("cycleThemeModeBtn");
+  if (cycThemeBtn) {
+    cycThemeBtn.onclick = () => {
+      const order = ["light", "dark", "system"];
+      const next = order[(order.indexOf(state.themeMode || "system") + 1) % order.length];
+      applyTheme(next, state.themePalette);
+      render();
+      showToast(`Mode tampilan: ${next === "dark" ? "Gelap" : (next === "light" ? "Terang" : "Otomatis Sistem")}`);
+    };
+  }
   document.querySelectorAll("[data-theme-mode]").forEach(btn => {
     btn.onclick = () => {
       applyTheme(btn.getAttribute("data-theme-mode"), state.themePalette);
