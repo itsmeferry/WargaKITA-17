@@ -1,3 +1,14 @@
+## [1.17.8] — 2026-12-03 (`applicationId = id.kebonagung.rt17.wargakita`, `versionCode = 38`, Owner: `itsmefsw`)
+
+- **Detail Aplikasi:** Application ID `id.kebonagung.rt17.wargakita` • Owner `itsmefsw` (hyperlink ke portofolio `https://itsmefsw-portfolio.ai.studio/`)
+
+### Pusat Notifikasi Android 17 (Swipe Hapus & Bersihkan) & Carry-Over Saldo Kas RT Otomatis
+- **Pusat Notifikasi Full Android 17 Material 3 Expressive (`showNotificationsModal`):**
+  - Menghapus label *"Siaran Real-Time Lingkungan"* dan tombol *"+ Siarkan Info Baru"* dari dalam Pusat Notifikasi agar tampilan fokus dan bersih.
+  - Memperbaiki badge jumlah notifikasi (`.wk-notif-badge`) menjadi pill bulat proporsional tanpa melar vertikal.
+  - Menambahkan gestur **swipe horizontal (kiri/kanan)** untuk menghapus notifikasi satu per satu (lengkap dengan latar aksi hapus dan tombol `✕` aksesibilitas) serta tombol **"Bersihkan"** untuk menghapus seluruh daftar notifikasi secara permanen di perangkat.
+- **Logika Saldo Awal Carry-Over Otomatis (`resolvePeriodOpeningBalance`):** Saldo Awal bulan aktif kini otomatis melanjutkan saldo akhir bulan sebelumnya (berbasis *anchor* `cash_opening_balances` terakhir ditambah akumulasi pemasukan dikurangi pengeluaran *approved* hingga awal bulan berjalan), serta menyelaraskan grafik donat **Pemasukan per Kategori** (`getGlobalSummary`) agar akurat menghitung pemasukan bulan terpilih.
+
 ## [1.17.7] — 2026-12-03 (`applicationId = id.kebonagung.rt17.wargakita`, `versionCode = 37`, Owner: `itsmefsw`)
 
 - **Detail Aplikasi:** Application ID `id.kebonagung.rt17.wargakita` • Owner `itsmefsw` (hyperlink ke portofolio `https://itsmefsw-portfolio.ai.studio/`)

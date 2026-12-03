@@ -632,6 +632,94 @@
       background: var(--md-primary-container, rgba(37, 99, 235, 0.12));
     }
     .wk-theme-swatch-btn:active .wk-theme-swatch-ring { transform: scale(0.92); }
+    .wk-notif-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 22px;
+      height: 22px;
+      padding: 0 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      line-height: 1;
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+      background: var(--md-sys-color-surface-container-highest);
+      color: var(--md-sys-color-on-surface-variant);
+      transition: background-color 160ms ease, color 160ms ease, transform 160ms var(--motion-spring);
+    }
+    .wk-notif-badge.is-active {
+      background: var(--md-sys-color-primary);
+      color: var(--md-sys-color-on-primary);
+    }
+    .wk-notif-badge.is-alert {
+      background: #f59e0b;
+      color: #ffffff;
+    }
+    .wk-notif-swipe-wrap {
+      position: relative;
+      overflow: hidden;
+      border-radius: 22px;
+      transition: max-height 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 190ms ease, margin 240ms ease;
+    }
+    .wk-notif-swipe-bg {
+      position: absolute;
+      inset: 0;
+      border-radius: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 18px;
+      background: rgba(239, 68, 68, 0.14);
+      color: #dc2626;
+      font-size: 11.5px;
+      font-weight: 700;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 120ms ease;
+    }
+    html.wk-dark .wk-notif-swipe-bg {
+      background: rgba(239, 68, 68, 0.22);
+      color: #fca5a5;
+    }
+    .wk-notif-card {
+      position: relative;
+      z-index: 1;
+      border-radius: 22px;
+      background: var(--md-sys-color-surface-container-low);
+      border: 1px solid var(--md-sys-color-outline-variant);
+      touch-action: pan-y;
+      will-change: transform, opacity;
+      transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
+    }
+    .wk-notif-card.is-swiping { transition: none !important; }
+    .wk-notif-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .wk-notif-dismiss-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--md-sys-color-on-surface-variant);
+      background: transparent;
+      opacity: 0.7;
+      transition: background-color 140ms ease, opacity 140ms ease, transform 120ms ease;
+    }
+    .wk-notif-dismiss-btn:hover, .wk-notif-dismiss-btn:active {
+      opacity: 1;
+      background: var(--md-sys-color-surface-container-highest);
+      transform: scale(0.92);
+    }
     html.wk-dark .nawak-gemini-modal textarea#nawakInput::placeholder,
     .nawak-gemini-modal textarea#nawakInput::placeholder {
       color: var(--ng-done-step) !important;
@@ -1317,8 +1405,8 @@ function saveProfileExtra(uid, obj) {
 }
 
 const APP_VERSION = "v1.17.0";
-const APP_VERSION_CODE = 37;
-const APP_BUILD_EPOCH = 1796263000000;
+const APP_VERSION_CODE = 38;
+const APP_BUILD_EPOCH = 1796266000000;
 const APP_APPLICATION_ID = "id.kebonagung.rt17.wargakita";
 const APP_OWNER = "itsmefsw";
 const APP_PORTFOLIO_URL = "https://itsmefsw-portfolio.ai.studio/";
@@ -1714,6 +1802,10 @@ const state = {
   calYear: new Date(Date.now() + 7 * 3600000).getUTCFullYear(),
   selectedCalDate: new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10),
   openingBalance: 0,
+  openingBalanceSource: "none",
+  openingCarryMeta: null,
+  _openingRows: [],
+  _priorCashRows: [],
   feeCategories: [],
   households: [],
   residents: [],
@@ -3081,6 +3173,61 @@ let __wkWSRetryMs = 1500;
 let __wkWSReconnectTimer = null;
 let __wkWSPingTimer = null;
 
+const WK_DISMISSED_NOTIF_KEY = "wk_dismissed_notifs_v1";
+function getDismissedNotifState() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(WK_DISMISSED_NOTIF_KEY) || "{}");
+    const ids = Array.isArray(raw.ids) ? raw.ids.slice(-240) : [];
+    const clearedBefore = Number(raw.clearedBefore || 0) || 0;
+    return { ids: new Set(ids), clearedBefore };
+  } catch (_) {
+    return { ids: new Set(), clearedBefore: 0 };
+  }
+}
+function saveDismissedNotifState(idsSet, clearedBefore) {
+  try {
+    localStorage.setItem(WK_DISMISSED_NOTIF_KEY, JSON.stringify({
+      ids: Array.from(idsSet || []).slice(-240),
+      clearedBefore: Number(clearedBefore || 0) || 0
+    }));
+  } catch (_) {}
+}
+function isNotifDismissed(item) {
+  if (!item) return true;
+  const st = getDismissedNotifState();
+  if (item.id && st.ids.has(item.id)) return true;
+  if (st.clearedBefore > 0 && item.createdAt) {
+    const ts = Date.parse(item.createdAt);
+    if (Number.isFinite(ts) && ts <= st.clearedBefore) return true;
+  }
+  return false;
+}
+function dismissSingleNotif(id) {
+  if (!id) return;
+  const st = getDismissedNotifState();
+  st.ids.add(String(id));
+  saveDismissedNotifState(st.ids, st.clearedBefore);
+  const beforeLen = (state.liveNotifications || []).length;
+  state.liveNotifications = (state.liveNotifications || []).filter(n => n.id !== id);
+  if (state.liveNotifications.length < beforeLen && (state.unreadLiveNotifCount || 0) > 0) {
+    state.unreadLiveNotifCount = Math.max(0, (state.unreadLiveNotifCount || 0) - 1);
+  }
+  updateRealtimeHeaderBadge();
+}
+function clearAllLiveNotifs() {
+  const st = getDismissedNotifState();
+  let maxTs = Date.now();
+  (state.liveNotifications || []).forEach(n => {
+    if (n?.id) st.ids.add(String(n.id));
+    const ts = n?.createdAt ? Date.parse(n.createdAt) : 0;
+    if (Number.isFinite(ts) && ts > maxTs) maxTs = ts;
+  });
+  saveDismissedNotifState(st.ids, Math.max(st.clearedBefore, maxTs));
+  state.liveNotifications = [];
+  state.unreadLiveNotifCount = 0;
+  updateRealtimeHeaderBadge();
+}
+
 function getNotifTypeMeta(type) {
   switch (type) {
     case "ronda": return { label: "Info Ronda", cls: "bg-indigo-50 text-indigo-700 border-indigo-200", icon: IC.clock("w-4 h-4") };
@@ -3149,9 +3296,9 @@ function isInfoWargaNotif(item) {
 }
 
 function handleIncomingNeighborhoodNotif(item, silent = false) {
-  if (!item || !item.id || !isInfoWargaNotif(item)) return;
+  if (!item || !item.id || !isInfoWargaNotif(item) || isNotifDismissed(item)) return;
   if (state.liveNotifications.some(n => n.id === item.id)) return;
-  state.liveNotifications = [item, ...state.liveNotifications].filter(isInfoWargaNotif).slice(0, 60);
+  state.liveNotifications = [item, ...state.liveNotifications].filter(n => isInfoWargaNotif(n) && !isNotifDismissed(n)).slice(0, 60);
   if (!silent) {
     state.unreadLiveNotifCount = (state.unreadLiveNotifCount || 0) + 1;
     showLiveBannerToast(item);
@@ -3210,8 +3357,10 @@ function connectNeighborhoodWS() {
         if (msg.event === "init") {
           if (Array.isArray(msg.notifications)) {
             const seen = new Set(state.liveNotifications.map(x => x.id));
-            const merged = state.liveNotifications.filter(isInfoWargaNotif);
-            msg.notifications.forEach(n => { if (isInfoWargaNotif(n) && n.id && !seen.has(n.id)) merged.push(n); });
+            const merged = state.liveNotifications.filter(n => isInfoWargaNotif(n) && !isNotifDismissed(n));
+            msg.notifications.forEach(n => {
+              if (isInfoWargaNotif(n) && n.id && !seen.has(n.id) && !isNotifDismissed(n)) merged.push(n);
+            });
             state.liveNotifications = merged.slice(0, 60);
           }
           if (typeof msg.activeClients === "number") state.wsActiveClients = msg.activeClients;
@@ -3706,6 +3855,69 @@ async function fetchAllRows(buildQuery, pageSize = 1000) {
   return { data: rows, error: null };
 }
 
+function resolvePeriodOpeningBalance(obRows = [], priorCashRows = [], targetMonth = state.periodMonth, targetYear = state.periodYear) {
+  const mNum = Number(targetMonth);
+  const yNum = Number(targetYear);
+  const pad2 = n => String(n).padStart(2, "0");
+  const targetIdx = yNum * 12 + mNum;
+  const periodStartMs = Date.parse(`${yNum}-${pad2(mNum)}-01T00:00:00+07:00`);
+  const sortedObs = [...(obRows || [])]
+    .filter(r => Number.isFinite(Number(r.period_year)) && Number.isFinite(Number(r.period_month)))
+    .sort((a, b) => (Number(a.period_year) * 12 + Number(a.period_month)) - (Number(b.period_year) * 12 + Number(b.period_month)));
+
+  const manualRow = sortedObs.find(r => (Number(r.period_year) * 12 + Number(r.period_month)) === targetIdx) || null;
+  const prevAnchor = [...sortedObs].reverse().find(r => (Number(r.period_year) * 12 + Number(r.period_month)) < targetIdx) || null;
+
+  const anchorAmount = prevAnchor ? Number(prevAnchor.amount || 0) : 0;
+  const anchorMs = prevAnchor
+    ? Date.parse(`${prevAnchor.period_year}-${pad2(prevAnchor.period_month)}-01T00:00:00+07:00`)
+    : -Infinity;
+
+  const prevYM = getPrevMonthYear(mNum, yNum);
+  const enrichedPrior = enrichCashTransactions(priorCashRows || []);
+  let priorInSinceAnchor = 0;
+  let priorOutSinceAnchor = 0;
+  let prevMonthIn = 0;
+  let prevMonthOut = 0;
+
+  enrichedPrior.forEach(tx => {
+    if (tx._approval !== "approved") return;
+    const ms = Date.parse(tx.transaction_date);
+    if (!Number.isFinite(ms) || ms >= periodStartMs) return;
+    const amt = Number(tx.amount || 0);
+    if (ms >= anchorMs) {
+      if (tx.transaction_type === "income") priorInSinceAnchor += amt;
+      else if (tx.transaction_type === "expense") priorOutSinceAnchor += amt;
+    }
+    const parts = getJakartaDateParts(tx.transaction_date);
+    if (parts && parts.month === prevYM.month && parts.year === prevYM.year) {
+      if (tx.transaction_type === "income") prevMonthIn += amt;
+      else if (tx.transaction_type === "expense") prevMonthOut += amt;
+    }
+  });
+
+  const autoAmount = anchorAmount + priorInSinceAnchor - priorOutSinceAnchor;
+  const hasManual = !!manualRow;
+  const effectiveAmount = hasManual ? Number(manualRow.amount || 0) : autoAmount;
+
+  return {
+    amount: effectiveAmount,
+    source: hasManual ? "manual" : "carryover",
+    autoAmount,
+    hasManual,
+    manualAmount: manualRow ? Number(manualRow.amount || 0) : null,
+    anchorMonth: prevAnchor ? Number(prevAnchor.period_month) : null,
+    anchorYear: prevAnchor ? Number(prevAnchor.period_year) : null,
+    anchorAmount,
+    priorInSinceAnchor,
+    priorOutSinceAnchor,
+    prevMonth: prevYM.month,
+    prevYear: prevYM.year,
+    prevMonthIn,
+    prevMonthOut
+  };
+}
+
 async function loadAllData(silent) {
   if (!db || !state.session) return;
   if (__wkLoadInFlight) return __wkLoadInFlight;
@@ -3742,12 +3954,13 @@ async function _loadAllDataCore(silent) {
       { data: pays },
       { data: allocs, error: e5 },
       { data: cash, error: e6 },
-      { data: ob, error: e7 },
+      { data: allObs, error: e7 },
       { data: events },
       { data: logs },
       { data: yearCash },
       { data: prevDecCash },
-      { data: pendingCash }
+      { data: pendingCash },
+      { data: priorCash }
     ] = await loadRace(Promise.all([
       db.from("fee_categories").select("id,name,default_amount,is_active").order("name"),
       fetchAllRows(() => db.from("households").select("id,household_number,head_resident_id,address,residence_status,is_active,notes").order("household_number").order("id")),
@@ -3756,14 +3969,15 @@ async function _loadAllDataCore(silent) {
       fetchAllRows(() => db.from("payments").select("id,household_id,payment_method,notes,status").neq("status", "voided").order("id")),
       fetchAllRows(() => db.from("payment_allocations").select("id,payment_id,household_due_id,amount_allocated,payments!inner(status)").order("id")),
       fetchAllRows(() => db.from("cash_transactions").select(cashCols).neq("status", "voided").gte("transaction_date", periodStartIso).lt("transaction_date", periodEndIso).order("transaction_date", { ascending: false }).order("id")),
-      db.from("cash_opening_balances").select("amount").eq("period_month", state.periodMonth).eq("period_year", state.periodYear).maybeSingle(),
+      db.from("cash_opening_balances").select("period_month,period_year,amount,notes").order("period_year", { ascending: true }).order("period_month", { ascending: true }),
       fetchAllRows(() => db.from("community_events").select("*").order("event_date", { ascending: true }).order("id")),
       db.from("audit_logs").select("id,actor_id,action,entity_type,entity_id,reason,timestamp").eq("actor_id", uid).order("timestamp", { ascending: false }).limit(40),
       fetchAllRows(() => db.from("cash_transactions").select(cashCols).neq("status", "voided").gte("transaction_date", yearStartIso).lt("transaction_date", yearEndIso).order("transaction_date", { ascending: false }).order("id")),
       Number(state.periodMonth) === 1
         ? fetchAllRows(() => db.from("cash_transactions").select(cashCols).neq("status", "voided").gte("transaction_date", prevDecStartIso).lt("transaction_date", prevDecEndIso).order("transaction_date", { ascending: false }).order("id"))
         : Promise.resolve({ data: [] }),
-      fetchAllRows(() => db.from("cash_transactions").select(cashCols).neq("status", "voided").eq("approval_status", "pending").order("transaction_date", { ascending: false }).order("id"))
+      fetchAllRows(() => db.from("cash_transactions").select(cashCols).neq("status", "voided").eq("approval_status", "pending").order("transaction_date", { ascending: false }).order("id")),
+      fetchAllRows(() => db.from("cash_transactions").select(cashCols).neq("status", "voided").lt("transaction_date", periodStartIso).order("transaction_date", { ascending: true }).order("id"))
     ]));
 
     const firstErr = e1 || e2 || e3 || e4 || e5 || e6 || e7;
@@ -3798,7 +4012,12 @@ async function _loadAllDataCore(silent) {
     state.yearCashTransactions = yearCash || [];
     state.prevMonthExtraTx = prevDecCash || [];
     state.pendingCashTransactions = pendingCash || [];
-    state.openingBalance = ob ? Number(ob.amount || 0) : 0;
+    state._openingRows = allObs || [];
+    state._priorCashRows = priorCash || [];
+    const obResolved = resolvePeriodOpeningBalance(state._openingRows, state._priorCashRows, state.periodMonth, state.periodYear);
+    state.openingBalance = obResolved.amount;
+    state.openingBalanceSource = obResolved.source;
+    state.openingCarryMeta = obResolved;
     const nowRondaMs = Date.now();
     const activeDbEvs = (events || []).filter(e => !isEventExpired(e, nowRondaMs));
     const dbEvDates = new Set(activeDbEvs.filter(e => /ronda/i.test(e.title || '')).map(e => e.event_date));
@@ -4083,27 +4302,48 @@ function getGlobalSummary() {
     else if (s.status === "MERAH") { merah++; redCount++; }
   });
 
-  const duesIncomeByCat = state.feeCategories.map(c => {
-    const sum = (state.allDues || state.dues)
-      .filter(d => Number(d.period_year) === Number(state.periodYear) && d.fee_category_id === c.id)
-      .reduce((acc, d) => acc + getDuePaidAmount(d.id), 0);
-    return { id: c.id, name: c.name, amount: sum };
+  const duesIncomeByCat = state.feeCategories.map(c => ({ id: c.id, name: c.name, amount: 0 }));
+  const catByNameLower = new Map();
+  duesIncomeByCat.forEach(c => catByNameLower.set(c.name.toLowerCase(), c));
+  const extraCatList = [];
+
+  approvedTx.filter(t => t.transaction_type === "income").forEach(t => {
+    const txAmt = Number(t.amount || 0);
+    if (txAmt <= 0) return;
+    if (t.payment_id && Array.isArray(t._allocBreakdown) && t._allocBreakdown.length > 0) {
+      const allocSum = t._allocBreakdown.reduce((s, a) => s + Number(a.amount || 0), 0);
+      let distributed = 0;
+      t._allocBreakdown.forEach((a, idx) => {
+        const part = idx === t._allocBreakdown.length - 1
+          ? Math.max(0, txAmt - distributed)
+          : (allocSum > 0 && allocSum !== txAmt ? Math.round((Number(a.amount || 0) / allocSum) * txAmt) : Number(a.amount || 0));
+        distributed += part;
+        const cName = String(a.categoryName || "Iuran Warga").trim();
+        const found = catByNameLower.get(cName.toLowerCase());
+        if (found) found.amount += part;
+        else {
+          const ex = extraCatList.find(x => x.name.toLowerCase() === cName.toLowerCase());
+          if (ex) ex.amount += part;
+          else extraCatList.push({ id: "extra_" + extraCatList.length, name: cName, amount: part });
+        }
+      });
+    } else {
+      const rawCat = String(t._catLabel || t.category || "Pemasukan Lainnya").trim() || "Pemasukan Lainnya";
+      const found = catByNameLower.get(rawCat.toLowerCase());
+      if (found) found.amount += txAmt;
+      else {
+        const ex = extraCatList.find(x => x.name.toLowerCase() === rawCat.toLowerCase());
+        if (ex) ex.amount += txAmt;
+        else extraCatList.push({ id: "extra_" + extraCatList.length, name: rawCat, amount: txAmt });
+      }
+    }
   });
+
   const catTotals = {};
   duesIncomeByCat.forEach(c => { catTotals[c.id] = c.amount; });
   const totalDuesIncome = duesIncomeByCat.reduce((s, c) => s + c.amount, 0);
   const otherIncome = Math.max(0, income - totalDuesIncome);
-
-  const allIncomeByCat = duesIncomeByCat.map(c => ({ ...c }));
-  const extraTx = approvedTx.filter(t => t.transaction_type === "income" && !t.payment_id);
-  extraTx.forEach(t => {
-    const rawCat = String(t._catLabel || t.category || "Pemasukan Lainnya").trim() || "Pemasukan Lainnya";
-    const amt = Number(t.amount || 0);
-    if (amt <= 0) return;
-    const match = allIncomeByCat.find(c => c.name.toLowerCase() === rawCat.toLowerCase());
-    if (match) match.amount += amt;
-    else allIncomeByCat.push({ id: "extra_" + allIncomeByCat.length, name: rawCat, amount: amt });
-  });
+  const allIncomeByCat = [...duesIncomeByCat.map(c => ({ ...c })), ...extraCatList];
   const accountedSum = allIncomeByCat.reduce((s, c) => s + c.amount, 0);
   if (income > accountedSum + 1) {
     allIncomeByCat.push({ id: "extra_other", name: "Pemasukan Lainnya", amount: income - accountedSum });
@@ -5090,6 +5330,16 @@ function renderCashRT() {
             ${perms.canEditOpening ? `<button id="editOpeningBtn" type="button" class="text-[11px] font-semibold text-[#1d4ed8] underline shrink-0">Edit</button>` : ''}
           </div>
           <p class="text-sm sm:text-base font-bold text-[#1d4ed8] mt-1 wk-num truncate">${formatRp(state.openingBalance)}</p>
+          ${(() => {
+            const cm = state.openingCarryMeta;
+            if (state.openingBalanceSource === "carryover" && cm && (cm.autoAmount !== 0 || cm.anchorAmount !== 0 || cm.priorInSinceAnchor > 0)) {
+              return `<p class="text-[10px] text-slate-400 mt-0.5 truncate">Lanjutan bln lalu</p>`;
+            }
+            if (state.openingBalanceSource === "manual" && cm && cm.autoAmount !== state.openingBalance) {
+              return `<p class="text-[10px] text-amber-600 mt-0.5 truncate">Manual (otomatis ${formatRp(cm.autoAmount)})</p>`;
+            }
+            return "";
+          })()}
         </div>
         <div class="flat-card p-3.5 min-w-0"><p class="text-[11px] text-slate-500 truncate">${tr("kpi_tunggakan")}</p><p class="text-sm sm:text-base font-bold text-amber-600 mt-1 wk-num truncate">${formatRp(s.totalTunggakan)}</p></div>
       </div>
@@ -10089,58 +10339,90 @@ function showNotificationsModal() {
   state.unreadLiveNotifCount = 0;
   updateRealtimeHeaderBadge();
 
+  function getVisibleLiveList() {
+    return (state.liveNotifications || []).filter(n => isInfoWargaNotif(n) && !isNotifDismissed(n));
+  }
+
+  function syncLiveCountUI() {
+    const count = getVisibleLiveList().length;
+    const badge = document.getElementById("notifLiveCountBadge");
+    if (badge) badge.textContent = String(count);
+    const clearBtn = document.getElementById("clearAllNotifBtn");
+    if (clearBtn) clearBtn.classList.toggle("hidden", count === 0 || (state.notifModalTab || "live") !== "live");
+    const listWrap = document.getElementById("notifLiveListWrap");
+    if (listWrap && count === 0) {
+      mountNotifModal();
+    }
+  }
+
   function renderNotifInner() {
-    const liveList = (state.liveNotifications || []).filter(isInfoWargaNotif);
+    const liveList = getVisibleLiveList();
     const activeTab = state.notifModalTab || "live";
     return `
-      <div class="wk-bottom-sheet w-full max-w-md px-4 pt-3 pb-[max(20px,var(--wk-inset-bottom))] sm:p-5 space-y-3.5 shadow-2xl max-h-[min(calc(var(--vvh,100dvh)-56px),680px)] flex flex-col overflow-hidden box-border">
+      <div class="wk-bottom-sheet w-full max-w-md px-4 pt-3 pb-[max(20px,var(--wk-inset-bottom))] sm:p-5 space-y-3.5 shadow-2xl max-h-[min(calc(var(--vvh,100dvh)-56px),690px)] flex flex-col overflow-hidden box-border">
         <div class="wk-sheet-handle sm:hidden mt-0.5 mb-0.5 shrink-0"></div>
         <div class="flex items-center justify-between gap-2 shrink-0">
-          <div class="min-w-0">
-            <h3 class="text-base font-bold text-slate-800 inline-flex items-center gap-2">${IC.bell("w-4 h-4 text-[#1d4ed8]")} Pusat Notifikasi RT 17</h3>
-            <p class="text-[11px] text-slate-500 mt-0.5">${state.wsConnected ? `WebSocket Aktif • ${Math.max(1, state.wsActiveClients || 1)} perangkat` : "Siaran lingkungan & approval kas"}</p>
-          </div>
-          <button id="closeModalBtn" type="button" aria-label="Tutup" class="w-9 h-9 rounded-full m3-tonal-surface border text-slate-600 hover:text-slate-900 flex items-center justify-center shrink-0 transition active:scale-95">✕</button>
-        </div>
-
-        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl m3-tonal-surface border text-xs shrink-0">
-          <button type="button" data-notif-tab="live" class="h-10 rounded-xl font-semibold transition flex items-center justify-center gap-1.5 ${activeTab === 'live' ? 'm3-hero-tonal shadow-sm font-bold' : 'text-slate-600'}">
-            <span>Info Warga</span>
-            <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold wk-num ${activeTab === 'live' ? 'btn-accent' : 'm3-tonal-surface text-slate-600'}">${liveList.length}</span>
-          </button>
-          <button type="button" data-notif-tab="approval" class="h-10 rounded-xl font-semibold transition flex items-center justify-center gap-1.5 ${activeTab === 'approval' ? 'm3-hero-tonal shadow-sm font-bold' : 'text-slate-600'}">
-            <span>Approval Kas</span>
-            <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold wk-num ${pending.length > 0 ? 'bg-amber-500 text-white' : (activeTab === 'approval' ? 'btn-accent' : 'm3-tonal-surface text-slate-600')}">${pending.length}</span>
-          </button>
-        </div>
-
-        <div class="flex-1 min-h-0 overflow-y-auto space-y-3 pr-0.5 pb-1">
-          ${activeTab === "live" ? `
-            <div class="flex items-center justify-between gap-2">
-              <p class="text-[11.5px] font-semibold text-slate-500">Siaran Real-Time Lingkungan</p>
-              ${perms.canBroadcastInfo ? `<button id="openBroadcastFromNotifBtn" type="button" class="px-3.5 min-h-[38px] rounded-full btn-accent text-[11px] font-semibold whitespace-nowrap">+ Siarkan Info Baru</button>` : ""}
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-10 h-10 rounded-2xl m3-hero-tonal flex items-center justify-center shrink-0">${IC.bell("w-5 h-5")}</div>
+            <div class="min-w-0">
+              <h3 class="text-[16px] font-bold text-slate-800 leading-tight truncate">Pusat Notifikasi RT 17</h3>
+              <p class="text-[11px] text-slate-500 mt-0.5 truncate">${state.wsConnected ? `Live WS • ${Math.max(1, state.wsActiveClients || 1)} perangkat aktif` : "Notifikasi warga & approval kas"}</p>
             </div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="clearAllNotifBtn" type="button" class="${(activeTab === 'live' && liveList.length > 0) ? '' : 'hidden'} h-9 px-3 rounded-full m3-tonal-surface border text-[11px] font-bold text-rose-600 inline-flex items-center gap-1.5 whitespace-nowrap transition active:scale-95">
+              ${IC.trash("w-3.5 h-3.5")}
+              <span>Bersihkan</span>
+            </button>
+            <button id="closeModalBtn" type="button" aria-label="Tutup" class="w-9 h-9 rounded-full m3-tonal-surface border text-slate-600 hover:text-slate-900 flex items-center justify-center shrink-0 transition active:scale-95">✕</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-1.5 p-1.5 rounded-full m3-tonal-surface border text-xs shrink-0">
+          <button type="button" data-notif-tab="live" class="h-9 px-3 rounded-full font-semibold transition flex items-center justify-center gap-2 ${activeTab === 'live' ? 'm3-hero-tonal shadow-sm font-bold' : 'text-slate-600'}">
+            <span class="truncate">Info Warga</span>
+            <span id="notifLiveCountBadge" class="wk-notif-badge ${activeTab === 'live' ? 'is-active' : ''}">${liveList.length}</span>
+          </button>
+          <button type="button" data-notif-tab="approval" class="h-9 px-3 rounded-full font-semibold transition flex items-center justify-center gap-2 ${activeTab === 'approval' ? 'm3-hero-tonal shadow-sm font-bold' : 'text-slate-600'}">
+            <span class="truncate">Approval Kas</span>
+            <span id="notifApprovalCountBadge" class="wk-notif-badge ${pending.length > 0 ? 'is-alert' : (activeTab === 'approval' ? 'is-active' : '')}">${pending.length}</span>
+          </button>
+        </div>
+
+        <div class="flex-1 min-h-0 overflow-y-auto space-y-2.5 pr-0.5 pb-1">
+          ${activeTab === "live" ? `
             ${liveList.length === 0 ? `
-              <div class="p-5 rounded-2xl m3-tonal-surface border text-xs text-slate-500 text-center space-y-1">
-                <p class="font-semibold text-slate-700">Belum ada siaran info warga</p>
-                <p class="text-[11px]">Info ronda, kerja bakti, agenda kegiatan, dan pengumuman RT akan tampil langsung di sini.</p>
+              <div class="p-6 rounded-[22px] m3-tonal-surface border text-xs text-slate-500 text-center space-y-1.5 mt-1">
+                <div class="w-11 h-11 rounded-2xl m3-hero-tonal mx-auto flex items-center justify-center">${IC.bell("w-5 h-5")}</div>
+                <p class="font-bold text-slate-800 pt-1">Semua notifikasi bersih</p>
+                <p class="text-[11px] leading-relaxed">Info ronda, kerja bakti, pembayaran iuran, dan pengumuman RT akan muncul di sini.</p>
               </div>
             ` : `
-              <div class="space-y-2.5">
+              <p class="text-[10.5px] text-slate-400 text-center pb-0.5">Geser kartu ke kiri atau kanan untuk menghapus satu per satu</p>
+              <div id="notifLiveListWrap" class="space-y-2.5">
                 ${liveList.map(n => {
                   const meta = getNotifTypeMeta(n.type);
                   const tm = n.createdAt ? new Date(n.createdAt).toLocaleString("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
                   return `
-                    <div class="p-3.5 rounded-2xl m3-tonal-surface border flex items-start gap-3 text-xs">
-                      <div class="w-9 h-9 rounded-2xl border flex items-center justify-center shrink-0 ${meta.cls}">${meta.icon}</div>
-                      <div class="min-w-0 flex-1 space-y-0.5">
-                        <div class="flex items-center justify-between gap-2">
-                          <span class="text-[10px] font-bold uppercase tracking-wide text-[#1d4ed8]">${escHtml(meta.label)}</span>
-                          <span class="text-[10px] text-slate-400 shrink-0">${escHtml(tm)}</span>
+                    <div class="wk-notif-swipe-wrap" data-notif-wrap="${escHtml(n.id)}">
+                      <div class="wk-notif-swipe-bg" aria-hidden="true">
+                        <span class="inline-flex items-center gap-1.5">${IC.trash("w-4 h-4")} Hapus</span>
+                        <span class="inline-flex items-center gap-1.5">Hapus ${IC.trash("w-4 h-4")}</span>
+                      </div>
+                      <div class="wk-notif-card p-3.5 flex items-start gap-3 text-xs" data-notif-card="${escHtml(n.id)}">
+                        <div class="wk-notif-icon border ${meta.cls}">${meta.icon}</div>
+                        <div class="min-w-0 flex-1 space-y-1">
+                          <div class="flex items-center justify-between gap-2">
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#1d4ed8] truncate">${escHtml(meta.label)}</span>
+                            <div class="flex items-center gap-1 shrink-0">
+                              <span class="text-[10px] text-slate-400">${escHtml(tm)}</span>
+                              <button type="button" data-notif-dismiss="${escHtml(n.id)}" aria-label="Hapus notifikasi" class="wk-notif-dismiss-btn text-[11px]">✕</button>
+                            </div>
+                          </div>
+                          <p class="font-bold text-[13px] text-slate-800 leading-snug">${escHtml(n.title || "")}</p>
+                          ${n.body ? `<p class="text-[11.5px] text-slate-600 leading-relaxed whitespace-pre-line">${escHtml(n.body)}</p>` : ""}
+                          <p class="text-[10px] text-slate-400 pt-0.5">Oleh: ${escHtml(n.sender || "Pengurus RT 17")}</p>
                         </div>
-                        <p class="font-bold text-slate-800 leading-snug">${escHtml(n.title || "")}</p>
-                        ${n.body ? `<p class="text-[11.5px] text-slate-600 leading-relaxed whitespace-pre-line">${escHtml(n.body)}</p>` : ""}
-                        <p class="text-[10px] text-slate-400 pt-1">Oleh: ${escHtml(n.sender || "Pengurus RT 17")}</p>
                       </div>
                     </div>
                   `;
@@ -10148,27 +10430,124 @@ function showNotificationsModal() {
               </div>
             `}
           ` : `
-            ${pending.length === 0 ? `<div class="p-5 rounded-2xl m3-tonal-surface border text-xs text-slate-500 text-center">Tidak ada transaksi menunggu persetujuan.</div>` : pending.map(tx => `
-              <div class="wk-approval-card p-3.5 space-y-2.5 text-xs">
+            ${pending.length === 0 ? `
+              <div class="p-6 rounded-[22px] m3-tonal-surface border text-xs text-slate-500 text-center space-y-1.5 mt-1">
+                <div class="w-11 h-11 rounded-2xl m3-hero-tonal mx-auto flex items-center justify-center">${IC.check("w-5 h-5")}</div>
+                <p class="font-bold text-slate-800 pt-1">Tidak ada antrean approval</p>
+                <p class="text-[11px]">Semua transaksi kas dan pembayaran iuran telah disetujui.</p>
+              </div>
+            ` : pending.map(tx => `
+              <div class="wk-approval-card rounded-[22px] p-3.5 space-y-2.5 text-xs">
                 <div class="flex justify-between items-start gap-3">
                   <div class="min-w-0">
-                    <p class="font-bold text-slate-800 leading-snug">${escHtml(tx._title)}</p>
+                    <p class="font-bold text-[13px] text-slate-800 leading-snug">${escHtml(tx._title)}</p>
                     <p class="text-[11px] text-slate-500 mt-0.5">${escHtml(tx._catLabel)} • ${escHtml(tx._method)}</p>
                   </div>
                   <span class="font-extrabold text-[13px] shrink-0 wk-num ${tx.transaction_type === 'income' ? 'text-emerald-500' : 'text-rose-500'}">${formatRp(tx.amount)}</span>
                 </div>
                 ${perms.canApprove ? `
                   <div class="flex gap-2 pt-0.5">
-                    <button type="button" data-modal-approve="${tx.id}" class="flex-1 h-9 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold transition"><span class="inline-flex items-center justify-center gap-1.5">${IC.check("w-3.5 h-3.5")} Approve</span></button>
-                    <button type="button" data-modal-reject="${tx.id}" class="flex-1 h-9 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold transition"><span class="inline-flex items-center justify-center gap-1.5">${IC.close("w-3.5 h-3.5")} Reject</span></button>
+                    <button type="button" data-modal-approve="${tx.id}" class="flex-1 h-9 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold transition active:scale-95"><span class="inline-flex items-center justify-center gap-1.5">${IC.check("w-3.5 h-3.5")} Approve</span></button>
+                    <button type="button" data-modal-reject="${tx.id}" class="flex-1 h-9 rounded-full bg-rose-600 hover:bg-rose-700 text-white font-semibold transition active:scale-95"><span class="inline-flex items-center justify-center gap-1.5">${IC.close("w-3.5 h-3.5")} Reject</span></button>
                   </div>
-                ` : `<p class="text-[11px] text-[#3b82f6] font-semibold">Menunggu persetujuan Pak RT &amp; Wakil RT.</p>`}
+                ` : `<p class="text-[11px] text-[#1d4ed8] font-semibold">Menunggu persetujuan Pak RT &amp; Wakil RT.</p>`}
               </div>
             `).join("")}
           `}
         </div>
       </div>
     `;
+  }
+
+  function animateDismissWrap(wrap, notifId, dir = -1) {
+    if (!wrap || wrap.dataset.removing === "1") return;
+    wrap.dataset.removing = "1";
+    const card = wrap.querySelector(".wk-notif-card");
+    const h = wrap.offsetHeight;
+    wrap.style.maxHeight = h + "px";
+    if (card) {
+      card.classList.remove("is-swiping");
+      card.style.transform = `translate3d(${dir >= 0 ? "112%" : "-112%"}, 0, 0)`;
+      card.style.opacity = "0";
+    }
+    requestAnimationFrame(() => {
+      wrap.style.maxHeight = "0px";
+      wrap.style.opacity = "0";
+      wrap.style.marginTop = "0px";
+      wrap.style.marginBottom = "0px";
+    });
+    dismissSingleNotif(notifId);
+    setTimeout(() => {
+      if (wrap.parentNode) wrap.remove();
+      syncLiveCountUI();
+    }, 245);
+  }
+
+  function bindNotifInteractions() {
+    document.querySelectorAll("[data-notif-dismiss]").forEach(btn => {
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        const id = btn.getAttribute("data-notif-dismiss");
+        const wrap = btn.closest("[data-notif-wrap]");
+        animateDismissWrap(wrap, id, 1);
+      };
+    });
+
+    document.querySelectorAll("[data-notif-wrap]").forEach(wrap => {
+      const notifId = wrap.getAttribute("data-notif-wrap");
+      const card = wrap.querySelector("[data-notif-card]");
+      const bg = wrap.querySelector(".wk-notif-swipe-bg");
+      if (!card || !notifId) return;
+
+      let sx = 0, sy = 0, dx = 0, locked = null;
+      card.addEventListener("touchstart", (e) => {
+        if (e.target.closest("button") || !e.touches || !e.touches[0]) return;
+        sx = e.touches[0].clientX;
+        sy = e.touches[0].clientY;
+        dx = 0;
+        locked = null;
+      }, { passive: true });
+
+      card.addEventListener("touchmove", (e) => {
+        if (!e.touches || !e.touches[0]) return;
+        const curX = e.touches[0].clientX;
+        const curY = e.touches[0].clientY;
+        const mx = curX - sx;
+        const my = curY - sy;
+        if (locked === null) {
+          if (Math.abs(mx) < 8 && Math.abs(my) < 8) return;
+          if (Math.abs(mx) > Math.abs(my) * 1.15) {
+            locked = "x";
+            card.classList.add("is-swiping");
+          } else {
+            locked = "y";
+            return;
+          }
+        }
+        if (locked !== "x") return;
+        e.preventDefault();
+        dx = mx;
+        card.style.transform = `translate3d(${dx}px, 0, 0)`;
+        card.style.opacity = String(Math.max(0.28, 1 - Math.abs(dx) / 240));
+        if (bg) bg.style.opacity = String(Math.min(1, Math.abs(dx) / 72));
+      }, { passive: false });
+
+      const finishSwipe = () => {
+        if (locked !== "x") { locked = null; return; }
+        card.classList.remove("is-swiping");
+        const threshold = Math.min(108, Math.max(76, (wrap.offsetWidth || 300) * 0.32));
+        if (Math.abs(dx) >= threshold) {
+          animateDismissWrap(wrap, notifId, dx >= 0 ? 1 : -1);
+        } else {
+          card.style.transform = "translate3d(0, 0, 0)";
+          card.style.opacity = "1";
+          if (bg) bg.style.opacity = "0";
+        }
+        locked = null;
+      };
+      card.addEventListener("touchend", finishSwipe, { passive: true });
+      card.addEventListener("touchcancel", finishSwipe, { passive: true });
+    });
   }
 
   function mountNotifModal() {
@@ -10181,8 +10560,31 @@ function showNotificationsModal() {
         mountNotifModal();
       };
     });
-    const openBc = document.getElementById("openBroadcastFromNotifBtn");
-    if (openBc) openBc.onclick = () => { closeModal(); showBroadcastCenterModal(); };
+    const clearBtn = document.getElementById("clearAllNotifBtn");
+    if (clearBtn) {
+      clearBtn.onclick = () => {
+        const cards = Array.from(document.querySelectorAll("#notifLiveListWrap .wk-notif-card"));
+        if (cards.length > 0) {
+          clearBtn.disabled = true;
+          cards.forEach((c, idx) => {
+            setTimeout(() => {
+              c.classList.remove("is-swiping");
+              c.style.transform = "translate3d(108%, 0, 0)";
+              c.style.opacity = "0";
+            }, Math.min(idx * 28, 140));
+          });
+          setTimeout(() => {
+            clearAllLiveNotifs();
+            mountNotifModal();
+            showToast("Semua notifikasi dibersihkan.");
+          }, Math.min(cards.length * 28, 140) + 180);
+        } else {
+          clearAllLiveNotifs();
+          mountNotifModal();
+        }
+      };
+    }
+    bindNotifInteractions();
     document.querySelectorAll("[data-modal-approve]").forEach(b => b.onclick = async () => { closeModal(); await handleTxApproval(b.getAttribute("data-modal-approve"), "approved"); });
     document.querySelectorAll("[data-modal-reject]").forEach(b => b.onclick = async () => { closeModal(); await handleTxApproval(b.getAttribute("data-modal-reject"), "rejected"); });
   }
@@ -10307,16 +10709,32 @@ function showBroadcastCenterModal(preset = null) {
 }
 
 function showEditOpeningBalanceModal() {
+  const cm = state.openingCarryMeta;
+  const autoAmt = cm ? Number(cm.autoAmount || 0) : Number(state.openingBalance || 0);
   openModal(`
-    <div class="bg-white w-full max-w-md rounded-t-2xl sm:rounded-2xl p-5 space-y-3 shadow-xl">
-      <div class="flex items-center justify-between"><h3 class="text-base font-bold text-slate-800">Edit Saldo Awal Cash RT</h3><button id="closeModalBtn" type="button">✕</button></div>
+    <div class="wk-bottom-sheet w-full max-w-md p-5 space-y-3.5 shadow-2xl">
+      <div class="wk-sheet-handle sm:hidden"></div>
+      <div class="flex items-center justify-between"><h3 class="text-base font-bold text-slate-800">Edit Saldo Awal Cash RT</h3><button id="closeModalBtn" type="button" class="w-8 h-8 rounded-full m3-tonal-surface flex items-center justify-center text-slate-500">✕</button></div>
       <p class="text-xs text-slate-500">Periode ${MONTHS[state.periodMonth - 1]} ${state.periodYear}</p>
-      <input id="obAmountInput" type="number" min="0" step="1000" value="${state.openingBalance}" class="w-full h-11 px-3.5 rounded-xl border border-slate-200 text-sm font-bold" />
-      <input id="obNotesInput" type="text" placeholder="Catatan penyesuaian (opsional)" class="w-full h-10 px-3.5 rounded-xl border border-slate-200 text-xs" />
+      <div class="p-3 rounded-2xl m3-tonal-surface border text-[11.5px] space-y-1.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-slate-600 font-semibold">Otomatis lanjutan bulan lalu:</span>
+          <span class="font-extrabold text-[#1d4ed8] wk-num">${formatRp(autoAmt)}</span>
+        </div>
+        ${cm ? `<p class="text-[10.5px] text-slate-500">Akumulasi bulan lalu (${MONTHS[(cm.prevMonth || 1) - 1]} ${cm.prevYear}): +${formatRp(cm.prevMonthIn || 0)} masuk, -${formatRp(cm.prevMonthOut || 0)} keluar.</p>` : ''}
+        <button id="useCarryObBtn" type="button" class="mt-1 px-3 py-1.5 rounded-full m3-hero-tonal text-[11px] font-bold transition active:scale-95">Gunakan Saldo Lanjutan (${formatRp(autoAmt)})</button>
+      </div>
+      <input id="obAmountInput" type="number" min="0" step="1000" value="${state.openingBalance}" class="w-full h-11 px-3.5 rounded-2xl m3-tonal-surface border text-sm font-bold" />
+      <input id="obNotesInput" type="text" placeholder="Catatan penyesuaian (opsional)" class="w-full h-10 px-3.5 rounded-2xl m3-tonal-surface border text-xs" />
       <button id="saveObBtn" type="button" class="w-full h-11 btn-accent text-xs font-semibold">Simpan Saldo Awal</button>
     </div>
   `);
   document.getElementById("closeModalBtn").onclick = closeModal;
+  const carryBtn = document.getElementById("useCarryObBtn");
+  if (carryBtn) carryBtn.onclick = () => {
+    const inp = document.getElementById("obAmountInput");
+    if (inp) inp.value = String(Math.max(0, autoAmt));
+  };
   document.getElementById("saveObBtn").onclick = async () => {
     const amt = Number(document.getElementById("obAmountInput").value);
     if (isNaN(amt) || amt < 0) return showToast("Nominal saldo awal tidak valid.");
@@ -12119,7 +12537,9 @@ function buildMonthlyCashOfficerReport(targetMonth = state.periodMonth, targetYe
 
   const monthIncome = approvedTx.filter(t => t.transaction_type === "income").reduce((s, t) => s + Number(t.amount || 0), 0);
   const monthExpense = approvedTx.filter(t => t.transaction_type === "expense").reduce((s, t) => s + Number(t.amount || 0), 0);
-  const openingBalance = Number(state.openingBalance || 0);
+  const openingBalance = (mNum === Number(state.periodMonth) && yNum === Number(state.periodYear))
+    ? Number(state.openingBalance || 0)
+    : resolvePeriodOpeningBalance(state._openingRows || [], state._priorCashRows || [], mNum, yNum).amount;
   const endingBalance = openingBalance + monthIncome - monthExpense;
   const netTotal = monthIncome - monthExpense;
 

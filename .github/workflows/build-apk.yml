@@ -101,10 +101,9 @@ jobs:
             - **WargaKITA RT-17 v${{ env.VER_NAME }} Version Code: ${{ env.VER_CODE }}** (`${{ env.APK_OUT }}`) — *Build Terbaru*
 
             ### Pembaruan Version Code ${{ env.VER_CODE }} (v${{ env.VER_NAME }})
-            - **Perbaikan Menu Dropdown Mengambang:** Mengatasi pilihan dropdown yang sulit diklik pada sentuhan layar HP dengan penanganan touch responsif dan penghapusan lapisan blur ganda.
-            - **NawakAI Bottom Sheet Lebih Rapi:** Ikon NawakAI kini sejajar di header pill tanpa menutupi garis tarik sheet, tombol `Enter` keyboard HP membuat baris baru secara alami, dan *chip* pertanyaan cepat tampil utuh dengan gulir horizontal halus.
-            - **Pemilih Tema Ringkas & Pusat Notifikasi Expressive:** Kartu pilih Tema di tab **Lainnya** dibuat lebih ringkas (*pill* warna + mode tampilan dalam satu kartu) dan Pusat Notifikasi kini hadir sebagai *bottom sheet* Android 17 yang nyaman dijangkau ibu jari.
-            - **Perbaikan Error Kas RT & Pembayaran Iuran (`012` & `013`):** Memperbaiki error `cash_transactions_status_check`, `operator does not exist: uuid = text`, dan `request_fingerprint` *not-null constraint* melalui skrip migrasi `supabase/012` & `supabase/013_fix_payments_request_fingerprint_and_notnulls.sql`.
+            - **Pusat Notifikasi Full Android 17:** Desain *bottom sheet* Material 3 Expressive yang lebih bersih (badge jumlah proporsional, tanpa tombol siaran ganda), gestur **swipe kiri/kanan** untuk hapus notifikasi satu per satu, dan tombol **Bersihkan** untuk menghapus semua notifikasi.
+            - **Saldo Awal Cash RT Lanjutan Otomatis (*Carry-Over*):** Saldo awal bulan berjalan otomatis menghitung saldo akhir bulan sebelumnya (dari saldo awal terakhir + kas masuk/keluar *approved*) serta menyelaraskan rincian donat Pemasukan per Kategori per bulan.
+            - **Perbaikan Menu Dropdown, NawakAI Sheet & Pemilih Tema:** Sentuhan menu dropdown responsif, tombol `Enter` NawakAI menjadi baris baru, pemilih Tema ringkas dalam satu kartu, serta perbaikan error Kas RT & Iuran (`supabase/012` & `supabase/013`).
 
             ### Fitur Utama v1.17.0
             - **Desain Android 17 (Material 3 Expressive) & Dark Mode Dinamis:** Redesign 5 tab utama, *Desktop Navigation Rail*, dan palet Material You adaptif perangkat.
