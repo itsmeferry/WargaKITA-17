@@ -1,0 +1,94 @@
+{
+  "htmlPath": "../app/src/main/assets/wargakita.html",
+  "htmlBytes": 1516512,
+  "inlineScripts": [
+    {
+      "index": 0,
+      "chars": 533,
+      "cspHash": "sha256-ynxzGrugv3y28T1GilC5vRYumtHlSe3VOCylDCHcBZw="
+    },
+    {
+      "index": 1,
+      "chars": 1439708,
+      "cspHash": "sha256-mX/YDaeVdLwapoZ5OPc/KOKRmPuionvuOLFLOaXPdF8="
+    }
+  ],
+  "inlineStyles": [
+    {
+      "index": 0,
+      "chars": 37766,
+      "cspHash": "sha256-Xye4gb++F34Q9KQEvEiBlywTbDI1cQyA144Dx3Mtb3c="
+    },
+    {
+      "index": 1,
+      "chars": 9772,
+      "cspHash": "sha256-m4dbZHMFuFy9qqUzgbo4AnnQ5MVejxNJPQWcZLWoFek="
+    }
+  ],
+  "inlineStyleAttributes": [
+    {
+      "index": 0,
+      "value": "background:#0A58ED;",
+      "cspHash": "sha256-MEfCqH1rqJo5eyaAJYD4Zyf406P8H1WdnlHy2ugXgMA="
+    },
+    {
+      "index": 1,
+      "value": "background:#10B981;",
+      "cspHash": "sha256-jbfkj2zM5iZ323p5x2HTmcdVsu0gW0V1H7jFD8cO9GI="
+    },
+    {
+      "index": 2,
+      "value": "background:#6366F1;",
+      "cspHash": "sha256-hJBAuHHt2XTjR4ZtX3S+jZp1lqGy2EUsF4XTWuFWePM="
+    },
+    {
+      "index": 3,
+      "value": "background:#F59E0B;",
+      "cspHash": "sha256-A+kBXMRz2bkj7lRRBKctCptSzIPMdXrYvvlLAIcsYlg="
+    },
+    {
+      "index": 4,
+      "value": "background:#14B8A6;",
+      "cspHash": "sha256-xPr9RwL/BBlIC4t9NADVzWjsSZaZONeUCjpdU7pUD8M="
+    },
+    {
+      "index": 5,
+      "value": "background:#0EA5E9;",
+      "cspHash": "sha256-K59zmTHkIoDJXibaACNawdRWRBgUW/Jfjx/LNW8ikj4="
+    },
+    {
+      "index": 6,
+      "value": "top:calc(12px + var(--wk-inset-top));",
+      "cspHash": "sha256-gwoLqEHd1gUeRKodCI3c6vX0fKokiWIWu8k08nE4CrE="
+    },
+    {
+      "index": 7,
+      "value": "bottom:calc(88px + var(--wk-inset-bottom) + var(--wk-ime-bottom));",
+      "cspHash": "sha256-gaGw26ERWbx69PFu3q+7G5tGmXMoXwPH0OvNrvtcm0I="
+    },
+    {
+      "index": 8,
+      "value": "height:var(--vvh, 100dvh); padding-bottom:var(--wk-ime-bottom);",
+      "cspHash": "sha256-87G8kvq9macdBPZ1pO2YS+B4srL8cLXKRvwRUZQ8OVg="
+    }
+  ],
+  "inlineEventHandlerAttributes": [],
+  "scriptTags": [
+    "vendor/chart.js/4.4.1/chart.umd.js",
+    "vendor/supabase-js/2.120.0/supabase.js"
+  ],
+  "remoteScriptUrls": [
+    "https://appassets.androidplatform.net/assets/vendor/mammoth/1.13.0/mammoth.browser.min.js",
+    "https://appassets.androidplatform.net/assets/vendor/tesseract/5.1.1/tesseract.min.js",
+    "https://appassets.androidplatform.net/assets/vendor/xlsx/0.20.3/xlsx.full.min.js",
+    "https://appassets.androidplatform.net/assets/vendor/jspdf/4.2.1/jspdf.umd.min.js",
+    "https://appassets.androidplatform.net/assets/vendor/qrcode-generator/1.4.4/qrcode.js"
+  ],
+  "remoteStylesheets": [
+    "https://fonts.googleapis.com",
+    "https://fonts.gstatic.com",
+    "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+  ],
+  "workerAssignments": [],
+  "unsafeEvalHeuristic": false
+}
