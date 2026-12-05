@@ -43,17 +43,17 @@ The final `connect-src` list must be based on runtime traces; this static list m
 ## 4. Worker and transitive dependencies
 
 - PDF.js configures its worker from cdnjs PDF.js 3.11.174. Worker and main library must match and should be packaged together.
-- Tesseract.js creates worker and core/WASM resources. Exact resolved worker, core, language-data URLs and options are not explicit in current call sites. The top-level script is not the complete executable dependency graph.
+- Tesseract.js 5.1.1 creates a worker and loads a version-matched core plus language data. The current OCR call uses the convenience `Tesseract.recognize(image, langs)` without local path options. The vendor map now defines explicit local worker/core/lang paths and `workerBlobURL: false` for the future migration.
 - Do not add broad `blob:`, `data:`, or `'wasm-unsafe-eval'` allowances to CSP without verified need and regression evidence.
 
 ## 5. CSP compatibility assessment
 
 The HTML currently contains:
 - Two inline script blocks; the main application block is approximately 1.44 MB.
-- Eight inline event-handler attributes in the broad source scan; runtime-generated forms need deeper audit.
-- Ninety-two inline `style=` attributes and a large inline `<style>` block.
+- A follow-up scan that strips both inline script blocks and HTML comments found **zero actual inline event-handler attributes**. The earlier count of eight was a regex false positive from JavaScript callback/property names.
+- Nine actual inline `style=` attributes and two inline `<style>` blocks (about 47.5 KB combined). The earlier count of 92 included style strings in JavaScript and was an overcount.
 - Runtime-created script elements for six lazy-loaded dependencies.
-- PDF.js and Tesseract worker execution.
+- PDF.js and Tesseract worker execution. Tesseract core requires four JS loader variants and four matching WASM binaries; the packaging script now checks all eight.
 
 A strict `script-src 'self'` blocks current inline scripts and likely breaks app boot. Adding `'unsafe-inline'` to `script-src` defeats the principal execution restriction. A CDN hostname allowlist alone is not byte integrity.
 
