@@ -102,9 +102,11 @@ jobs:
           # builds require explicit opt-in for the TCG software CPU backend.
           ANDROID_I_WANT_MY_TCG: "yes"
         with:
-          api-level: 35
+          api-level: 33
           target: google_apis
           arch: x86_64
+          ram-size: 3072M
+          heap-size: 512M
           emulator-boot-timeout: 1200
           disable-animations: true
           script: gradle -p android :app:connectedDebugAndroidTest --no-daemon --stacktrace

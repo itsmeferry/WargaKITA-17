@@ -1,7 +1,9 @@
 package id.kebonagung.rt17.wargakita
 
 import android.net.Uri
+import android.view.View
 import android.view.ViewGroup
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -70,6 +72,7 @@ class WebMessageListenerOriginIntegrationTest {
                 settings.domStorageEnabled = true
                 settings.allowContentAccess = false
                 settings.allowFileAccess = false
+                setLayerType(View.LAYER_TYPE_SOFTWARE, null)
             }
             activity.container.addView(webView)
             WebViewCompat.addWebMessageListener(
@@ -253,11 +256,16 @@ class WebMessageListenerOriginIntegrationTest {
                         packagedLoaded.countDown()
                     }
                 }
+
+                override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?): Boolean {
+                    android.util.Log.e("WKNativeTest", "WebView renderer gone in assetLoader test: didCrash=${detail?.didCrash()}")
+                    return true
+                }
             }
             webView.loadUrl("$origin/assets/wargakita.html")
         }
 
-        assertTrue("Packaged app asset did not load within cold-start window", packagedLoaded.await(60, TimeUnit.SECONDS))
+        assertTrue("Packaged app asset did not load within cold-start window", packagedLoaded.await(90, TimeUnit.SECONDS))
 
         val hasNativeHost = LinkedBlockingQueue<String>()
         instrumentation.runOnMainSync {
@@ -319,10 +327,16 @@ class WebMessageListenerOriginIntegrationTest {
                         loaded.countDown()
                     }
                 }
+
+                override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?): Boolean {
+                    loadError.compareAndSet(null, "renderProcessGone:didCrash=${detail?.didCrash()}")
+                    loaded.countDown()
+                    return true
+                }
             }
             webView.loadDataWithBaseURL(baseUrl, html, "text/html", "UTF-8", null)
         }
-        assertTrue("WebView page did not finish loading within 60s: $baseUrl", loaded.await(60, TimeUnit.SECONDS))
+        assertTrue("WebView page did not finish loading within 60s: $baseUrl", loaded.await(90, TimeUnit.SECONDS))
         assertNull("WebView failed to load $baseUrl: ${loadError.get()}", loadError.get())
     }
 }
