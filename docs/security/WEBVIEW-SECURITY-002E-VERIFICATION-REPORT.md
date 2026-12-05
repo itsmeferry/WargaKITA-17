@@ -191,3 +191,18 @@ The restrictive CSP in the inventory is a target template only, not an enforced 
 - Android HTML CDN references remain unchanged until local files exist. CSP remains unenforced.
 - Gradle build, WebView/device, offline, and visual regression tests have not run.
 - Classification: workspace scaffold, package validators, language fetcher, lockfile-provenance manifest, static HTML/CSP audit tool, and read-only CI bootstrap implemented; lockfile, vendor bytes, generated Tailwind CSS, HTML migration, CSP enforcement, and runtime verification remain pending workflow execution and review.
+
+
+### R2.1 CI execution update — license packaging correction (2026-12-05)
+
+First feature-branch workflow execution successfully generated an authentic npm lockfile, installed 209 packages, downloaded the pinned English and Indonesian Tesseract language data, and compiled Tailwind 3.4.17. Packaging then stopped because the npm tarball for `qrcode-generator@1.4.4` did not contain a LICENSE/NOTICE file.
+
+The package's upstream repository publishes its MIT license at the `js1.4.4` tag. The exact upstream license text was added to `android/webview-vendor/licenses/upstream/qrcode-generator-1.4.4-LICENSE`; `vendor-map.json` now declares this explicit fallback source, and `scripts/vendor.mjs` accepts only a configured, workspace-contained fallback when a package tarball omits its license file. The strict failure remains for packages without either a packaged license/notice or an explicitly reviewed fallback.
+
+Correction commits:
+- `4b36e1bc90b38273111d3a8e79faff2fab8a7db5` — Chart.js 4.4.1 UMD filename correction.
+- `8945f0b9adbc082dcf9f2e41db2998223a57e39b` — include upstream QRCode MIT license text.
+- `71c9a8fa26735531bc957478a6be46e33586c4d3` — support reviewed license fallback in packager.
+- `bdfb174a6ae10d5c83651fec31a8e5ba59381bf9` — pin QRCode fallback path and upstream tag in vendor map.
+
+The retry has not yet run. Do not classify packaging, manifest verification, artifact upload, CDN migration, CSP, or runtime tests as complete until a subsequent workflow succeeds and its artifact is reviewed.
