@@ -18,8 +18,9 @@ internal object WebViewSecurityPolicy {
         if (!path.startsWith("/assets/")) return false
         // Reject path normalization and encoded separators/dot segments at the trust boundary.
         if (uri.normalize().rawPath != path) return false
-        val lowerPath = path.lowercase()
-        if ("%2e" in lowerPath || "%2f" in lowerPath || "%5c" in lowerPath || '\\' in path) return false
+        // Asset filenames are plain ASCII; reject all percent-encoding to avoid
+        // double-decoding and alternate-separator ambiguities in downstream handlers.
+        if ('%' in path || '\\' in path) return false
         return true
     }
 
