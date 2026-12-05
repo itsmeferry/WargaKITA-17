@@ -41,7 +41,7 @@ for (const entry of manifest.files) {
   } else {
     const expected = (map.packages?.['tesseract.js']?.languageAssets ?? [])
       .find((language) => language.language === entry.language);
-    if (!expected || expected.path !== entry.path.replace(/^vendor\\//, '') ||
+    if (!expected || expected.path !== (entry.path.startsWith('vendor/') ? entry.path.slice(7) : '') ||
         expected.source !== entry.source || expected.release !== entry.version ||
         expected.packageVersion !== entry.packageVersion) {
       throw new Error(`Tesseract language source mismatch: ${entry.path}`);
