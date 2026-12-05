@@ -92,6 +92,9 @@ jobs:
           test -f android/app/build.gradle.kts
           test -f android/app/src/main/AndroidManifest.xml
 
+      - name: Run WebView security policy regression tests
+        run: gradle -p android :app:testDebugUnitTest --no-daemon --stacktrace
+
       - name: Assemble Debug APK
         run: gradle -p android assembleDebug --no-daemon --stacktrace
 
