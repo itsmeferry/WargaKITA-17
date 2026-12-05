@@ -1,6 +1,6 @@
 # WebView Security Hardening — Batch 002
 
-Status: 002A IMPLEMENTED (STATIC REVIEW ONLY); 002B–002E PENDING  
+Status: 002A–002B IMPLEMENTED (STATIC REVIEW ONLY); 002C–002E PENDING  
 Base: `main` (audit snapshot reviewed: 2026-12-05)  
 Scope: Android WebView native bridge trust boundary  
 Code changes: 002A asset-origin migration implemented in MainActivity.kt; native bridge remains intentionally unchanged pending 002B–002D.
@@ -82,7 +82,7 @@ Note: method names found in Kotlin but not counted by the simple `AndroidBridge.
 ## Implementation sequence
 
 - [x] 002A — Asset origin migration: add WebViewAssetLoader and move local page loading to the appassets HTTPS origin; no bridge behavior change in this isolated step. Static source checks passed; Android build/runtime verification is still pending.
-- [ ] 002B — Message protocol: implement a typed, origin-restricted WebMessage listener and native dispatcher with unit tests.
+- [x] 002B — Message protocol: add a typed, origin-restricted WebMessage listener and native dispatcher. Static source checks pass; automated Kotlin tests and Android build remain pending.
 - [ ] 002C — JavaScript adapter: add a single Promise-based `WKNative` adapter and migrate every HTML call site; preserve only non-privileged bootstrap getters.
 - [ ] 002D — Remove legacy bridge: delete `addJavascriptInterface`, harden WebView settings and navigation policy, verify external links open outside the WebView.
 - [ ] 002E — Regression/security verification: build debug/release variants, run unit/instrumentation tests, inspect all bridge references and verify no legacy `AndroidBridge` usage remains.
@@ -115,3 +115,17 @@ The bridge is not a small isolated helper: the web asset relies on synchronous g
 - HTML inspection: no static relative `src` or `href` assets were found; current external CDN dependencies remain remote HTTPS resources.
 - Not run: Gradle compile/build, emulator/device runtime checks, WebView resource loading tests, bridge security tests, CI.
 - Residual risk: legacy JavaScript interface remains exposed to all frames until 002B–002D are completed.
+
+
+## 002B implementation record
+
+- Registered `WKNativeHost` through `WebViewCompat.addWebMessageListener` with the exact allowed origin `https://appassets.androidplatform.net`.
+- Rejected messages unless they originate from the appassets HTTPS origin and the main frame; iframe-originated messages are rejected.
+- Added a strict request envelope `{ id, method, args }`, bounded request ID and payload size, exact argument-key validation, strict primitive type validation, and a native method allowlist.
+- Added explicit dispatch mappings for all 23 annotated native methods discovered in `AndroidBridge`; the 21 methods called directly from HTML are represented, plus the two Kotlin-exposed methods not directly found in the HTML scan.
+- Replies use `{ id, ok, result }` on success and `{ id, ok, error }` on rejection. Existing native async completion callbacks remain unchanged for now.
+- This stage only installs the new message endpoint and dispatcher. HTML still calls `AndroidBridge` directly; no Promise adapter has been added yet.
+- `addJavascriptInterface(AndroidBridge(), "AndroidBridge")` remains temporarily enabled until 002C migration is complete and 002D removes it.
+- Static source review: all 23 method names have explicit dispatcher branches; origin/main-frame checks, payload cap, strict envelope/argument validation, and unknown-method rejection are present.
+- Not run: Gradle compile/build, JVM/unit tests, emulator/device integration, iframe spoofing tests, malformed-payload runtime tests, or CI.
+- Residual risk: legacy bridge remains exposed until 002D; this is not a complete security fix.
