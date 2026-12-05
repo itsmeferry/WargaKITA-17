@@ -55,6 +55,7 @@
         }
       ],
       "recursivePackage": "tesseract.js-core",
+      "recursiveVersion": "5.1.1",
       "recursiveDestination": "tesseract/5.1.1/core",
       "languageAssets": [
         {
