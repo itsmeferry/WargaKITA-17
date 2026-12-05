@@ -79,6 +79,17 @@ for (const [packageName, spec] of Object.entries(map.packages)) {
     copyVerifiedSource(file.from, file.to, packageName, spec.version);
   }
   if (spec.recursivePackage) {
+    if (!spec.recursiveVersion) {
+      throw new Error(`Missing recursiveVersion for ${packageName} -> ${spec.recursivePackage}`);
+    }
+    const recursiveRoot = path.resolve(nodeModules, spec.recursivePackage);
+    if (!recursiveRoot.startsWith(nodeModules + path.sep) || !fs.existsSync(recursiveRoot)) {
+      throw new Error(`Missing transitive package: ${spec.recursivePackage}`);
+    }
+    const recursiveInstalled = readPackageVersion(recursiveRoot);
+    if (recursiveInstalled !== spec.recursiveVersion) {
+      throw new Error(`Version mismatch for ${spec.recursivePackage}: expected ${spec.recursiveVersion}, got ${recursiveInstalled}`);
+    }
     copyPackageTree(spec.recursivePackage, spec.recursiveDestination);
   }
 }
