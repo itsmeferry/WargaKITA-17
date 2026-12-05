@@ -98,7 +98,7 @@ class WebMessageListenerOriginIntegrationTest {
         instrumentation.runOnMainSync {
             webView.evaluateJavascript(
                 "(function(){var f=document.createElement('iframe');" +
-                    "f.srcdoc=\"<script>window.WKNativeHost.postMessage('trusted-subframe')<\\\\/script>\";" +
+                    "f.srcdoc=\"<script>window.WKNativeHost.postMessage('trusted-subframe')<\\/script>\";" +
                     "document.body.appendChild(f);})();",
                 null
             )
