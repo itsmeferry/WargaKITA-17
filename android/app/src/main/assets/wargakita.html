@@ -1203,7 +1203,7 @@
     ["getBuildEpochMs", "getVersionCode", "getDevicePaletteJson", "isDeviceDarkMode"].forEach(method => {
       call(method).then(value => {
         cache[method] = value;
-        if (method === "isDeviceDarkMode" && window.wkOnDeviceThemeChange) window.wkOnDeviceThemeChange();
+        if (window.wkOnDeviceThemeChange) window.wkOnDeviceThemeChange();
       }).catch(() => {});
     });
   }
