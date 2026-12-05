@@ -1396,11 +1396,7 @@ class MainActivity : AppCompatActivity() {
                         if (id !is String || id.isBlank() || id.length > 128) {
                             throw IllegalArgumentException("Invalid request id")
                         }
-                        if (!isMainFrame ||
-                            sourceOrigin.scheme != "https" ||
-                            sourceOrigin.host != "appassets.androidplatform.net" ||
-                            (sourceOrigin.port != -1 && sourceOrigin.port != 443)
-                        ) {
+                        if (!WebViewSecurityPolicy.isAllowedNativeMessageOrigin(sourceOrigin.toString(), isMainFrame)) {
                             throw SecurityException("Native messages are only accepted from the app main frame")
                         }
                         val method = request.opt("method")
@@ -1592,12 +1588,7 @@ class MainActivity : AppCompatActivity() {
                     request: WebResourceRequest
                 ): android.webkit.WebResourceResponse? {
                     val uri = request.url
-                    val isPackagedAppOrigin =
-                        uri.scheme.equals("https", ignoreCase = true) &&
-                        uri.host.equals("appassets.androidplatform.net", ignoreCase = true) &&
-                        (uri.port == -1 || uri.port == 443) &&
-                        uri.encodedUserInfo == null &&
-                        (uri.path ?: "").startsWith("/assets/")
+                    val isPackagedAppOrigin = WebViewSecurityPolicy.isAllowedAppAssetUrl(uri.toString())
                     // shouldOverrideUrlLoading is not guaranteed for POST navigations.
                     if (request.isForMainFrame && !isPackagedAppOrigin) {
                         return android.webkit.WebResourceResponse(
@@ -1616,12 +1607,7 @@ class MainActivity : AppCompatActivity() {
                     val uri = request?.url ?: return true
                     val url = uri.toString()
                     val scheme = uri.scheme?.lowercase(Locale.ROOT) ?: ""
-                    val isPackagedAppOrigin =
-                        scheme == "https" &&
-                        uri.host.equals("appassets.androidplatform.net", ignoreCase = true) &&
-                        (uri.port == -1 || uri.port == 443) &&
-                        uri.encodedUserInfo == null &&
-                        (uri.path ?: "").startsWith("/assets/")
+                    val isPackagedAppOrigin = WebViewSecurityPolicy.isAllowedAppAssetUrl(url)
 
                     // Only packaged app assets may navigate inside this WebView. Block remote frames.
                     if (isPackagedAppOrigin) return false
