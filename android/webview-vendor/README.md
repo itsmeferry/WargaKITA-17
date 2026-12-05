@@ -7,7 +7,7 @@ This workspace is deliberately separate from the repository-root Vite/Tailwind 4
 1. Use Node.js 20+ and npm 10+.
 2. Generate and commit a lockfile only after package resolution succeeds against the exact versions in `package.json`.
 3. Run `npm ci`.
-4. Stage verified Tesseract language data at the mapped vendor paths from an explicitly reviewed upstream release/source. Do not fetch a moving `latest` URL.
+4. Fetch Tesseract language data from exact `@tesseract.js-data/<lang>@1.0.0` npm package paths declared in the vendor map. Do not use the deprecated `tessdata.projectnaptha.com` GitHub Pages endpoint or a moving `latest` URL.
 5. Run `npm run vendor`.
 6. Run `npm run build:tailwind`.
 7. Run `npm run verify`.
@@ -39,6 +39,8 @@ Tesseract.js v5 requires the core directory to contain all four JavaScript core 
 `tesseract-core-lstm.wasm.js`, `tesseract-core-simd-lstm.wasm.js`) and their
 matching WASM binaries. The packager now fails if any are absent. The language data
 must be gzip data; the packager checks the gzip magic bytes before recording its digest.
+The selected `4.0.0_best_int` model tier is the Tesseract.js default for its LSTM-only
+OEM mode and is distributed through the maintained language-specific npm packages.
 
 When migrating the OCR call, pass the local paths explicitly. Keep
 `workerBlobURL: false` so the worker runs from the same-origin packaged worker URL
