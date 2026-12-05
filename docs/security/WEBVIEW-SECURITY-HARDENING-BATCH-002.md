@@ -1,9 +1,9 @@
 # WebView Security Hardening — Batch 002
 
-Status: DESIGN / IMPLEMENTATION GATE  
+Status: 002A IMPLEMENTED (STATIC REVIEW ONLY); 002B–002E PENDING  
 Base: `main` (audit snapshot reviewed: 2026-12-05)  
 Scope: Android WebView native bridge trust boundary  
-Code changes in this batch: none yet; this commit records the verified interface inventory and safe migration contract.
+Code changes: 002A asset-origin migration implemented in MainActivity.kt; native bridge remains intentionally unchanged pending 002B–002D.
 
 ## Executive finding
 
@@ -23,7 +23,7 @@ A top-level navigation filter alone is insufficient: JavaScript interfaces added
 - `android/app/build.gradle.kts`
   - AndroidX WebKit dependency already present: `androidx.webkit:webkit:1.18.0`.
   - minSdk 24.
-- Local content currently uses `file://`, which is not an appropriate basis for an origin-allowlisted WebMessage bridge.
+- 002A now serves the packaged page at `https://appassets.androidplatform.net/assets/wargakita.html` through `WebViewAssetLoader`; the prior `file://` entry point has been removed from the load path.
 
 ## Native API inventory
 
@@ -81,11 +81,11 @@ Note: method names found in Kotlin but not counted by the simple `AndroidBridge.
 
 ## Implementation sequence
 
-- 002A — Asset origin migration: add WebViewAssetLoader and move local page loading to the appassets HTTPS origin; no bridge behavior change in this isolated step.
-- 002B — Message protocol: implement a typed, origin-restricted WebMessage listener and native dispatcher with unit tests.
-- 002C — JavaScript adapter: add a single Promise-based `WKNative` adapter and migrate every HTML call site; preserve only non-privileged bootstrap getters.
-- 002D — Remove legacy bridge: delete `addJavascriptInterface`, harden WebView settings and navigation policy, verify external links open outside the WebView.
-- 002E — Regression/security verification: build debug/release variants, run unit/instrumentation tests, inspect all bridge references and verify no legacy `AndroidBridge` usage remains.
+- [x] 002A — Asset origin migration: add WebViewAssetLoader and move local page loading to the appassets HTTPS origin; no bridge behavior change in this isolated step. Static source checks passed; Android build/runtime verification is still pending.
+- [ ] 002B — Message protocol: implement a typed, origin-restricted WebMessage listener and native dispatcher with unit tests.
+- [ ] 002C — JavaScript adapter: add a single Promise-based `WKNative` adapter and migrate every HTML call site; preserve only non-privileged bootstrap getters.
+- [ ] 002D — Remove legacy bridge: delete `addJavascriptInterface`, harden WebView settings and navigation policy, verify external links open outside the WebView.
+- [ ] 002E — Regression/security verification: build debug/release variants, run unit/instrumentation tests, inspect all bridge references and verify no legacy `AndroidBridge` usage remains.
 
 ## Acceptance criteria
 
@@ -102,3 +102,16 @@ Note: method names found in Kotlin but not counted by the simple `AndroidBridge.
 ## Why implementation is gated
 
 The bridge is not a small isolated helper: the web asset relies on synchronous getters and direct native method calls in multiple workflows. A partial switch would either break existing features or leave a legacy interface exposed to untrusted frames. The safe implementation must migrate the transport and all callers as one coordinated change, with a working Android build and regression tests. This commit intentionally avoids a superficial or unverified security patch.
+
+
+## 002A implementation record
+
+- Added `WebViewAssetLoader` with an `/assets/` path handler backed by packaged Android assets.
+- Added `WebViewClient.shouldInterceptRequest` delegation to the asset loader.
+- Changed the initial document URL to `https://appassets.androidplatform.net/assets/wargakita.html`.
+- Tightened the existing WebChrome permission-origin check to the exact appassets origin; removed the old `file://` allowance.
+- Kept `addJavascriptInterface(AndroidBridge(), "AndroidBridge")` deliberately for this preparatory stage. This is not a completed bridge security fix.
+- Static source checks: import, path handler, request interception, appassets URL, removal of old file URL, exact permission origin, and expected temporary legacy bridge presence.
+- HTML inspection: no static relative `src` or `href` assets were found; current external CDN dependencies remain remote HTTPS resources.
+- Not run: Gradle compile/build, emulator/device runtime checks, WebView resource loading tests, bridge security tests, CI.
+- Residual risk: legacy JavaScript interface remains exposed to all frames until 002B–002D are completed.
