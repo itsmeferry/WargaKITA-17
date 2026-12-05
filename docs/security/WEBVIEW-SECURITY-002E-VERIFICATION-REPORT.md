@@ -101,3 +101,44 @@ Do not treat a simple origin allowlist or an allowlisted CDN hostname as equival
 - PR #2 must remain draft and must not be merged or released based only on this report.
 - No changes were made to `main`, live Supabase, repository secrets, deployment configuration, or APK releases.
 - Next work: remediate the remote-script trust boundary, then obtain a real Android build/CI run and complete runtime regression testing.
+
+## 6. 002E-R1 — Dynamic script loader containment
+
+**Status: IMPLEMENTED (STATIC REVIEW ONLY); HIGH finding remains open.**
+
+The generic `loadScriptOnce(src)` helper has been hardened:
+- Rejects malformed URLs.
+- Requires HTTPS.
+- Accepts only six explicitly listed dynamic script URLs.
+- Shares an in-flight Promise for duplicate requests.
+- Adds a 30-second timeout and removes failed script elements.
+- Sets `crossOrigin="anonymous"` and `referrerPolicy="no-referrer"`.
+
+The approved dynamic URL set is:
+- Mammoth 1.8.0
+- PDF.js 3.11.174 (library)
+- Tesseract.js `@5` alias
+- XLSX 0.18.5
+- jsPDF 2.5.1
+- qrcode-generator 1.4.4
+
+**Important limitation:** the Tesseract `@5` URL is a mutable major-version alias, not an immutable release pin. The allowlist only restricts which URL the loader accepts; it does not prove the bytes served by that URL are trustworthy. No Subresource Integrity hashes have been added, and the three initial remote script tags (Tailwind CDN, Chart.js, Supabase JS) remain remote. PDF.js worker and Tesseract worker/WASM/language-data fetches also remain to be mapped and constrained.
+
+Therefore this is containment of arbitrary dynamic URL injection, **not closure of the remote-script trust-boundary finding**. CSP, immutable dependency pinning/SRI or local packaging, worker review, and runtime regression tests remain mandatory.
+
+### R1 verification
+
+| Check | Result |
+|---|---|
+| Dynamic loader URL parsing | PASS (static) |
+| HTTPS-only enforcement | PASS (static) |
+| Exact dynamic URL allowlist | PASS (static) |
+| Duplicate in-flight request coalescing | PASS (static) |
+| Load timeout and failed-node cleanup | PASS (static) |
+| Immutable integrity verification | NOT IMPLEMENTED |
+| Initial remote script removal/localization | NOT IMPLEMENTED |
+| Worker/WASM/transitive asset containment | NOT IMPLEMENTED |
+| CSP enforcement | NOT IMPLEMENTED |
+| Android build/runtime | NOT RUN |
+
+Next: resolve and vendor/pin the complete dependency graph, then define CSP compatible with the document's inline code and required app functionality without enabling arbitrary remote script execution.
