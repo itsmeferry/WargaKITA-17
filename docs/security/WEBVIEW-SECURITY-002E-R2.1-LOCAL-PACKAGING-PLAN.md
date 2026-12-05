@@ -122,4 +122,4 @@ The isolated workspace now includes:
 - `audit-html.mjs`, which inventories remote executable scripts/styles and worker paths and calculates CSP hashes for inline script/style blocks and inline style attributes.
 - `.github/workflows/android-webview-vendor.yml`, a review-only workflow. It has no repository write permission and does not deploy or publish.
 
-No workflow run/artifact has been produced yet. The workflow can be manually started from the repository's Actions tab. Until its output is reviewed, no generated dependency binaries, lockfile or Tailwind CSS are claimed as complete.
+No workflow run/artifact has been produced yet. The workflow is restricted to pushes on `security/webview-origin-bridge-002`. Because this workflow file is not on the default branch, GitHub's manual `workflow_dispatch` UI is not available without a default-branch change. A normal push to this feature branch is required to trigger the first run; no such push has been performed from this session. Until its output is reviewed, no generated dependency binaries, lockfile or Tailwind CSS are claimed as complete.
