@@ -107,21 +107,20 @@ class WebMessageListenerOriginIntegrationTest {
         instrumentation.runOnMainSync {
             webView.evaluateJavascript(
                 "(function(){var f=document.createElement('iframe');" +
-                    "f.srcdoc=\"<script>window.WKNativeHost.postMessage('trusted-subframe')<\\/script>\";" +
+                    "f.srcdoc=\"<script>window.WKNativeHost.postMessage(JSON.stringify({id:'wk-subframe',method:'getVersionCode',args:{}}))<\\/script>\";" +
                     "document.body.appendChild(f);})();",
                 null
             )
         }
         val subframeMessage = messages.poll(10, TimeUnit.SECONDS)
         assertNotNull("Expected message from same-origin subframe", subframeMessage)
-        assertEquals("trusted-subframe", subframeMessage!!.data)
         assertEquals(origin, subframeMessage.sourceOrigin)
         assertTrue("Subframe message must be identified as non-main-frame", !subframeMessage.isMainFrame)
         assertTrue("Production protocol parser must reject subframe messages", subframeMessage.rejectedByProductionParser)
 
         instrumentation.runOnMainSync {
             webView.evaluateJavascript(
-                "window.WKNativeHost.postMessage('{\\"id\\":\\"wk-invalid\\",\\"method\\":\\"unknownNativeMethod\\",\\"args\\":{}}')",
+                """window.WKNativeHost.postMessage('{"id":"wk-invalid","method":"unknownNativeMethod","args":{}}')""",
                 null
             )
         }
@@ -131,7 +130,7 @@ class WebMessageListenerOriginIntegrationTest {
 
         instrumentation.runOnMainSync {
             webView.evaluateJavascript(
-                "window.WKNativeHost.postMessage('{broken')",
+                """window.WKNativeHost.postMessage('{broken')""",
                 null
             )
         }
