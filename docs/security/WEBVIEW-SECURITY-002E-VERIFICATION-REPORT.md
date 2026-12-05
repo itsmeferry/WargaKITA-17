@@ -158,7 +158,7 @@ Not completed:
 - Three initial remote executable script tags remain (Tailwind browser CDN, Chart.js, Supabase JS).
 - Six dynamic dependencies remain remote; their loader allowlist is not byte integrity.
 - PDF.js worker remains remote.
-- Tesseract local runtime paths are now specified in the vendor map, but have not been wired into the HTML or runtime-tested. The map requires all four core JS variants, all four matching WASM binaries, and gzip-validated language data.
+- Tesseract local runtime paths are now specified in the vendor map, but have not been wired into the HTML or runtime-tested. The map requires all four core JS variants, all four matching WASM binaries, and gzip-validated language data from versioned `@tesseract.js-data` packages. The deprecated `tessdata.projectnaptha.com` endpoint was removed from the source map.
 - Google Fonts CSS and font binaries remain remote.
 - CSP is deliberately not enabled yet. A corrected static scan (after stripping script blocks and comments) found two inline script blocks (main block ~1.44 MB), zero actual inline event-handler attributes, nine inline style attributes, and two inline style blocks (~47.5 KB combined). The previous eight-handler/92-style counts were regex false positives from JavaScript text. A naive strict CSP would break boot; adding `'unsafe-inline'` to `script-src` would undermine the intended protection.
 
@@ -186,7 +186,8 @@ The restrictive CSP in the inventory is a target template only, not an enforced 
 - Follow-up hardening pins the recursive `tesseract.js-core@5.1.1` package version and makes the packager fail on a mismatch.
 - The manifest verifier now checks schema version, SHA-256 format, non-negative safe byte counts, duplicate paths, and asset path containment.
 - Tesseract `eng` and `ind` language-data source URLs are versioned in the map; the packaging script fails closed if those files are not staged.
-- Package lockfile and vendor binaries are not generated because the execution environment could not resolve `github.com` / access package registries. No guessed integrity metadata was committed.
+- The local execution environment could not resolve `github.com` / access package registries, so it could not generate the lockfile or download vendor binaries. No guessed integrity metadata was committed.
+- Added a read-only GitHub Actions bootstrap workflow to generate the authentic npm lockfile, fetch pinned language data, package and hash dependencies, compile Tailwind, verify the manifest, and upload a review-only artifact. No workflow run or artifact has been returned yet.
 - Android HTML CDN references remain unchanged until local files exist. CSP remains unenforced.
 - Gradle build, WebView/device, offline, and visual regression tests have not run.
-- Classification: workspace scaffold and static validation hardening implemented; package resolution, authentic lockfile, vendor bytes, HTML migration, and runtime verification remain blocked/pending.
+- Classification: workspace scaffold, package validators, language fetcher, static HTML/CSP audit tool, and read-only CI bootstrap implemented; lockfile, vendor bytes, generated Tailwind CSS, HTML migration, CSP enforcement, and runtime verification remain pending workflow execution and review.
