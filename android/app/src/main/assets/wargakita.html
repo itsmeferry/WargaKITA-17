@@ -1160,6 +1160,9 @@
       }
     });
   }
+  function fire(method, args = {}) {
+    return call(method, args).catch(() => false);
+  }
   if (host) {
     host.onmessage = function(event) {
       let message;
@@ -1180,23 +1183,23 @@
     getVersionCode: () => cache.getVersionCode,
     getDevicePaletteJson: () => cache.getDevicePaletteJson,
     isDeviceDarkMode: () => cache.isDeviceDarkMode,
-    setSystemBarAppearance: isDark => call("setSystemBarAppearance", { isDark }),
-    setCanHandleBack: canHandle => call("setCanHandleBack", { canHandle }),
+    setSystemBarAppearance: isDark => fire("setSystemBarAppearance", { isDark }),
+    setCanHandleBack: canHandle => fire("setCanHandleBack", { canHandle }),
     pickContact: targetKey => call("pickContact", { targetKey }),
-    showNotification: (title, body) => call("showNotification", { title, body }),
-    syncWargaKITAEvents: eventsJson => call("syncWargaKITAEvents", { eventsJson }),
-    scheduleRondaReminders: rondaJson => call("scheduleRondaReminders", { rondaJson }),
-    stopSpeak: () => call("stopSpeak"),
+    showNotification: (title, body) => fire("showNotification", { title, body }),
+    syncWargaKITAEvents: eventsJson => fire("syncWargaKITAEvents", { eventsJson }),
+    scheduleRondaReminders: rondaJson => fire("scheduleRondaReminders", { rondaJson }),
+    stopSpeak: () => fire("stopSpeak"),
     downloadAndInstallApk: (apkUrl, versionLabel) => call("downloadAndInstallApk", { apkUrl, versionLabel }),
-    saveAndShareBase64: (base64Data, fileName, mimeType) => call("saveAndShareBase64", { base64Data, fileName, mimeType }),
-    showLiveUpdateNotification: (key, title, subtitle, progress, badgeText) => call("showLiveUpdateNotification", { key, title, subtitle, progress, badgeText }),
-    saveAndShareMultipleBase64: (filesJson, mimeType) => call("saveAndShareMultipleBase64", { filesJson, mimeType }),
-    stopVoiceInput: () => call("stopVoiceInput"),
+    saveAndShareBase64: (base64Data, fileName, mimeType) => fire("saveAndShareBase64", { base64Data, fileName, mimeType }),
+    showLiveUpdateNotification: (key, title, subtitle, progress, badgeText) => fire("showLiveUpdateNotification", { key, title, subtitle, progress, badgeText }),
+    saveAndShareMultipleBase64: (filesJson, mimeType) => fire("saveAndShareMultipleBase64", { filesJson, mimeType }),
+    stopVoiceInput: () => fire("stopVoiceInput"),
     startVoiceInput: () => call("startVoiceInput"),
-    openGoogleDrivePicker: () => call("openGoogleDrivePicker"),
+    openGoogleDrivePicker: () => fire("openGoogleDrivePicker"),
     fetchGoogleDriveLink: rawUrl => call("fetchGoogleDriveLink", { rawUrl }),
     openDirectCamera: () => call("openDirectCamera"),
-    setMaxScreenBrightness: enable => call("setMaxScreenBrightness", { enable })
+    setMaxScreenBrightness: enable => fire("setMaxScreenBrightness", { enable })
   };
   window.WKNative = api;
   if (host) {
@@ -6190,7 +6193,9 @@ function startInAppApkUpdate(info) {
   if (window.WKNative && window.WKNative.available && typeof window.WKNative.downloadAndInstallApk === "function") {
     window.wkOnApkDownloadProgress("starting", 2, 0, 0, "Menyiapkan unduhan APK...");
     try {
-      window.WKNative.downloadAndInstallApk(info.downloadUrl, info.version || APP_VERSION);
+      window.WKNative.downloadAndInstallApk(info.downloadUrl, info.version || APP_VERSION).catch(err => {
+        window.wkOnApkDownloadProgress("error", 0, 0, 0, err?.message || "Gagal memulai unduhan APK.");
+      });
     } catch (err) {
       window.wkOnApkDownloadProgress("error", 0, 0, 0, err?.message || "Gagal memulai unduhan APK.");
     }
@@ -9271,12 +9276,14 @@ function showNawakAIModal(originX = 0, originY = 120) {
           return;
         }
         if (window.WKNative && window.WKNative.available && typeof window.WKNative.startVoiceInput === "function") {
-          const ok = await window.WKNative.startVoiceInput();
-          if (ok) {
-            isVoiceListening = true;
-            renderNawakBody();
-            return;
-          }
+          try {
+            const ok = await window.WKNative.startVoiceInput();
+            if (ok) {
+              isVoiceListening = true;
+              renderNawakBody();
+              return;
+            }
+          } catch (_) {}
         }
         const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (!SpeechRec) {
@@ -9837,7 +9844,9 @@ function showNawakAIModal(originX = 0, originY = 120) {
       dsFetchBtn.disabled = true;
       dsFetchBtn.textContent = "Membaca dari Google Drive...";
       if (window.WKNative && window.WKNative.available && typeof window.WKNative.fetchGoogleDriveLink === "function") {
-        window.WKNative.fetchGoogleDriveLink(fetchUrl);
+        window.WKNative.fetchGoogleDriveLink(fetchUrl).catch(err => {
+          window.onNawakDriveLinkResult(false, "", "", err?.message || "Gagal membaca tautan Google Drive.");
+        });
         return;
       }
       try {
@@ -9858,8 +9867,10 @@ function showNawakAIModal(originX = 0, originY = 120) {
     if (mCam) mCam.onclick = async () => {
       setAttachPopoverVisible(false);
       if (window.WKNative && window.WKNative.available && typeof window.WKNative.openDirectCamera === "function") {
-        const ok = await window.WKNative.openDirectCamera();
-        if (ok) return;
+        try {
+          const ok = await window.WKNative.openDirectCamera();
+          if (ok) return;
+        } catch (_) {}
       }
       startWebCam();
     };
