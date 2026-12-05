@@ -59,7 +59,7 @@ jobs:
 
       - name: Capture HTML script, worker and CSP hash inventory
         working-directory: android/webview-vendor
-        run: npm run audit:html > html-audit.json
+        run: node scripts/audit-html.mjs > html-audit.json
 
       - name: Capture npm security advisory report
         working-directory: android/webview-vendor
