@@ -1233,13 +1233,62 @@ function compareRowsWithWargaKITA(rows, rawText = "") {
   return { alreadyExists, newRows, matchedHousehold };
 }
 
+const WK_WEB_SCRIPT_ALLOWLIST = new Set([
+  "https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js",
+  "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js",
+  "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js",
+  "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js",
+  "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"
+]);
+const wkWebScriptPromises = new Map();
+
 function loadScriptOnce(src) {
-  return new Promise((resolve, reject) => {
-    if (document.querySelector(`script[src="${src}"]`)) return resolve();
-    const s = document.createElement("script");
-    s.src = src; s.onload = resolve; s.onerror = reject;
-    document.head.appendChild(s);
+  let parsed;
+  try {
+    parsed = new URL(String(src), window.location.href);
+  } catch (_) {
+    return Promise.reject(new Error("Invalid script URL"));
+  }
+  const normalizedUrl = parsed.href;
+  if (parsed.protocol !== "https:" || !WK_WEB_SCRIPT_ALLOWLIST.has(normalizedUrl)) {
+    return Promise.reject(new Error("Script URL is not allowlisted"));
+  }
+  if (wkWebScriptPromises.has(normalizedUrl)) {
+    return wkWebScriptPromises.get(normalizedUrl);
+  }
+  const pending = new Promise((resolve, reject) => {
+    const existing = [...document.scripts].find((node) => node.src === normalizedUrl);
+    if (existing?.dataset.wkLoaded === "true") return resolve();
+    const s = existing || document.createElement("script");
+    let settled = false;
+    const finish = (err) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timeoutId);
+      s.onload = null;
+      s.onerror = null;
+      if (err) {
+        s.remove();
+        wkWebScriptPromises.delete(normalizedUrl);
+        reject(err);
+      } else {
+        s.dataset.wkLoaded = "true";
+        resolve();
+      }
+    };
+    const timeoutId = setTimeout(() => finish(new Error("Timed out loading script")), 15000);
+    s.addEventListener("load", () => finish(), { once: true });
+    s.addEventListener("error", () => finish(new Error("Failed loading script")), { once: true });
+    if (!existing) {
+      s.src = normalizedUrl;
+      s.async = true;
+      s.crossOrigin = "anonymous";
+      s.referrerPolicy = "no-referrer";
+      document.head.appendChild(s);
+    }
   });
+  wkWebScriptPromises.set(normalizedUrl, pending);
+  return pending;
 }
 
 function preprocessImageForOCR(dataUrl, cropTopRatio = 0) {
@@ -3327,7 +3376,7 @@ function disconnectNeighborhoodWS() {
 
 function connectNeighborhoodWS() {
   if (typeof WebSocket === "undefined") return;
-  if (!/^https?:$/.test(window.location.protocol)) {
+  if (!/^https?:$/.test(window.location.protocol) || window.location.hostname === "appassets.androidplatform.net") {
     state.wsConnected = false;
     updateRealtimeHeaderBadge();
     return;
@@ -3337,13 +3386,13 @@ function connectNeighborhoodWS() {
   if (__wkWS && (__wkWS.readyState === WebSocket.OPEN || __wkWS.readyState === WebSocket.CONNECTING)) return;
   try {
     const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
-    const wsUrl = `${proto}//${window.location.host}/ws?token=${encodeURIComponent(token)}`;
+    const wsUrl = `${proto}//${window.location.host}/ws`;
     const ws = new WebSocket(wsUrl);
     __wkWS = ws;
     ws.onopen = () => {
-      state.wsConnected = true;
-      __wkWSRetryMs = 1500;
-      updateRealtimeHeaderBadge();
+      try {
+        ws.send(JSON.stringify({ event: "auth", token }));
+      } catch (_) {}
       if (__wkWSPingTimer) clearInterval(__wkWSPingTimer);
       __wkWSPingTimer = setInterval(() => {
         if (__wkWS && __wkWS.readyState === WebSocket.OPEN) {
@@ -3355,6 +3404,8 @@ function connectNeighborhoodWS() {
       try {
         const msg = JSON.parse(String(ev.data || "{}"));
         if (msg.event === "init") {
+          state.wsConnected = true;
+          __wkWSRetryMs = 1500;
           if (Array.isArray(msg.notifications)) {
             const seen = new Set(state.liveNotifications.map(x => x.id));
             const merged = state.liveNotifications.filter(n => isInfoWargaNotif(n) && !isNotifDismissed(n));
@@ -9955,7 +10006,7 @@ function showNawakAIModal(originX = 0, originY = 120) {
                 for (const item of pItems) {
                   const { error: sErr } = await db.rpc("record_payment_atomic", {
                     p_household_id: h.id, p_due_id: item.due_id, p_amount: item.amount, p_method: "Tunai",
-                    p_idempotency_key: generateUuidV4(),
+                    p_idempotency_key: `${batchKey}:${item.due_id}`,
                     p_notes: payNotes
                   });
                   if (sErr) throw new Error(formatDbActionError(sErr));
@@ -10069,7 +10120,7 @@ function showNawakAIModal(originX = 0, originY = 120) {
                   p_due_id: al.due_id,
                   p_amount: al.amount,
                   p_method: dbMethod,
-                  p_idempotency_key: generateUuidV4(),
+                  p_idempotency_key: `${idempKey}:${al.due_id}`,
                   p_notes: payNotes
                 });
                 if (sErr) throw new Error(formatDbActionError(sErr));
@@ -12079,7 +12130,7 @@ function showPaymentModal(preselectKKId) {
               p_due_id: item.due_id,
               p_amount: item.amount,
               p_method: dbMethod,
-              p_idempotency_key: generateUuidV4(),
+              p_idempotency_key: `${batchKey}:${item.due_id}`,
               p_notes: notes
             });
             if (singleErr) return showToast("Gagal: " + formatDbActionError(singleErr));
@@ -12185,7 +12236,7 @@ function showAddCashModal() {
 
   const catSel = document.getElementById("cashCat"), expBtn = document.getElementById("typeExpBtn"), incBtn = document.getElementById("typeIncBtn");
   function syncCategories() {
-    catSel.innerHTML = (CASH_CATEGORIES[cashType] || []).map(c => `<option value="${c}">${c}</option>`).join("");
+    catSel.innerHTML = (CASH_CATEGORIES[cashType] || []).map(c => `<option value="${escHtml(c)}">${escHtml(c)}</option>`).join("");
     expBtn.className = cashType === "expense" ? "py-2 rounded-lg font-semibold bg-white text-rose-600 shadow-sm" : "py-2 rounded-lg font-semibold text-slate-500";
     incBtn.className = cashType === "income" ? "py-2 rounded-lg font-semibold bg-white text-emerald-600 shadow-sm" : "py-2 rounded-lg font-semibold text-slate-500";
   }
