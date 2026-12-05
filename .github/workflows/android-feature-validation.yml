@@ -41,31 +41,33 @@ jobs:
         run: |
           set -euo pipefail
 
-          # Accept already-present SDK licenses without treating yes(1)'s expected
-          # SIGPIPE (after sdkmanager exits) as a workflow failure.
+          # sdkmanager exits after accepting licenses, which can close the pipe
+          # before yes(1) exits. Ignore the producer's SIGPIPE, but check sdkmanager.
           set +e
           set +o pipefail
           yes 2>/dev/null | sdkmanager --licenses
           sdkmanager_status=${PIPESTATUS[1]}
-          set -o pipefail
           set -e
           if [[ "$sdkmanager_status" -ne 0 ]]; then
             echo "::error::sdkmanager --licenses failed with exit code $sdkmanager_status"
             exit "$sdkmanager_status"
           fi
 
-          # Refresh the CLI package metadata before querying preview platforms.
           sdkmanager --install "cmdline-tools;latest" --channel=3
-
           sdkmanager --list --channel=3 | tee /tmp/android-sdk-packages.txt
 
-          if ! grep -Eq 'platforms;android-37([[:space:]]|$)' /tmp/android-sdk-packages.txt; then
-            echo "::error::Android 17 platform package platforms;android-37 is not present in the SDK repository visible to this runner."
+          PLATFORM_PACKAGE="$(
+            sed -nE 's/^[[:space:]]*(platforms;android-37([.][0-9]+)?).*/\1/p' /tmp/android-sdk-packages.txt |
+              sort -Vu |
+              tail -n 1
+          )"
+          if [[ -z "$PLATFORM_PACKAGE" ]]; then
+            echo "::error::No Android API 37 platform package is available in the SDK repository visible to this runner."
             exit 1
           fi
 
           BUILD_TOOLS_PACKAGE="$(
-            sed -nE 's/^[[:space:]]*(build-tools;37\\.[0-9]+\\.[0-9]+).*/\\1/p' /tmp/android-sdk-packages.txt |
+            sed -nE 's/^[[:space:]]*(build-tools;37[.][0-9]+[.][0-9]+).*/\1/p' /tmp/android-sdk-packages.txt |
               sort -Vu |
               tail -n 1
           )"
@@ -74,8 +76,8 @@ jobs:
             exit 1
           fi
 
-          echo "Installing platforms;android-37 and $BUILD_TOOLS_PACKAGE"
-          sdkmanager --install "platforms;android-37" "$BUILD_TOOLS_PACKAGE" --channel=3
+          echo "Installing $PLATFORM_PACKAGE and $BUILD_TOOLS_PACKAGE"
+          sdkmanager --install "$PLATFORM_PACKAGE" "$BUILD_TOOLS_PACKAGE" --channel=3
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
