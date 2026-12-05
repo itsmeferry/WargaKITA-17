@@ -28,7 +28,9 @@ class WebMessageListenerOriginIntegrationTest {
     private data class ObservedMessage(
         val data: String,
         val sourceOrigin: String,
-        val isMainFrame: Boolean
+        val isMainFrame: Boolean,
+        val acceptedMethod: String?,
+        val rejectedByProductionParser: Boolean
     )
 
     @Before
@@ -52,11 +54,17 @@ class WebMessageListenerOriginIntegrationTest {
                         isMainFrame: Boolean,
                         replyProxy: JavaScriptReplyProxy
                     ) {
+                        val raw = message.data ?: ""
+                        val parsed = runCatching {
+                            NativeMessageProtocol.parse(raw, sourceOrigin.toString(), isMainFrame)
+                        }
                         messages.offer(
                             ObservedMessage(
-                                message.data ?: "",
+                                raw,
                                 sourceOrigin.toString(),
-                                isMainFrame
+                                isMainFrame,
+                                parsed.getOrNull()?.method,
+                                parsed.isFailure
                             )
                         )
                         replyProxy.postMessage("ack")
@@ -94,6 +102,8 @@ class WebMessageListenerOriginIntegrationTest {
         assertEquals("trusted-main", mainMessage!!.data)
         assertEquals(origin, mainMessage.sourceOrigin)
         assertTrue("Trusted top-level document must be main frame", mainMessage.isMainFrame)
+        assertEquals("getVersionCode", mainMessage.acceptedMethod)
+        assertTrue("Production protocol parser should accept the trusted main-frame envelope", !mainMessage.rejectedByProductionParser)
 
         instrumentation.runOnMainSync {
             webView.evaluateJavascript(
@@ -108,6 +118,27 @@ class WebMessageListenerOriginIntegrationTest {
         assertEquals("trusted-subframe", subframeMessage!!.data)
         assertEquals(origin, subframeMessage.sourceOrigin)
         assertTrue("Subframe message must be identified as non-main-frame", !subframeMessage.isMainFrame)
+        assertTrue("Production protocol parser must reject subframe messages", subframeMessage.rejectedByProductionParser)
+
+        instrumentation.runOnMainSync {
+            webView.evaluateJavascript(
+                "window.WKNativeHost.postMessage('{\\"id\\":\\"wk-invalid\\",\\"method\\":\\"unknownNativeMethod\\",\\"args\\":{}}')",
+                null
+            )
+        }
+        val unknownMethodMessage = messages.poll(10, TimeUnit.SECONDS)
+        assertNotNull("Expected unknown-method message from trusted main frame", unknownMethodMessage)
+        assertTrue("Production protocol parser must reject unknown native methods", unknownMethodMessage!!.rejectedByProductionParser)
+
+        instrumentation.runOnMainSync {
+            webView.evaluateJavascript(
+                "window.WKNativeHost.postMessage('{broken')",
+                null
+            )
+        }
+        val malformedMessage = messages.poll(10, TimeUnit.SECONDS)
+        assertNotNull("Expected malformed-envelope message from trusted main frame", malformedMessage)
+        assertTrue("Production protocol parser must reject malformed JSON", malformedMessage!!.rejectedByProductionParser)
 
         loadPage(
             "https://untrusted.example/security-test.html",
