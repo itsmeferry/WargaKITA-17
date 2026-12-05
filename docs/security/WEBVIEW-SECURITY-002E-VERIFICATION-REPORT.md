@@ -117,12 +117,12 @@ The generic `loadScriptOnce(src)` helper has been hardened:
 The approved dynamic URL set is:
 - Mammoth 1.8.0
 - PDF.js 3.11.174 (library)
-- Tesseract.js `@5` alias
+- Tesseract.js 5.1.1 (exact release URL; updated in R2)
 - XLSX 0.18.5
 - jsPDF 2.5.1
 - qrcode-generator 1.4.4
 
-**Important limitation:** the Tesseract `@5` URL is a mutable major-version alias, not an immutable release pin. The allowlist only restricts which URL the loader accepts; it does not prove the bytes served by that URL are trustworthy. No Subresource Integrity hashes have been added, and the three initial remote script tags (Tailwind CDN, Chart.js, Supabase JS) remain remote. PDF.js worker and Tesseract worker/WASM/language-data fetches also remain to be mapped and constrained.
+**R1 historical note:** the first R1 implementation used a mutable Tesseract `@5` alias. R2 superseded it with the exact `5.1.1` release URL. The allowlist still only restricts which URL the loader accepts; it does not prove the bytes served by that URL are trustworthy. No Subresource Integrity hashes have been added, and the three initial remote script tags (Tailwind CDN, Chart.js, Supabase JS) remain remote. PDF.js worker and Tesseract worker/WASM/language-data fetches also remain to be mapped and constrained.
 
 Therefore this is containment of arbitrary dynamic URL injection, **not closure of the remote-script trust-boundary finding**. CSP, immutable dependency pinning/SRI or local packaging, worker review, and runtime regression tests remain mandatory.
 
