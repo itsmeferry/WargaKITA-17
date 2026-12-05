@@ -1845,7 +1845,7 @@ const state = {
   updateInfo: null,
   updateCheckedOnce: false,
   themeMode: localStorage.getItem("wk_theme") || "system",
-  themePalette: localStorage.getItem("wk_theme_palette") || (window.WKNative && typeof window.WKNative.getDevicePaletteJson === "function" ? "dinamis" : "samudra"),
+  themePalette: localStorage.getItem("wk_theme_palette") || (window.WKNative && window.WKNative.available && typeof window.WKNative.getDevicePaletteJson === "function" ? "dinamis" : "samudra"),
   glassMode: localStorage.getItem("wk_glass_mode") || "on",
   lang: localStorage.getItem("wk_lang") || "id",
   cashSearch: "",
@@ -2050,7 +2050,7 @@ function greetingText() {
 
 function getDeviceDynamicPaletteRaw() {
   try {
-    if (window.WKNative && typeof window.WKNative.getDevicePaletteJson === "function") {
+    if (window.WKNative && window.WKNative.available && typeof window.WKNative.getDevicePaletteJson === "function") {
       const parsed = JSON.parse(window.WKNative.getDevicePaletteJson() || "{}");
       if (parsed && parsed.supported) return parsed;
     }
@@ -2348,7 +2348,7 @@ function applyTheme(mode, paletteId) {
   if (m === "dark") dark = true;
   else if (m === "light") dark = false;
   else {
-    if (window.WKNative && typeof window.WKNative.isDeviceDarkMode === "function") {
+    if (window.WKNative && window.WKNative.available && typeof window.WKNative.isDeviceDarkMode === "function") {
       try { dark = !!window.WKNative.isDeviceDarkMode(); } catch (_) {}
     } else if (window.matchMedia) {
       dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
@@ -2358,7 +2358,7 @@ function applyTheme(mode, paletteId) {
   document.documentElement.classList.toggle("wk-reduced-glass", (state.glassMode || "on") === "off");
   applyMaterialPaletteCSS(dark);
   try {
-    if (window.WKNative && typeof window.WKNative.setSystemBarAppearance === "function") {
+    if (window.WKNative && window.WKNative.available && typeof window.WKNative.setSystemBarAppearance === "function") {
       window.WKNative.setSystemBarAppearance(dark);
     }
   } catch (_) {}
@@ -2374,11 +2374,11 @@ window.wkSetSafeInsets = function(top, bottom, left, right, imeBottom) {
 };
 
 window.__wkContactPickTargets = window.__wkContactPickTargets || {};
-window.wkPickDeviceContact = function(targetKey, onPicked) {
+window.wkPickDeviceContact = async function(targetKey, onPicked) {
   window.__wkContactPickTargets[targetKey] = onPicked;
-  if (window.WKNative && typeof window.WKNative.pickContact === "function") {
+  if (window.WKNative && window.WKNative.available) {
     try {
-      const ok = window.WKNative.pickContact(targetKey);
+      const ok = await window.WKNative.pickContact(targetKey);
       if (ok) return;
     } catch (_) {}
   }
@@ -2421,7 +2421,7 @@ window.wkSyncBackState = function() {
       state.selectedHouseholdId ||
       (state.activeTab && state.activeTab !== "dashboard")
     );
-    if (window.WKNative && typeof window.WKNative.setCanHandleBack === "function") {
+    if (window.WKNative && window.WKNative.available && typeof window.WKNative.setCanHandleBack === "function") {
       window.WKNative.setCanHandleBack(canHandle);
     }
   } catch (_) {}
@@ -3823,7 +3823,7 @@ async function cleanupExpiredEventsAndSyncCalendar() {
       }
     });
     syncList.sort((a, b) => (a.startMs - b.startMs) || String(a.title || "").localeCompare(String(b.title || ""), "id"));
-    if (window.WKNative) {
+    if (window.WKNative && window.WKNative.available) {
       const syncPayload = JSON.stringify(syncList);
       if (syncPayload !== window.__wkLastCalSyncHash) {
         window.__wkLastCalSyncHash = syncPayload;
@@ -6156,7 +6156,7 @@ window.wkOnApkDownloadProgress = function(status, pct, downloadedBytes, totalByt
 
 function getInstalledVersionCode() {
   try {
-    if (window.WKNative && typeof window.WKNative.getVersionCode === "function") {
+    if (window.WKNative && window.WKNative.available && typeof window.WKNative.getVersionCode === "function") {
       const vc = Number(window.WKNative.getVersionCode() || 0);
       if (vc > 0) return vc;
     }
@@ -6187,7 +6187,7 @@ function pickBestApkAsset(assets) {
 function startInAppApkUpdate(info) {
   if (!info || !info.downloadUrl) return;
   window.wkApkDlState.assetStamp = info.assetStamp || "";
-  if (window.WKNative && typeof window.WKNative.downloadAndInstallApk === "function") {
+  if (window.WKNative && window.WKNative.available && typeof window.WKNative.downloadAndInstallApk === "function") {
     window.wkOnApkDownloadProgress("starting", 2, 0, 0, "Menyiapkan unduhan APK...");
     try {
       window.WKNative.downloadAndInstallApk(info.downloadUrl, info.version || APP_VERSION);
@@ -6294,7 +6294,7 @@ async function checkAppUpdate(manual = false) {
     const installedVc = getInstalledVersionCode();
     const assetStamp = (apkAsset && apkAsset.updated_at) || rel.published_at || rel.created_at || "";
     const assetMs = assetStamp ? Date.parse(assetStamp) : 0;
-    const installedBuildMs = (window.WKNative && typeof window.WKNative.getBuildEpochMs === "function")
+    const installedBuildMs = (window.WKNative && window.WKNative.available && typeof window.WKNative.getBuildEpochMs === "function")
       ? Number(window.WKNative.getBuildEpochMs() || 0)
       : APP_BUILD_EPOCH;
     const cmp = compareVersions(latestTag, APP_VERSION);
@@ -8121,7 +8121,7 @@ function showBirthdayCardModal(preselectResidentId) {
     const dataUrl = cvs.toDataURL("image/png");
     const r = heads.find(x => x.id === selEl.value);
     const fname = `Kartu_Ultah_${sanitizeFilePart(r ? r.full_name : "Warga_RT17")}.png`;
-    if (window.WKNative && typeof window.WKNative.saveAndShareBase64 === "function") {
+    if (window.WKNative && window.WKNative.available && typeof window.WKNative.saveAndShareBase64 === "function") {
       window.WKNative.saveAndShareBase64(dataUrl.split(",")[1], fname, "image/png");
       return;
     }
@@ -8343,7 +8343,7 @@ function wkUpdateExportProgressSheet(pct, statusText, isDone = false, nativeTitl
   if (pctEl) pctEl.textContent = `${safePct}%`;
   if (stEl && statusText) stEl.textContent = statusText;
   try {
-    if (window.WKNative && typeof window.WKNative.showLiveUpdateNotification === "function") {
+    if (window.WKNative && window.WKNative.available && typeof window.WKNative.showLiveUpdateNotification === "function") {
       window.WKNative.showLiveUpdateNotification(
         "export_warga",
         nativeTitle || "Ekspor Data WargaKITA 17",
@@ -8542,7 +8542,7 @@ async function exportWargaByFormat(fmt, selectedKeys, selectedStatuses) {
     );
     const docxMime = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
     const blob = new Blob([docxBytes], { type: docxMime });
-    if (window.WKNative && typeof window.WKNative.saveAndShareBase64 === "function") {
+    if (window.WKNative && window.WKNative.available && typeof window.WKNative.saveAndShareBase64 === "function") {
       let bin = "";
       for (let i = 0; i < docxBytes.length; i++) bin += String.fromCharCode(docxBytes[i]);
       wkUpdateExportProgressSheet(100, "Data_Warga_RT17_Kebonagung.docx siap dibagikan!", true, "Ekspor Word Selesai");
@@ -8637,7 +8637,7 @@ async function exportWargaByFormat(fmt, selectedKeys, selectedStatuses) {
     doc.text(concLines, 44, y + 102);
 
     const b64 = doc.output("datauristring").split(",")[1];
-    if (window.WKNative && typeof window.WKNative.saveAndShareBase64 === "function") {
+    if (window.WKNative && window.WKNative.available && typeof window.WKNative.saveAndShareBase64 === "function") {
       wkUpdateExportProgressSheet(100, "Data_Warga_RT17_Kebonagung.pdf siap dibagikan!", true, "Ekspor PDF Selesai");
       window.WKNative.saveAndShareBase64(b64, "Data_Warga_RT17_Kebonagung.pdf", "application/pdf");
       return;
@@ -8790,12 +8790,12 @@ async function exportWargaByFormat(fmt, selectedKeys, selectedStatuses) {
       filesPayload.push({ name: fname, base64: dataUrl.split(",")[1], dataUrl });
     }
 
-    if (window.WKNative && typeof window.WKNative.saveAndShareMultipleBase64 === "function" && filesPayload.length > 1) {
+    if (window.WKNative && window.WKNative.available && typeof window.WKNative.saveAndShareMultipleBase64 === "function" && filesPayload.length > 1) {
       wkUpdateExportProgressSheet(100, `${filesPayload.length} halaman PNG siap dibagikan!`, true, "Ekspor PNG Selesai");
       window.WKNative.saveAndShareMultipleBase64(JSON.stringify(filesPayload.map(f => ({ name: f.name, base64: f.base64 }))), "image/png");
       return;
     }
-    if (window.WKNative && typeof window.WKNative.saveAndShareBase64 === "function") {
+    if (window.WKNative && window.WKNative.available && typeof window.WKNative.saveAndShareBase64 === "function") {
       wkUpdateExportProgressSheet(100, "Gambar PNG Data Warga siap dibagikan!", true, "Ekspor PNG Selesai");
       window.WKNative.saveAndShareBase64(filesPayload[0].base64, filesPayload[0].name, "image/png");
       return;
@@ -9264,14 +9264,14 @@ function showNawakAIModal(originX = 0, originY = 120) {
     }
     const voiceBtn = document.getElementById("nawakVoiceBtn");
     if (voiceBtn) {
-      voiceBtn.onclick = () => {
+      voiceBtn.onclick = async () => {
         if (isVoiceListening) {
           stopVoiceIfActive();
           renderNawakBody();
           return;
         }
-        if (window.WKNative && typeof window.WKNative.startVoiceInput === "function") {
-          const ok = window.WKNative.startVoiceInput();
+        if (window.WKNative && window.WKNative.available && typeof window.WKNative.startVoiceInput === "function") {
+          const ok = await window.WKNative.startVoiceInput();
           if (ok) {
             isVoiceListening = true;
             renderNawakBody();
@@ -9813,7 +9813,7 @@ function showNawakAIModal(originX = 0, originY = 120) {
     const dsAppBtn = document.getElementById("nawakDriveAppBtn");
     if (dsAppBtn) dsAppBtn.onclick = () => {
       if (dsEl) dsEl.classList.add("hidden");
-      if (window.WKNative && typeof window.WKNative.openGoogleDrivePicker === "function") {
+      if (window.WKNative && window.WKNative.available && typeof window.WKNative.openGoogleDrivePicker === "function") {
         window.WKNative.openGoogleDrivePicker();
       } else {
         const el = document.getElementById("nawakAttachInput");
@@ -9836,7 +9836,7 @@ function showNawakAIModal(originX = 0, originY = 120) {
 
       dsFetchBtn.disabled = true;
       dsFetchBtn.textContent = "Membaca dari Google Drive...";
-      if (window.WKNative && typeof window.WKNative.fetchGoogleDriveLink === "function") {
+      if (window.WKNative && window.WKNative.available && typeof window.WKNative.fetchGoogleDriveLink === "function") {
         window.WKNative.fetchGoogleDriveLink(fetchUrl);
         return;
       }
@@ -9855,10 +9855,10 @@ function showNawakAIModal(originX = 0, originY = 120) {
     const mFile = document.getElementById("nawakMenuFileBtn");
     const mDrive = document.getElementById("nawakMenuDriveBtn");
     if (mPhoto) mPhoto.onclick = () => { setAttachPopoverVisible(false); const el = document.getElementById("nawakAttachPhoto"); if (el) el.click(); };
-    if (mCam) mCam.onclick = () => {
+    if (mCam) mCam.onclick = async () => {
       setAttachPopoverVisible(false);
-      if (window.WKNative && typeof window.WKNative.openDirectCamera === "function") {
-        const ok = window.WKNative.openDirectCamera();
+      if (window.WKNative && window.WKNative.available && typeof window.WKNative.openDirectCamera === "function") {
+        const ok = await window.WKNative.openDirectCamera();
         if (ok) return;
       }
       startWebCam();
@@ -11816,7 +11816,7 @@ function getUserQrisConfig() {
 
 async function showQrisFullscreenModal(amount = 0) {
   try {
-    if (window.WKNative && typeof window.WKNative.setMaxScreenBrightness === "function") {
+    if (window.WKNative && window.WKNative.available && typeof window.WKNative.setMaxScreenBrightness === "function") {
       window.WKNative.setMaxScreenBrightness(true);
     }
   } catch (_) {}
@@ -11876,7 +11876,7 @@ async function showQrisFullscreenModal(amount = 0) {
 
   const closeOverlay = () => {
     try {
-      if (window.WKNative && typeof window.WKNative.setMaxScreenBrightness === "function") {
+      if (window.WKNative && window.WKNative.available && typeof window.WKNative.setMaxScreenBrightness === "function") {
         window.WKNative.setMaxScreenBrightness(false);
       }
     } catch (_) {}
@@ -13270,7 +13270,7 @@ async function generateMonthlyCashPdf(rep, officerKeyFilter = "ALL") {
   const filename = `Laporan_Kas_${safePeriod}${safeWho}_RT17.pdf`;
 
   const b64 = doc.output("datauristring").split(",")[1];
-  if (window.WKNative && typeof window.WKNative.saveAndShareBase64 === "function") {
+  if (window.WKNative && window.WKNative.available && typeof window.WKNative.saveAndShareBase64 === "function") {
     window.WKNative.saveAndShareBase64(b64, filename, "application/pdf");
     showToast("Laporan Kas PDF siap dibagikan.");
     return;
@@ -13594,7 +13594,7 @@ window.wkHandleBack = function() {
     render();
     return true;
   }
-  if (window.WKNative) {
+  if (window.WKNative && window.WKNative.available) {
     window.wkSyncBackState();
     return false;
   }
@@ -14265,7 +14265,7 @@ function bindScreenEvents() {
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Template_Import");
     XLSX.utils.book_append_sheet(wb, wsGuide, "Panduan_Input");
-    if (window.WKNative && typeof window.WKNative.saveAndShareBase64 === "function") {
+    if (window.WKNative && window.WKNative.available && typeof window.WKNative.saveAndShareBase64 === "function") {
       const b64 = XLSX.write(wb, { bookType: "xlsx", type: "base64" });
       window.WKNative.saveAndShareBase64(b64, "Template_Import_Warga_RT17.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
       return;
@@ -14514,7 +14514,7 @@ function showEditProfileModal() {
 const sendAndroidNotification = sendPhoneNotif;
 function sendPhoneNotif(title, body) {
   try {
-    if (window.WKNative && typeof window.WKNative.showNotification === "function") {
+    if (window.WKNative && window.WKNative.available && typeof window.WKNative.showNotification === "function") {
       window.WKNative.showNotification(title, body);
       return;
     }
