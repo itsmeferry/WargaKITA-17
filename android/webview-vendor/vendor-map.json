@@ -112,6 +112,10 @@
           "to": "qrcode-generator/1.4.4/qrcode.js"
         }
       ]
+    },
+    "tailwindcss": {
+      "version": "3.4.17",
+      "files": []
     }
   },
   "generatedManifest": "../app/src/main/assets/vendor/vendor-manifest.json",
