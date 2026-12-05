@@ -111,7 +111,11 @@
           "from": "qrcode-generator/qrcode.js",
           "to": "qrcode-generator/1.4.4/qrcode.js"
         }
-      ]
+      ],
+      "licenseFallback": {
+        "path": "licenses/upstream/qrcode-generator-1.4.4-LICENSE",
+        "source": "upstream kazuhikoarase/qrcode-generator@js1.4.4/LICENSE"
+      }
     },
     "tailwindcss": {
       "version": "3.4.17",
