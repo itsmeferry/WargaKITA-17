@@ -15,6 +15,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.net.Uri
 import java.io.ByteArrayOutputStream
+import java.io.ByteArrayInputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import android.os.Build
@@ -35,7 +36,6 @@ import org.json.JSONObject
 import java.util.Locale
 import android.provider.CalendarContract
 import android.util.Base64
-import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -56,6 +56,11 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.webkit.WebViewAssetLoader
+import androidx.webkit.JavaScriptReplyProxy
+import androidx.webkit.WebMessageCompat
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
 import java.io.File
 import java.util.TimeZone
 
@@ -253,40 +258,11 @@ class MainActivity : AppCompatActivity() {
         evalJsSafe("window.wkOnApkDownloadProgress && window.wkOnApkDownloadProgress($qs, $pct, $downloaded, $total, $qm);")
     }
 
-    private fun isAllowedApkUrl(rawUrl: String): Boolean {
-        return try {
-            val u = URL(rawUrl.trim())
-            if (!u.protocol.equals("https", ignoreCase = true)) return false
-            val host = (u.host ?: "").lowercase(Locale.ROOT)
-            val path = u.path ?: ""
-            when (host) {
-                "github.com" -> path.startsWith("/itsmeferry/WargaKITA-17/")
-                "objects.githubusercontent.com",
-                "release-assets.githubusercontent.com",
-                "github-releases.githubusercontent.com",
-                "api.github.com" -> true
-                else -> false
-            }
-        } catch (_: Exception) {
-            false
-        }
-    }
+    private fun isAllowedApkUrl(rawUrl: String): Boolean =
+        WebViewSecurityPolicy.isAllowedApkDownloadUrl(rawUrl)
 
-    private fun isAllowedDriveUrl(rawUrl: String): Boolean {
-        return try {
-            val u = URL(rawUrl.trim())
-            if (!u.protocol.equals("https", ignoreCase = true)) return false
-            val host = (u.host ?: "").lowercase(Locale.ROOT)
-            host in setOf(
-                "drive.google.com",
-                "docs.google.com",
-                "drive.usercontent.google.com",
-                "lh3.googleusercontent.com"
-            )
-        } catch (_: Exception) {
-            false
-        }
-    }
+    private fun isAllowedDriveUrl(rawUrl: String): Boolean =
+        WebViewSecurityPolicy.isAllowedDriveUrl(rawUrl)
 
     private fun startInAppApkDownload(apkUrl: String, versionLabel: String) {
         Thread {
@@ -410,7 +386,7 @@ class MainActivity : AppCompatActivity() {
             if (nativeCameraForNawak) {
                 nativeCameraForNawak = false
                 runOnUiThread {
-                    webView.evaluateJavascript("window.onNawakNativePhotoError && window.onNawakNativePhotoError('Izin kamera ditolak.');", null)
+                    evalJsSafe("window.onNawakNativePhotoError && window.onNawakNativePhotoError('Izin kamera ditolak.');")
                 }
             } else {
                 filePathCallback?.onReceiveValue(null)
@@ -447,12 +423,12 @@ class MainActivity : AppCompatActivity() {
                             val qUrl = JSONObject.quote(dataUrl)
                             val qName = JSONObject.quote(fname)
                             runOnUiThread {
-                                webView.evaluateJavascript("window.onNawakNativePhoto && window.onNawakNativePhoto($qUrl, $qName);", null)
+                                evalJsSafe("window.onNawakNativePhoto && window.onNawakNativePhoto($qUrl, $qName);")
                             }
                         }
                     } catch (_: Exception) {
                         runOnUiThread {
-                            webView.evaluateJavascript("window.onNawakNativePhotoError && window.onNawakNativePhotoError('Gagal membaca hasil foto.');", null)
+                            evalJsSafe("window.onNawakNativePhotoError && window.onNawakNativePhotoError('Gagal membaca hasil foto.');")
                         }
                     }
                 }.start()
@@ -479,7 +455,7 @@ class MainActivity : AppCompatActivity() {
                     val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: ByteArray(0)
                     if (bytes.size > 6 * 1024 * 1024) {
                         runOnUiThread {
-                            webView.evaluateJavascript("window.onNawakDriveLinkResult && window.onNawakDriveLinkResult(false, '', '', 'Ukuran file melebihi batas 6 MB.');", null)
+                            evalJsSafe("window.onNawakDriveLinkResult && window.onNawakDriveLinkResult(false, '', '', 'Ukuran file melebihi batas 6 MB.');")
                         }
                         return@Thread
                     }
@@ -489,12 +465,12 @@ class MainActivity : AppCompatActivity() {
                     val qMime = JSONObject.quote(mime)
                     val qPayload = JSONObject.quote(payload)
                     runOnUiThread {
-                        webView.evaluateJavascript("window.onNawakDriveFile && window.onNawakDriveFile($qName, $qMime, $qPayload, ${!isText});", null)
+                        evalJsSafe("window.onNawakDriveFile && window.onNawakDriveFile($qName, $qMime, $qPayload, ${!isText});")
                     }
                 } catch (e: Exception) {
                     val qErr = JSONObject.quote(e.message ?: "Gagal membaca file dari Drive.")
                     runOnUiThread {
-                        webView.evaluateJavascript("window.onNawakDriveLinkResult && window.onNawakDriveLinkResult(false, '', '', $qErr);", null)
+                        evalJsSafe("window.onNawakDriveLinkResult && window.onNawakDriveLinkResult(false, '', '', $qErr);")
                     }
                 }
             }.start()
@@ -544,14 +520,11 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    inner class AndroidBridge {
-        @JavascriptInterface
+    private inner class AndroidBridge {
         fun getBuildEpochMs(): Long = BuildConfig.BUILD_EPOCH_MS
 
-        @JavascriptInterface
         fun getVersionCode(): Int = BuildConfig.VERSION_CODE
 
-        @JavascriptInterface
         fun downloadAndInstallApk(apkUrl: String, versionLabel: String): Boolean {
             if (apkUrl.isBlank() || !isAllowedApkUrl(apkUrl)) {
                 emitApkProgress("error", 0, 0L, 0L, "URL unduhan APK tidak diizinkan.")
@@ -578,7 +551,6 @@ class MainActivity : AppCompatActivity() {
             return true
         }
 
-        @JavascriptInterface
         fun openDirectCamera(): Boolean {
             return try {
                 nativeCameraForNawak = true
@@ -594,7 +566,6 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        @JavascriptInterface
         fun openGoogleDrivePicker(): Boolean {
             return try {
                 val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
@@ -609,14 +580,13 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        @JavascriptInterface
         fun fetchGoogleDriveLink(rawUrl: String): Boolean {
             Thread {
                 var activeConn: HttpURLConnection? = null
                 try {
                     if (!isAllowedDriveUrl(rawUrl)) {
                         val qErr = JSONObject.quote("Link tidak valid atau bukan domain resmi Google Drive.")
-                        runOnUiThread { webView.evaluateJavascript("window.onNawakDriveLinkResult && window.onNawakDriveLinkResult(false, '', '', $qErr);", null) }
+                        runOnUiThread { evalJsSafe("window.onNawakDriveLinkResult && window.onNawakDriveLinkResult(false, '', '', $qErr);") }
                         return@Thread
                     }
                     var currentUrl = rawUrl.trim()
@@ -624,7 +594,7 @@ class MainActivity : AppCompatActivity() {
                     while (redirects <= 5) {
                         if (!isAllowedDriveUrl(currentUrl)) {
                             val qErr = JSONObject.quote("Pengalihan link di luar domain resmi Google Drive diblokir.")
-                            runOnUiThread { webView.evaluateJavascript("window.onNawakDriveLinkResult && window.onNawakDriveLinkResult(false, '', '', $qErr);", null) }
+                            runOnUiThread { evalJsSafe("window.onNawakDriveLinkResult && window.onNawakDriveLinkResult(false, '', '', $qErr);") }
                             return@Thread
                         }
                         val c = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
@@ -653,22 +623,22 @@ class MainActivity : AppCompatActivity() {
                     activeConn = null
                     if (code !in 200..299) {
                         val qErr = JSONObject.quote("Gagal membuka link (HTTP $code). Pastikan akses file diatur ke 'Siapa saja yang memiliki link'.")
-                        runOnUiThread { webView.evaluateJavascript("window.onNawakDriveLinkResult && window.onNawakDriveLinkResult(false, '', '', $qErr);", null) }
+                        runOnUiThread { evalJsSafe("window.onNawakDriveLinkResult && window.onNawakDriveLinkResult(false, '', '', $qErr);") }
                         return@Thread
                     }
                     val txt = String(bytes, Charsets.UTF_8)
                     if (ct.contains("text/html") && (txt.contains("accounts.google.com") || txt.contains("ServiceLogin"))) {
                         val qErr = JSONObject.quote("File Google Drive masih terkunci (Privat). Ubah akses ke 'Siapa saja yang memiliki link' atau pilih lewat Aplikasi Drive HP.")
-                        runOnUiThread { webView.evaluateJavascript("window.onNawakDriveLinkResult && window.onNawakDriveLinkResult(false, '', '', $qErr);", null) }
+                        runOnUiThread { evalJsSafe("window.onNawakDriveLinkResult && window.onNawakDriveLinkResult(false, '', '', $qErr);") }
                         return@Thread
                     }
                     val trimmed = if (txt.length > 25000) txt.substring(0, 25000) + "\n...[dipotong]" else txt
                     val qTxt = JSONObject.quote(trimmed)
                     val qTitle = JSONObject.quote("Dokumen_Google_Drive.txt")
-                    runOnUiThread { webView.evaluateJavascript("window.onNawakDriveLinkResult && window.onNawakDriveLinkResult(true, $qTitle, $qTxt, '');", null) }
+                    evalJsSafe("window.onNawakDriveLinkResult && window.onNawakDriveLinkResult(true, $qTitle, $qTxt, '');")
                 } catch (e: Exception) {
                     val qErr = JSONObject.quote(e.message ?: "Gagal mengunduh dari link Google Drive.")
-                    runOnUiThread { webView.evaluateJavascript("window.onNawakDriveLinkResult && window.onNawakDriveLinkResult(false, '', '', $qErr);", null) }
+                    runOnUiThread { evalJsSafe("window.onNawakDriveLinkResult && window.onNawakDriveLinkResult(false, '', '', $qErr);") }
                 } finally {
                     try { activeConn?.disconnect() } catch (_: Exception) {}
                 }
@@ -676,7 +646,6 @@ class MainActivity : AppCompatActivity() {
             return true
         }
 
-        @JavascriptInterface
         fun startVoiceInput(): Boolean {
             return try {
                 if (!SpeechRecognizer.isRecognitionAvailable(this@MainActivity)) return false
@@ -692,7 +661,6 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        @JavascriptInterface
         fun stopVoiceInput() {
             runOnUiThread {
                 try {
@@ -702,7 +670,6 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        @JavascriptInterface
         fun speakJavanese(text: String) {
             if (!ttsReady || tts == null || text.isBlank()) return
             runOnUiThread {
@@ -714,14 +681,12 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        @JavascriptInterface
         fun stopSpeak() {
             runOnUiThread {
                 try { tts?.stop() } catch (_: Exception) {}
             }
         }
 
-        @JavascriptInterface
         fun getDevicePaletteJson(): String {
             return try {
                 if (Build.VERSION.SDK_INT >= 31) {
@@ -780,7 +745,6 @@ class MainActivity : AppCompatActivity() {
             } catch (_: Exception) { "{}" }
         }
 
-        @JavascriptInterface
         fun setSystemBarAppearance(isDark: Boolean) {
             runOnUiThread {
                 try {
@@ -793,14 +757,12 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        @JavascriptInterface
         fun setCanHandleBack(canHandle: Boolean) {
             runOnUiThread {
                 backCallback.isEnabled = canHandle
             }
         }
 
-        @JavascriptInterface
         fun pickContact(targetKey: String): Boolean {
             return try {
                 pendingContactTargetKey = targetKey
@@ -831,7 +793,6 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        @JavascriptInterface
         fun showLiveUpdateNotification(key: String, title: String, subtitle: String, progress: Int, badgeText: String) {
             runOnUiThread {
                 try {
@@ -847,7 +808,6 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        @JavascriptInterface
         fun setMaxScreenBrightness(enable: Boolean) {
             runOnUiThread {
                 try {
@@ -858,12 +818,10 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        @JavascriptInterface
         fun isDeviceDarkMode(): Boolean {
             return (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
         }
 
-        @JavascriptInterface
         fun showNotification(title: String, body: String) {
             runOnUiThread {
                 val intent = Intent(this@MainActivity, MainActivity::class.java)
@@ -931,7 +889,6 @@ class MainActivity : AppCompatActivity() {
             return if (writableId != -1L) writableId else fallbackId
         }
 
-        @JavascriptInterface
         fun addCalendarEvent(title: String, location: String, description: String, startMillis: Long, endMillis: Long): Boolean {
             val hasWrite = ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.WRITE_CALENDAR) == PackageManager.PERMISSION_GRANTED
             val hasRead = ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
@@ -1033,7 +990,6 @@ class MainActivity : AppCompatActivity() {
         }
 
 
-        @JavascriptInterface
         fun syncWargaKITAEvents(eventsJson: String) {
             val hasWrite = ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.WRITE_CALENDAR) == PackageManager.PERMISSION_GRANTED
             val hasRead = ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
@@ -1256,14 +1212,12 @@ class MainActivity : AppCompatActivity() {
             }.start()
         }
 
-        @JavascriptInterface
         fun scheduleRondaReminders(rondaJson: String) {
             Thread {
                 RondaReminderReceiver.saveAndSchedule(this@MainActivity, rondaJson)
             }.start()
         }
 
-        @JavascriptInterface
         fun saveAndShareBase64(base64Data: String, fileName: String, mimeType: String) {
             runOnUiThread {
                 try {
@@ -1285,7 +1239,6 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        @JavascriptInterface
         fun saveAndShareMultipleBase64(filesJson: String, mimeType: String) {
             runOnUiThread {
                 try {
@@ -1332,7 +1285,7 @@ class MainActivity : AppCompatActivity() {
     private val notifRunnable = object : Runnable {
         override fun run() {
             if (::webView.isInitialized) {
-                webView.evaluateJavascript("window.wkCheckPeriodicNotifications && window.wkCheckPeriodicNotifications()", null)
+                evalJsSafe("window.wkCheckPeriodicNotifications && window.wkCheckPeriodicNotifications()")
             }
             notifHandler.postDelayed(this, 1800000L)
         }
@@ -1354,7 +1307,7 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         if (::webView.isInitialized) {
-            webView.evaluateJavascript("window.wkCheckPeriodicNotifications && window.wkCheckPeriodicNotifications()", null)
+            evalJsSafe("window.wkCheckPeriodicNotifications && window.wkCheckPeriodicNotifications()")
         }
     }
 
@@ -1371,11 +1324,169 @@ class MainActivity : AppCompatActivity() {
         super.onConfigurationChanged(newConfig)
         val curNight = newConfig.uiMode and Configuration.UI_MODE_NIGHT_MASK
         if (lastNightModeMask != -1 && curNight != lastNightModeMask && ::webView.isInitialized) {
-            webView.evaluateJavascript("window.wkOnDeviceThemeChange && window.wkOnDeviceThemeChange()", null)
+            evalJsSafe("window.wkOnDeviceThemeChange && window.wkOnDeviceThemeChange()")
         }
         lastNightModeMask = curNight
         if (::webView.isInitialized) {
             ViewCompat.requestApplyInsets(webView)
+        }
+    }
+
+
+    /**
+     * Installs the origin-restricted WebMessageListener endpoint used by the WKNative JS adapter.
+     * AndroidBridge remains a private native implementation detail and is not exposed to JavaScript.
+     */
+    private fun installNativeMessageBridge(target: WebView): Boolean {
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+            return false
+        }
+        WebViewCompat.addWebMessageListener(
+            target,
+            "WKNativeHost",
+            setOf("https://appassets.androidplatform.net"),
+            object : WebViewCompat.WebMessageListener {
+                override fun onPostMessage(
+                    view: WebView,
+                    message: WebMessageCompat,
+                    sourceOrigin: Uri,
+                    isMainFrame: Boolean,
+                    replyProxy: JavaScriptReplyProxy
+                ) {
+                    val response = try {
+                        val raw = message.data ?: throw IllegalArgumentException("Empty message")
+                        val request = NativeMessageProtocol.parse(raw, sourceOrigin.toString(), isMainFrame)
+                        val result = dispatchNativeMessage(request.method, request.args)
+                        JSONObject()
+                            .put("id", request.id)
+                            .put("ok", true)
+                            .put("result", result ?: JSONObject.NULL)
+                            .toString()
+                    } catch (error: Exception) {
+                        val safeMessage = (error.message ?: "Native request rejected").take(240)
+                        val fallbackId = try {
+                            val raw = message.data ?: ""
+                            val parsedId = JSONObject(raw).opt("id")
+                            if (parsedId is String && parsedId.length <= 128) parsedId else ""
+                        } catch (_: Exception) { "" }
+                        JSONObject()
+                            .put("id", fallbackId)
+                            .put("ok", false)
+                            .put("error", safeMessage)
+                            .toString()
+                    }
+                    replyProxy.postMessage(response)
+                }
+            }
+        )
+        return true
+    }
+
+    private fun dispatchNativeMessage(method: String, args: JSONObject): Any? {
+        fun requireKeys(vararg expected: String) {
+            val actual = args.keys().asSequence().toSet()
+            if (actual != expected.toSet()) {
+                throw IllegalArgumentException("Invalid arguments for $method")
+            }
+        }
+        fun string(key: String, maxLength: Int = 4096): String {
+            val value = args.opt(key)
+            if (value !is String || value.length > maxLength) {
+                throw IllegalArgumentException("Invalid $key")
+            }
+            return value
+        }
+        fun boolean(key: String): Boolean {
+            val value = args.opt(key)
+            if (value !is Boolean) throw IllegalArgumentException("Invalid $key")
+            return value
+        }
+        fun long(key: String): Long {
+            val value = args.opt(key)
+            if (value !is Number || !value.toDouble().isFinite() || value.toDouble() != value.toLong().toDouble()) {
+                throw IllegalArgumentException("Invalid $key")
+            }
+            return value.toLong()
+        }
+        fun integer(key: String): Int {
+            val value = long(key)
+            if (value < Int.MIN_VALUE || value > Int.MAX_VALUE) throw IllegalArgumentException("Invalid $key")
+            return value.toInt()
+        }
+
+        val native = AndroidBridge()
+        return when (method) {
+            "getBuildEpochMs" -> { requireKeys(); native.getBuildEpochMs() }
+            "getVersionCode" -> { requireKeys(); native.getVersionCode() }
+            "downloadAndInstallApk" -> {
+                requireKeys("apkUrl", "versionLabel")
+                native.downloadAndInstallApk(string("apkUrl", 2048), string("versionLabel", 80))
+            }
+            "openDirectCamera" -> { requireKeys(); native.openDirectCamera() }
+            "openGoogleDrivePicker" -> { requireKeys(); native.openGoogleDrivePicker() }
+            "fetchGoogleDriveLink" -> {
+                requireKeys("rawUrl")
+                native.fetchGoogleDriveLink(string("rawUrl", 2048))
+            }
+            "startVoiceInput" -> { requireKeys(); native.startVoiceInput() }
+            "stopVoiceInput" -> { requireKeys(); native.stopVoiceInput(); null }
+            "speakJavanese" -> { requireKeys("text"); native.speakJavanese(string("text", 12000)); null }
+            "stopSpeak" -> { requireKeys(); native.stopSpeak(); null }
+            "getDevicePaletteJson" -> { requireKeys(); native.getDevicePaletteJson() }
+            "setSystemBarAppearance" -> {
+                requireKeys("isDark"); native.setSystemBarAppearance(boolean("isDark")); null
+            }
+            "setCanHandleBack" -> {
+                requireKeys("canHandle"); native.setCanHandleBack(boolean("canHandle")); null
+            }
+            "pickContact" -> {
+                requireKeys("targetKey"); native.pickContact(string("targetKey", 120))
+            }
+            "showLiveUpdateNotification" -> {
+                requireKeys("key", "title", "subtitle", "progress", "badgeText")
+                native.showLiveUpdateNotification(
+                    string("key", 120), string("title", 180), string("subtitle", 300),
+                    integer("progress").coerceIn(0, 100), string("badgeText", 40)
+                )
+                null
+            }
+            "setMaxScreenBrightness" -> {
+                requireKeys("enable"); native.setMaxScreenBrightness(boolean("enable")); null
+            }
+            "isDeviceDarkMode" -> { requireKeys(); native.isDeviceDarkMode() }
+            "showNotification" -> {
+                requireKeys("title", "body")
+                native.showNotification(string("title", 180), string("body", 1000)); null
+            }
+            "addCalendarEvent" -> {
+                requireKeys("title", "location", "description", "startMillis", "endMillis")
+                native.addCalendarEvent(
+                    string("title", 180), string("location", 300), string("description", 2000),
+                    long("startMillis"), long("endMillis")
+                )
+            }
+            "syncWargaKITAEvents" -> {
+                requireKeys("eventsJson"); native.syncWargaKITAEvents(string("eventsJson", 2 * 1024 * 1024)); null
+            }
+            "scheduleRondaReminders" -> {
+                requireKeys("rondaJson"); native.scheduleRondaReminders(string("rondaJson", 1024 * 1024)); null
+            }
+            "saveAndShareBase64" -> {
+                requireKeys("base64Data", "fileName", "mimeType")
+                native.saveAndShareBase64(
+                    string("base64Data", 16 * 1024 * 1024),
+                    string("fileName", 180), string("mimeType", 120)
+                )
+                null
+            }
+            "saveAndShareMultipleBase64" -> {
+                requireKeys("filesJson", "mimeType")
+                native.saveAndShareMultipleBase64(
+                    string("filesJson", 16 * 1024 * 1024), string("mimeType", 120)
+                )
+                null
+            }
+            else -> throw SecurityException("Native method is not allowlisted")
         }
     }
 
@@ -1401,56 +1512,105 @@ class MainActivity : AppCompatActivity() {
         } catch (_: Exception) {}
         try { UpdateCheckReceiver.schedulePeriodicCheck(this) } catch (_: Exception) {}
 
+        val assetLoader = WebViewAssetLoader.Builder()
+            .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
+            .build()
+
         webView = WebView(this).apply {
             setBackgroundColor(Color.TRANSPARENT)
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
+            settings.allowContentAccess = false
             settings.allowFileAccess = false
+            settings.javaScriptCanOpenWindowsAutomatically = false
+            settings.setSupportMultipleWindows(false)
             @Suppress("DEPRECATION")
             settings.allowFileAccessFromFileURLs = false
             @Suppress("DEPRECATION")
             settings.allowUniversalAccessFromFileURLs = false
-            settings.databaseEnabled = true
+            settings.databaseEnabled = false
             settings.mediaPlaybackRequiresUserGesture = false
             settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-            addJavascriptInterface(AndroidBridge(), "AndroidBridge")
             webViewClient = object : WebViewClient() {
+                override fun shouldInterceptRequest(
+                    view: WebView?,
+                    request: WebResourceRequest
+                ): android.webkit.WebResourceResponse? {
+                    val uri = request.url
+                    // shouldOverrideUrlLoading is not guaranteed for POST navigations.
+                    if (WebViewSecurityPolicy.shouldBlockMainFrameRequest(uri.toString(), request.isForMainFrame)) {
+                        return android.webkit.WebResourceResponse(
+                            "text/plain",
+                            "UTF-8",
+                            403,
+                            "Blocked",
+                            mapOf(
+                                "X-Content-Type-Options" to "nosniff",
+                                "Referrer-Policy" to "no-referrer"
+                            ),
+                            ByteArrayInputStream(ByteArray(0))
+                        )
+                    }
+                    val assetResponse = assetLoader.shouldInterceptRequest(uri)
+                    if (assetResponse != null) {
+                        val mergedHeaders = LinkedHashMap<String, String>(assetResponse.responseHeaders ?: emptyMap())
+                        mergedHeaders.putIfAbsent("X-Content-Type-Options", "nosniff")
+                        mergedHeaders.putIfAbsent("Referrer-Policy", "no-referrer")
+                        assetResponse.responseHeaders = mergedHeaders
+                    }
+                    return assetResponse
+                }
+
                 override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
-                    val uri = request?.url ?: return false
+                    val uri = request?.url ?: return true
                     val url = uri.toString()
-                    val scheme = uri.scheme?.lowercase() ?: ""
-                    if (url.lowercase(Locale.ROOT).contains(".apk") && isAllowedApkUrl(url)) {
-                        AndroidBridge().downloadAndInstallApk(url, "")
-                        return true
-                    }
-                    if (scheme in listOf("tel", "whatsapp", "mailto", "sms") ||
-                        url.startsWith("https://wa.me/") ||
-                        url.startsWith("https://api.whatsapp.com/") ||
-                        url.startsWith("https://github.com/")) {
-                        return try {
-                            startActivity(Intent(if (scheme == "tel") Intent.ACTION_DIAL else Intent.ACTION_VIEW, uri))
-                            true
-                        } catch (_: Exception) {
+                    val scheme = uri.scheme?.lowercase(Locale.ROOT) ?: ""
+
+                    return when (
+                        WebViewSecurityPolicy.evaluateNavigationAction(
+                            url,
+                            request.isForMainFrame,
+                            request.hasGesture()
+                        )
+                    ) {
+                        WebViewSecurityPolicy.NavigationDecision.ALLOW_IN_WEBVIEW -> false
+                        WebViewSecurityPolicy.NavigationDecision.HANDLE_APK_DOWNLOAD -> {
+                            AndroidBridge().downloadAndInstallApk(url, "")
                             true
                         }
-                    }
-                    if (scheme == "intent") {
-                        return try {
-                            val parsedIntent = Intent.parseUri(url, Intent.URI_INTENT_SCHEME)
-                            parsedIntent.component = null
-                            parsedIntent.selector = null
-                            parsedIntent.addCategory(Intent.CATEGORY_BROWSABLE)
-                            val dataScheme = parsedIntent.data?.scheme?.lowercase(Locale.ROOT) ?: ""
-                            if (dataScheme !in setOf("http", "https", "tel", "mailto", "whatsapp", "sms")) {
-                                return true
+                        WebViewSecurityPolicy.NavigationDecision.OPEN_EXTERNAL_INTENT -> {
+                            try {
+                                val parsedIntent = Intent.parseUri(url, Intent.URI_INTENT_SCHEME)
+                                parsedIntent.component = null
+                                parsedIntent.selector = null
+                                parsedIntent.clipData = null
+                                parsedIntent.flags = 0
+                                if (parsedIntent.`package` == packageName) {
+                                    return true
+                                }
+                                parsedIntent.addCategory(Intent.CATEGORY_BROWSABLE)
+                                val dataScheme = parsedIntent.data?.scheme?.lowercase(Locale.ROOT) ?: ""
+                                if (dataScheme !in setOf("http", "https", "tel", "mailto", "whatsapp", "sms")) {
+                                    return true
+                                }
+                                startActivity(parsedIntent)
+                                true
+                            } catch (_: Exception) {
+                                true
                             }
-                            startActivity(parsedIntent)
-                            true
-                        } catch (_: Exception) {
-                            true
                         }
+                        WebViewSecurityPolicy.NavigationDecision.OPEN_EXTERNAL_VIEW -> {
+                            try {
+                                startActivity(
+                                    Intent(if (scheme == "tel") Intent.ACTION_DIAL else Intent.ACTION_VIEW, uri)
+                                )
+                                true
+                            } catch (_: Exception) {
+                                true
+                            }
+                        }
+                        WebViewSecurityPolicy.NavigationDecision.BLOCK -> true
                     }
-                    return false
                 }
                 override fun onPageFinished(view: WebView?, url: String?) {
                     super.onPageFinished(view, url)
@@ -1472,8 +1632,15 @@ class MainActivity : AppCompatActivity() {
                         try {
                             if (request == null) return@runOnUiThread
                             val origin = request.origin?.toString() ?: ""
-                            if (origin.startsWith("file://") || origin.startsWith("https://appassets.androidplatform.net")) {
-                                request.grant(request.resources)
+                            val allowedResources = request.resources.filter {
+                                it == PermissionRequest.RESOURCE_AUDIO_CAPTURE ||
+                                it == PermissionRequest.RESOURCE_VIDEO_CAPTURE
+                            }
+                            if (origin == "https://appassets.androidplatform.net" &&
+                                allowedResources.isNotEmpty() &&
+                                allowedResources.size == request.resources.size
+                            ) {
+                                request.grant(allowedResources.toTypedArray())
                             } else {
                                 request.deny()
                             }
@@ -1510,6 +1677,11 @@ class MainActivity : AppCompatActivity() {
             }
         }
         setContentView(webView)
+        if (!installNativeMessageBridge(webView)) {
+            Toast.makeText(this, "Komponen WebView Android belum mendukung kanal komunikasi aman. Perbarui Android System WebView lalu coba lagi.", Toast.LENGTH_LONG).show()
+            finish()
+            return
+        }
         ViewCompat.setOnApplyWindowInsetsListener(webView) { _, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
@@ -1524,7 +1696,7 @@ class MainActivity : AppCompatActivity() {
         }
         ViewCompat.requestApplyInsets(webView)
 
-        webView.loadUrl("file:///android_asset/wargakita.html")
+        webView.loadUrl("https://appassets.androidplatform.net/assets/wargakita.html")
         try { requestInitialPermissions() } catch (_: Exception) {}
         notifHandler.postDelayed(notifRunnable, 15000L)
         onBackPressedDispatcher.addCallback(this, backCallback)

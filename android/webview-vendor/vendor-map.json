@@ -1,0 +1,138 @@
+{
+  "schemaVersion": 1,
+  "target": "android/app/src/main/assets/vendor",
+  "packages": {
+    "chart.js": {
+      "version": "4.4.1",
+      "files": [
+        {
+          "from": "chart.js/dist/chart.umd.js",
+          "to": "chart.js/4.4.1/chart.umd.js"
+        }
+      ]
+    },
+    "@supabase/supabase-js": {
+      "version": "2.120.0",
+      "files": [
+        {
+          "from": "@supabase/supabase-js/dist/umd/supabase.js",
+          "to": "supabase-js/2.120.0/supabase.js"
+        }
+      ]
+    },
+    "mammoth": {
+      "version": "1.13.0",
+      "files": [
+        {
+          "from": "mammoth/mammoth.browser.min.js",
+          "to": "mammoth/1.13.0/mammoth.browser.min.js"
+        }
+      ]
+    },
+    "pdfjs-dist": {
+      "version": "6.5.438",
+      "files": [
+        {
+          "from": "pdfjs-dist/build/pdf.mjs",
+          "to": "pdfjs/6.5.438/pdf.js"
+        },
+        {
+          "from": "pdfjs-dist/build/pdf.worker.mjs",
+          "to": "pdfjs/6.5.438/pdf.worker.js"
+        }
+      ]
+    },
+    "tesseract.js": {
+      "version": "5.1.1",
+      "files": [
+        {
+          "from": "tesseract.js/dist/tesseract.min.js",
+          "to": "tesseract/5.1.1/tesseract.min.js"
+        },
+        {
+          "from": "tesseract.js/dist/worker.min.js",
+          "to": "tesseract/5.1.1/worker.min.js"
+        }
+      ],
+      "recursivePackage": "tesseract.js-core",
+      "recursiveVersion": "5.1.1",
+      "recursiveDestination": "tesseract/5.1.1/core",
+      "languageAssets": [
+        {
+          "path": "tesseract/5.1.1/lang/eng.traineddata.gz",
+          "source": "https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/4.0.0_best_int/eng.traineddata.gz",
+          "language": "eng",
+          "release": "4.0.0_best_int",
+          "gzip": true,
+          "packageVersion": "1.0.0"
+        },
+        {
+          "path": "tesseract/5.1.1/lang/ind.traineddata.gz",
+          "source": "https://cdn.jsdelivr.net/npm/@tesseract.js-data/ind@1.0.0/4.0.0_best_int/ind.traineddata.gz",
+          "language": "ind",
+          "release": "4.0.0_best_int",
+          "gzip": true,
+          "packageVersion": "1.0.0"
+        }
+      ],
+      "requiredCoreFiles": [
+        "tesseract-core.wasm.js",
+        "tesseract-core-simd.wasm.js",
+        "tesseract-core-lstm.wasm.js",
+        "tesseract-core-simd-lstm.wasm.js",
+        "tesseract-core.wasm",
+        "tesseract-core-simd.wasm",
+        "tesseract-core-lstm.wasm",
+        "tesseract-core-simd-lstm.wasm"
+      ]
+    },
+    "xlsx": {
+      "version": "0.20.3",
+      "files": [
+        {
+          "from": "xlsx/dist/xlsx.full.min.js",
+          "to": "xlsx/0.20.3/xlsx.full.min.js"
+        }
+      ]
+    },
+    "jspdf": {
+      "version": "4.2.1",
+      "files": [
+        {
+          "from": "jspdf/dist/jspdf.umd.min.js",
+          "to": "jspdf/4.2.1/jspdf.umd.min.js"
+        }
+      ]
+    },
+    "qrcode-generator": {
+      "version": "1.4.4",
+      "files": [
+        {
+          "from": "qrcode-generator/qrcode.js",
+          "to": "qrcode-generator/1.4.4/qrcode.js"
+        }
+      ],
+      "licenseFallback": {
+        "path": "licenses/upstream/qrcode-generator-1.4.4-LICENSE",
+        "source": "upstream kazuhikoarase/qrcode-generator@js1.4.4/LICENSE"
+      }
+    },
+    "tailwindcss": {
+      "version": "3.4.17",
+      "files": []
+    }
+  },
+  "generatedManifest": "../app/src/main/assets/vendor/vendor-manifest.json",
+  "sha256": "SHA-256",
+  "runtime": {
+    "pdfjsWorkerSrc": "vendor/pdfjs/6.5.438/pdf.worker.js",
+    "tailwindCss": "vendor/tailwind/3.4.17/tailwind.min.css",
+    "tesseract": {
+      "workerPath": "vendor/tesseract/5.1.1/worker.min.js",
+      "corePath": "vendor/tesseract/5.1.1/core",
+      "langPath": "vendor/tesseract/5.1.1/lang",
+      "workerBlobURL": false,
+      "gzip": true
+    }
+  }
+}
