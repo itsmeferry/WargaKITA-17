@@ -44,6 +44,7 @@ The final `connect-src` list must be based on runtime traces; this static list m
 
 - PDF.js configures its worker from cdnjs PDF.js 3.11.174. Worker and main library must match and should be packaged together.
 - Tesseract.js 5.1.1 creates a worker and loads a version-matched core plus language data. The current OCR call uses the convenience `Tesseract.recognize(image, langs)` without local path options. The vendor map now defines explicit local worker/core/lang paths and `workerBlobURL: false` for the future migration.
+- The former `tessdata.projectnaptha.com` GitHub Pages source is deprecated. Language data is now mapped to versioned `@tesseract.js-data/{eng,ind}@1.0.0/4.0.0_best_int/` npm package paths, the LSTM-only model tier used by default by Tesseract.js.
 - Do not add broad `blob:`, `data:`, or `'wasm-unsafe-eval'` allowances to CSP without verified need and regression evidence.
 
 ## 5. CSP compatibility assessment
@@ -86,12 +87,25 @@ This template is not ready to ship as-is. Actual image, media, font, API, worker
 - [x] Inventory initial/dynamic scripts, PDF worker, font origins, and observed API origins.
 - [ ] Obtain and independently verify SRI hashes for remote dependencies retained.
 - [ ] Vendor executable JS, PDF worker, Tesseract worker/core/WASM and language data as reviewed local assets.
+- [x] Pin language data to maintained, versioned npm package URLs rather than deprecated GitHub Pages URLs.
 - [ ] Remove runtime Tailwind CDN and compile Tailwind styles locally.
 - [ ] Bundle fonts or explicitly retain verified font origins.
 - [ ] Refactor inline scripts and event handlers to support restrictive script policy.
 - [ ] Define and enforce CSP via Android WebView response headers.
 - [ ] Validate app flows and prove unapproved scripts cannot invoke privileged native operations.
 - [ ] Run Android build, lint, and device/emulator regression tests.
+
+## 8. R2.1 CI bootstrap
+
+A review-only GitHub Actions workflow was added at `.github/workflows/android-webview-vendor.yml`. It:
+- Generates an authentic lockfile using npm on a GitHub-hosted runner.
+- Installs the exact locked dependency graph with lifecycle scripts disabled.
+- Downloads only the declared Tesseract language package URLs after validating the package version, language, release tier, and CDN host.
+- Packages browser distributions, copies package licenses/notices, compiles Tailwind 3.4.17, and runs the SHA-256 verifier.
+- Captures the npm audit JSON and HTML/CSP hash inventory.
+- Uploads the lockfile, audit reports, generated manifest, CSS and vendor files as a review artifact only.
+
+The workflow has no repository write permission and does not commit artifacts, modify `main`, deploy, or publish an APK. It has not yet produced a workflow run/artifact in this session.
 
 ## 7. Decision
 
