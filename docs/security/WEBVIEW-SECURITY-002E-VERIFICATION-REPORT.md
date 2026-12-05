@@ -62,11 +62,22 @@ Static checks are source inspections only. They do not replace Kotlin compilatio
 
 **Severity: HIGH — remediation required before declaring Batch 002 complete.**
 
-The packaged `wargakita.html` still loads JavaScript from three remote CDN origins:
+The packaged `wargakita.html` still executes **nine distinct remote JavaScript entry points**: three script tags in the document plus six scripts loaded dynamically through the generic `loadScriptOnce(src)` helper.
 
+Initial script tags:
 - `https://cdn.tailwindcss.com/3.4.17`
 - `https://cdn.jsdelivr.net/npm/chart.js@4.4.1`
 - `https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js`
+
+Dynamic `loadScriptOnce(...)` sources:
+- `https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js`
+- `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js`
+- `https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js`
+- `https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js`
+- `https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js`
+- `https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js`
+
+The HTML also assigns PDF.js worker code from `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js`. Tesseract/PDF worker, WASM, and language-data transitive loads require a separate dependency review. The generic loader currently accepts a URL argument and appends a script element; its current call sites use hard-coded URLs, but there is no central host allowlist or integrity map.
 
 The WebView's `shouldInterceptRequest` delegates non-appassets subresources to the normal network path, so these scripts can execute in the appassets document's main JavaScript realm.
 
@@ -75,7 +86,7 @@ The `isMainFrame` check prevents a cross-origin iframe from invoking the native 
 ### Required remediation
 
 Before treating the native bridge as security-hardened:
-1. Prefer packaging the required JavaScript dependencies as reviewed local assets, or otherwise enforce immutable, verified script integrity for every executable remote script.
+1. Prefer packaging all required JavaScript dependencies and worker assets as reviewed local assets, or otherwise enforce immutable, verified script integrity for every executable remote script and worker.
 2. Add a restrictive Content Security Policy and verify it does not silently permit arbitrary remote script execution.
 3. Re-audit every executable script and dynamic script loader in the HTML.
 4. Add a regression test demonstrating that an unapproved script cannot access privileged native operations.
