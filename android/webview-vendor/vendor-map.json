@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "target": "android/app/src/main/assets/vendor",
+  "packages": {
+    "chart.js": {
+      "version": "4.4.1",
+      "files": [
+        { "from": "chart.js/dist/chart.umd.min.js", "to": "chart.js/4.4.1/chart.umd.min.js" }
+      ]
+    },
+    "@supabase/supabase-js": {
+      "version": "2.45.4",
+      "files": [
+        { "from": "@supabase/supabase-js/dist/umd/supabase.js", "to": "supabase-js/2.45.4/supabase.js" }
+      ]
+    },
+    "mammoth": {
+      "version": "1.8.0",
+      "files": [
+        { "from": "mammoth/mammoth.browser.min.js", "to": "mammoth/1.8.0/mammoth.browser.min.js" }
+      ]
+    },
+    "pdfjs-dist": {
+      "version": "3.11.174",
+      "files": [
+        { "from": "pdfjs-dist/build/pdf.min.js", "to": "pdfjs/3.11.174/pdf.min.js" },
+        { "from": "pdfjs-dist/build/pdf.worker.min.js", "to": "pdfjs/3.11.174/pdf.worker.min.js" }
+      ]
+    },
+    "tesseract.js": {
+      "version": "5.1.1",
+      "files": [
+        { "from": "tesseract.js/dist/tesseract.min.js", "to": "tesseract/5.1.1/tesseract.min.js" },
+        { "from": "tesseract.js/dist/worker.min.js", "to": "tesseract/5.1.1/worker.min.js" }
+      ],
+      "recursivePackage": "tesseract.js-core",
+      "recursiveDestination": "tesseract/5.1.1/core",
+      "languageAssets": [
+        "tesseract/5.1.1/lang/eng.traineddata.gz",
+        "tesseract/5.1.1/lang/ind.traineddata.gz"
+      ]
+    },
+    "xlsx": {
+      "version": "0.18.5",
+      "files": [
+        { "from": "xlsx/dist/xlsx.full.min.js", "to": "xlsx/0.18.5/xlsx.full.min.js" }
+      ]
+    },
+    "jspdf": {
+      "version": "2.5.1",
+      "files": [
+        { "from": "jspdf/dist/jspdf.umd.min.js", "to": "jspdf/2.5.1/jspdf.umd.min.js" }
+      ]
+    },
+    "qrcode-generator": {
+      "version": "1.4.4",
+      "files": [
+        { "from": "qrcode-generator/qrcode.js", "to": "qrcode-generator/1.4.4/qrcode.js" }
+      ]
+    }
+  },
+  "generatedManifest": "../app/src/main/assets/vendor/vendor-manifest.json",
+  "sha256": "SHA-256"
+}
