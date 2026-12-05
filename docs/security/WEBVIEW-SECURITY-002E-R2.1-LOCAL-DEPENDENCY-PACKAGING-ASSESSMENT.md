@@ -11,7 +11,7 @@ Scope: Android WebView asset dependency packaging only. No runtime behavior, bac
 - Android uses `WebViewAssetLoader` and loads the packaged page from `https://appassets.androidplatform.net/assets/wargakita.html`.
 - The Android Gradle module currently declares AndroidX dependencies only; there is no npm dependency installation or asset-vendoring task in `android/app/build.gradle.kts`.
 - A repository-root `package.json` exists, but it describes a separate React/Vite/Express application (`react-example`). Its dependencies do not currently declare the libraries loaded by the Android HTML page. It must not be treated as an Android asset pipeline without an explicit architecture change.
-- The Android HTML page currently loads three executable libraries directly in the document head: Tailwind browser CDN 3.4.17, Chart.js 4.4.1, and Supabase JS UMD 2.45.4.
+- The Android HTML page currently loads three executable libraries directly in the document head: Tailwind browser CDN 3.4.17, Chart.js 4.4.1, and Supabase JS UMD 2.45.4. The root Vite setup uses Tailwind CSS 4.x, so its output is not assumed to be a drop-in replacement for the Android page's Tailwind 3.4.17 runtime.
 - It dynamically loads Mammoth 1.8.0, PDF.js 3.11.174, Tesseract.js 5.1.1, XLSX 0.18.5, jsPDF 2.5.1, and qrcode-generator 1.4.4.
 - PDF.js worker is separately configured from the CDN at version 3.11.174.
 - Google Fonts CSS and font files are remote.
@@ -20,7 +20,7 @@ Scope: Android WebView asset dependency packaging only. No runtime behavior, bac
 
 ## 2. Packaging decision
 
-Use a dedicated Android asset namespace:
+Use an isolated vendor build workspace at `android/webview-vendor/` with an exact-version package manifest and committed lockfile. Its deterministic build should copy reviewed artifacts into the Android asset namespace:
 
 `android/app/src/main/assets/vendor/<library>/<version>/...`
 
@@ -57,7 +57,7 @@ The manifest must be generated from verified bytes, not guessed or copied from a
 
 No dependency bytes have been added or CDN references changed in this assessment. This is intentional: the repository currently has no established Android vendor pipeline, and copying guessed artifacts or wiring the unrelated root Vite project into Android would create an unverified build dependency.
 
-Next implementation slice: introduce the Android vendor manifest and a deterministic acquisition/verification mechanism, then migrate Chart.js and Supabase JS first. Record exact upstream digests only after retrieving and verifying the exact artifacts. Build and device verification remain mandatory.
+Next implementation slice: create the isolated `android/webview-vendor/` package manifest and lockfile, then add a deterministic packaging script and SHA-256 verification. Migrate Chart.js and Supabase JS first. Tailwind must be compiled with the pinned 3.4.17 toolchain and reviewed against the Android page; do not silently reuse the root Tailwind 4 build. Record exact upstream digests only after retrieving and verifying the exact artifacts. Build and device verification remain mandatory.
 
 ## 6. Not performed
 
