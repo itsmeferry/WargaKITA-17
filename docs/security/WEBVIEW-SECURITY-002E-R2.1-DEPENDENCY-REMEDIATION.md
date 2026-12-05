@@ -40,7 +40,7 @@ Unrelated top-level dependencies remain pinned to their previous versions until 
 
 ## 4. Pending verification / explicit risks
 
-This change is not complete until the new GitHub Actions run confirms:
+The vendor workflow now records both the full npm advisory report and a runtime-focused report excluding optional packages, then enforces a high-severity runtime dependency gate after uploading the review artifact. This change is not complete until a new GitHub Actions run confirms:
 1. npm resolves the SheetJS tarball with a SHA-512 lockfile integrity entry.
 2. All package distribution paths exist for the selected versions.
 3. The vendor script copies licenses and all required assets.
