@@ -66,3 +66,29 @@ Next implementation slice: create the isolated `android/webview-vendor/` package
 - No CDN artifact download or SHA-256 verification.
 - No CSP enforcement.
 - No changes to Supabase, secrets, signing, deployment, APK release, or `main`.
+
+
+## 7. Execution update — vendor workspace bootstrap
+
+Committed on the feature branch:
+- `android/webview-vendor/package.json` with exact top-level dependency versions.
+- `android/webview-vendor/vendor-map.json` with reviewed package-to-asset path mappings and versioned Tesseract language-data source URLs.
+- Dedicated Tailwind 3.4.17 config and CSS entry; it does not reuse the root Tailwind 4 pipeline.
+- `scripts/vendor.mjs` to reject package version mismatches, copy mapped assets, copy available package license/notice files, and generate SHA-256 records.
+- `scripts/verify.mjs` to verify generated file existence, byte sizes, and SHA-256 digests.
+- Workspace README with the required sequence and fail-closed behavior.
+
+### Remaining hard blockers
+
+- The repository clone attempt could not resolve `github.com` in the execution environment. No network access to retrieve npm packages or language data was available.
+- Therefore an authentic npm lockfile has not been generated. A fabricated lockfile or guessed integrity fields would defeat the dependency-integrity objective and were not committed.
+- No vendor binaries, generated manifest, or Tailwind output have been committed. The script intentionally fails if required Tesseract language files are missing.
+- The HTML CDN references have not been replaced; doing so before the local assets exist would break the Android app.
+- No Android Gradle build, WebView runtime test, offline test, or visual regression test has run.
+
+### Current classification
+
+Workspace scaffolding: **implemented in Git**.  
+Package resolution / lockfile: **blocked by unavailable registry/network**.  
+Asset packaging / CDN migration: **not yet implemented**.  
+CSP: **not enforced**.
