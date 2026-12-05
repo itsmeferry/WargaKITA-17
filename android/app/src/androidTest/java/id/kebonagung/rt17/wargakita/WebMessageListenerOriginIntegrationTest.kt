@@ -221,6 +221,7 @@ class WebMessageListenerOriginIntegrationTest {
     fun assetLoaderServesPackagedAppAndBlocksUntrustedMainFrame() {
         val mainFrameBlocked = CountDownLatch(1)
         val packagedLoaded = CountDownLatch(1)
+        val packagedLoadError = AtomicReference<String?>(null)
 
         instrumentation.runOnMainSync {
             webView.webViewClient = object : WebViewClient() {
@@ -258,14 +259,18 @@ class WebMessageListenerOriginIntegrationTest {
                 }
 
                 override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?): Boolean {
-                    android.util.Log.e("WKNativeTest", "WebView renderer gone in assetLoader test: didCrash=${detail?.didCrash()}")
+                    val msg = "renderProcessGone:didCrash=${detail?.didCrash()}"
+                    android.util.Log.e("WKNativeTest", "WebView renderer gone in assetLoader test: $msg")
+                    packagedLoadError.compareAndSet(null, msg)
+                    packagedLoaded.countDown()
                     return true
                 }
             }
             webView.loadUrl("$origin/assets/wargakita.html")
         }
 
-        assertTrue("Packaged app asset did not load within cold-start window", packagedLoaded.await(90, TimeUnit.SECONDS))
+        assertTrue("Packaged app asset did not load within cold-start window", packagedLoaded.await(120, TimeUnit.SECONDS))
+        assertNull("WebView failed while loading packaged app: ${packagedLoadError.get()}", packagedLoadError.get())
 
         val hasNativeHost = LinkedBlockingQueue<String>()
         instrumentation.runOnMainSync {
