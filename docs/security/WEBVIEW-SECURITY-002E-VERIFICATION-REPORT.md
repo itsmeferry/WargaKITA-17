@@ -142,3 +142,40 @@ Therefore this is containment of arbitrary dynamic URL injection, **not closure 
 | Android build/runtime | NOT RUN |
 
 Next: resolve and vendor/pin the complete dependency graph, then define CSP compatible with the document's inline code and required app functionality without enabling arbitrary remote script execution.
+
+## 7. 002E-R2 — Dependency integrity and CSP inventory
+
+**Status: IN PROGRESS — partial implementation; remote-script trust-boundary finding remains OPEN.**
+
+Implemented:
+- Replaced mutable Tesseract.js `@5` alias with exact `5.1.1` release URL in both the dynamic loader allowlist and OCR call path.
+- Added [Dependency & CSP Inventory](./WEBVIEW-SECURITY-002E-R2-DEPENDENCY-CSP-INVENTORY.md) documenting initial/dynamic scripts, PDF worker, Tesseract transitive worker/core/WASM/language-data uncertainty, font origins, observed API origins, and CSP compatibility blockers.
+
+Version evidence: the npm package's version history identifies 5.1.1 as a published release; the upstream Tesseract.js release notes document v5.1.1. This pins the package URL but does not provide SRI or local byte verification.
+
+Not completed:
+- No SRI hashes were added.
+- Three initial remote executable script tags remain (Tailwind browser CDN, Chart.js, Supabase JS).
+- Six dynamic dependencies remain remote; their loader allowlist is not byte integrity.
+- PDF.js worker remains remote.
+- Tesseract worker/core/WASM/language-data URL resolution remains unpinned/unverified.
+- Google Fonts CSS and font binaries remain remote.
+- CSP is deliberately not enabled yet. The HTML has two inline script blocks (main block ~1.44 MB), inline event-handler attributes, 92 inline style attributes, and a large inline style block. A naive strict CSP would break boot; adding `'unsafe-inline'` to `script-src` would undermine the intended protection.
+
+### R2 static checks
+
+| Check | Result |
+|---|---|
+| Tesseract alias replaced by exact 5.1.1 URL | PASS (static) |
+| Loader allowlist matches exact Tesseract URL | PASS (static) |
+| Initial remote script tags inventoried | PASS (static) |
+| Dynamic script URLs inventoried | PASS (static) |
+| PDF worker identified | PASS (static) |
+| Tesseract transitive worker/core/lang assets | PARTIAL — unresolved |
+| Network origins inventoried | PARTIAL — static only |
+| SRI hashes verified | NOT DONE |
+| Dependencies vendored locally | NOT DONE |
+| CSP enforced | NOT DONE |
+| Android build/runtime | NOT RUN |
+
+The restrictive CSP in the inventory is a target template only, not an enforced policy. R2 remains incomplete until dependency bytes and transitive workers are verified/localized, inline scripts are migrated or cryptographically authorized, CSP is enforced via an appropriate response header, and Android runtime tests pass.
