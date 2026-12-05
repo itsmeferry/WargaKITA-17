@@ -39,15 +39,43 @@ jobs:
       - name: Install Android 17 preview SDK and Build Tools 37
         shell: bash
         run: |
+          set -euo pipefail
+
+          # Accept already-present SDK licenses without treating yes(1)'s expected
+          # SIGPIPE (after sdkmanager exits) as a workflow failure.
           set +e
-          yes | sdkmanager --licenses
+          set +o pipefail
+          yes 2>/dev/null | sdkmanager --licenses
           sdkmanager_status=${PIPESTATUS[1]}
+          set -o pipefail
           set -e
           if [[ "$sdkmanager_status" -ne 0 ]]; then
             echo "::error::sdkmanager --licenses failed with exit code $sdkmanager_status"
             exit "$sdkmanager_status"
           fi
-          sdkmanager --install "platforms;android-37" "build-tools;37.0.0" --channel=3
+
+          # Refresh the CLI package metadata before querying preview platforms.
+          sdkmanager --install "cmdline-tools;latest" --channel=3
+
+          sdkmanager --list --channel=3 | tee /tmp/android-sdk-packages.txt
+
+          if ! grep -Eq 'platforms;android-37([[:space:]]|$)' /tmp/android-sdk-packages.txt; then
+            echo "::error::Android 17 platform package platforms;android-37 is not present in the SDK repository visible to this runner."
+            exit 1
+          fi
+
+          BUILD_TOOLS_PACKAGE="$(
+            sed -nE 's/^[[:space:]]*(build-tools;37\\.[0-9]+\\.[0-9]+).*/\\1/p' /tmp/android-sdk-packages.txt |
+              sort -Vu |
+              tail -n 1
+          )"
+          if [[ -z "$BUILD_TOOLS_PACKAGE" ]]; then
+            echo "::error::No Android Build Tools 37.x package is available in the SDK repository visible to this runner."
+            exit 1
+          fi
+
+          echo "Installing platforms;android-37 and $BUILD_TOOLS_PACKAGE"
+          sdkmanager --install "platforms;android-37" "$BUILD_TOOLS_PACKAGE" --channel=3
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
