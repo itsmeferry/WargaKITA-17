@@ -91,6 +91,14 @@ for (const [packageName, spec] of Object.entries(map.packages)) {
       throw new Error(`Version mismatch for ${spec.recursivePackage}: expected ${spec.recursiveVersion}, got ${recursiveInstalled}`);
     }
     copyPackageTree(spec.recursivePackage, spec.recursiveDestination);
+    for (const required of spec.requiredCoreFiles ?? []) {
+      const requiredPath = path.resolve(vendorRoot, spec.recursiveDestination, required);
+      if (!requiredPath.startsWith(vendorRoot + path.sep) ||
+          !fs.existsSync(requiredPath) || !fs.statSync(requiredPath).isFile() ||
+          fs.statSync(requiredPath).size <= 0) {
+        throw new Error(`Missing required Tesseract core asset: ${required}`);
+      }
+    }
   }
 }
 
@@ -100,6 +108,15 @@ for (const language of map.packages['tesseract.js']?.languageAssets ?? []) {
   if (!file.startsWith(vendorRoot + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
     missingLanguages.push(language.path);
     continue;
+  }
+  if (fs.statSync(file).size <= 2) {
+    throw new Error(`Tesseract language data is empty or truncated: ${language.path}`);
+  }
+  if (language.gzip && (() => {
+    const header = fs.readFileSync(file).subarray(0, 2);
+    return header[0] !== 0x1f || header[1] !== 0x8b;
+  })()) {
+    throw new Error(`Tesseract language data is not a gzip stream: ${language.path}`);
   }
   records.push({
     package: 'tesseract-language-data',
