@@ -12,7 +12,9 @@ This batch verifies the security boundary introduced by 002A–002E-R2.1 without
 
 - Extracted URL/origin decisions into `WebViewSecurityPolicy`, a pure JVM policy class shared by WebView request interception, navigation checks, and native-message source validation.
 - Added JVM regression tests for exact HTTPS appassets host matching, default/443 ports, user-info rejection, external/subdomain rejection, path traversal and encoded separator rejection, and main-frame-only native messages.
-- Added the JUnit dependency and wired `:app:testDebugUnitTest` into the Debug validation workflow before APK assembly.
+- Added JVM tests for the production origin predicate and native-message envelope parser, wired to `:app:testDebugUnitTest`.
+- Added an Android instrumentation test using a real Android System WebView to verify origin-scoped `WKNativeHost` injection and `isMainFrame` reporting for trusted main-frame, trusted subframe, and foreign-origin documents.
+- Added AndroidX instrumentation dependencies and an emulator CI step running `:app:connectedDebugAndroidTest` before APK assembly.
 
 ## Regression matrix
 
@@ -22,9 +24,9 @@ This batch verifies the security boundary introduced by 002A–002E-R2.1 without
 | R3-02 | HTTP, foreign host, deceptive subdomain | Reject | JVM test |
 | R3-03 | Non-default port or URL user-info | Reject | JVM test |
 | R3-04 | Path traversal / encoded separator | Reject | JVM test |
-| R3-05 | Native message from appassets main frame | Allow origin policy | JVM test |
-| R3-06 | Native message from subframe | Reject | JVM test |
-| R3-07 | Native message from foreign origin | Reject | JVM test |
+| R3-05 | Native message from appassets main frame | Allow origin policy | JVM protocol test + Android WebView instrumentation test |
+| R3-06 | Native message from subframe | Reject before native dispatch | JVM protocol test + Android WebView instrumentation verifies `isMainFrame=false` |
+| R3-07 | Native message from foreign origin | Do not inject native object / reject | JVM protocol test + Android WebView instrumentation test |
 | R3-08 | Unknown native method / extra or missing args | Reject before dispatch | JVM protocol tests for unknown method and exact envelope; dispatcher argument-schema static review |
 | R3-09 | Oversized or malformed message envelope | Reject before dispatch | JVM protocol tests for malformed JSON, invalid fields, and >20 MiB payload |
 | R3-10 | External main-frame navigation / POST navigation | Block in WebView | Device runtime test pending |
@@ -50,7 +52,7 @@ The negative origin and malformed-message cases require a dedicated test harness
 
 - [ ] JVM policy and protocol regression tests pass in GitHub Actions.
 - [ ] Android Debug APK build passes after test task.
-- [ ] Instrumented WebView origin/navigation tests or equivalent reproducible device evidence.
+- [ ] Android emulator instrumentation test passes for allowed origin, foreign origin, and main-frame/subframe behavior.
 - [ ] Malformed envelope, unknown method, invalid argument, oversized payload, and subframe cases are exercised against the actual bridge.
 - [ ] Timeout and rejected-promise behavior is verified.
 - [ ] Targeted physical-device regression passes.
@@ -59,4 +61,4 @@ The negative origin and malformed-message cases require a dedicated test harness
 
 ## Limitations
 
-A passing JVM policy test proves the shared URL/origin predicate, not the full Android WebView runtime. The WebMessageListener allowlist, reply behavior, navigation callbacks, and JS timeout lifecycle still need actual WebView runtime coverage. The broad device test reported by the owner is useful compatibility evidence but is not a substitute for the targeted security cases above.
+A passing JVM policy test proves the shared URL/origin predicate, not the full Android WebView runtime. The WebMessageListener allowlist, reply behavior, navigation callbacks, and JS timeout lifecycle still need actual WebView runtime coverage. The Android instrumentation test exercises the actual AndroidX WebView message-listener origin injection and frame metadata. The app's production parser/policy are separately exercised by JVM tests. This does not yet cover the full MainActivity navigation callbacks, POST navigation, or every native feature end-to-end. The broad device test reported by the owner is useful compatibility evidence but is not a substitute for the remaining targeted security cases above.
