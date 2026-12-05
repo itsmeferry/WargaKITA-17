@@ -93,14 +93,13 @@ class WebMessageListenerOriginIntegrationTest {
 
         instrumentation.runOnMainSync {
             webView.evaluateJavascript(
-                "window.WKNativeHost.postMessage('trusted-main')",
+                "window.WKNativeHost.postMessage(JSON.stringify({id:'wk-main',method:'getVersionCode',args:{}}))",
                 null
             )
         }
         val mainMessage = messages.poll(10, TimeUnit.SECONDS)
         assertNotNull("Expected message from trusted main frame", mainMessage)
-        assertEquals("trusted-main", mainMessage!!.data)
-        assertEquals(origin, mainMessage.sourceOrigin)
+        assertEquals(origin, mainMessage!!.sourceOrigin)
         assertTrue("Trusted top-level document must be main frame", mainMessage.isMainFrame)
         assertEquals("getVersionCode", mainMessage.acceptedMethod)
         assertTrue("Production protocol parser should accept the trusted main-frame envelope", !mainMessage.rejectedByProductionParser)
