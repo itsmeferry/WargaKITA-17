@@ -33,6 +33,7 @@ Unrelated top-level dependencies remain pinned to their previous versions until 
 - Chart.js and Supabase UMD scripts now load from packaged same-origin assets.
 - Dynamic Mammoth, Tesseract.js, SheetJS, jsPDF, and QRCode script URLs now resolve to the exact packaged asset paths.
 - PDF.js now uses a cached dynamic ESM import from `vendor/pdfjs/6.5.438/pdf.js`; its worker points to `vendor/pdfjs/6.5.438/pdf.worker.js`.
+- Tesseract OCR now explicitly receives local worker, core, and language-data paths, with `workerBlobURL: false` and gzip language data enabled.
 - The PDF.js source files are staged with a `.js` destination extension so Android asset serving can use the JavaScript MIME mapping while the browser still parses them as ES modules.
 - Legacy PDF.js 3.11.174 CDN URLs were removed from the Android HTML.
 - The dynamic script loader retains exact URL allowlisting and now only permits the declared appassets local URLs.
