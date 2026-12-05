@@ -1,9 +1,9 @@
 # WebView Security Hardening — Batch 002
 
-Status: 002A–002B IMPLEMENTED (STATIC REVIEW ONLY); 002C–002E PENDING  
+Status: 002A–002C IMPLEMENTED (STATIC REVIEW ONLY); 002D–002E PENDING  
 Base: `main` (audit snapshot reviewed: 2026-12-05)  
 Scope: Android WebView native bridge trust boundary  
-Code changes: 002A asset-origin migration implemented in MainActivity.kt; native bridge remains intentionally unchanged pending 002B–002D.
+Code changes: 002A asset-origin migration, 002B typed native message endpoint/dispatcher, and 002C Promise-based JavaScript adapter implemented on the feature branch. Legacy addJavascriptInterface remains temporarily until 002D.
 
 ## Executive finding
 
@@ -83,7 +83,7 @@ Note: method names found in Kotlin but not counted by the simple `AndroidBridge.
 
 - [x] 002A — Asset origin migration: add WebViewAssetLoader and move local page loading to the appassets HTTPS origin; no bridge behavior change in this isolated step. Static source checks passed; Android build/runtime verification is still pending.
 - [x] 002B — Message protocol: add a typed, origin-restricted WebMessage listener and native dispatcher. Static source checks pass; automated Kotlin tests and Android build remain pending.
-- [ ] 002C — JavaScript adapter: add a single Promise-based `WKNative` adapter and migrate every HTML call site; preserve only non-privileged bootstrap getters.
+- [x] 002C — JavaScript adapter: add the single Promise-based `WKNative` adapter, migrate all HTML native call sites, and cache the four read-only bootstrap getters asynchronously. Static source checks pass; Android build/runtime verification remains pending.
 - [ ] 002D — Remove legacy bridge: delete `addJavascriptInterface`, harden WebView settings and navigation policy, verify external links open outside the WebView.
 - [ ] 002E — Regression/security verification: build debug/release variants, run unit/instrumentation tests, inspect all bridge references and verify no legacy `AndroidBridge` usage remains.
 
@@ -129,3 +129,17 @@ The bridge is not a small isolated helper: the web asset relies on synchronous g
 - Static source review: all 23 method names have explicit dispatcher branches; origin/main-frame checks, payload cap, strict envelope/argument validation, and unknown-method rejection are present.
 - Not run: Gradle compile/build, JVM/unit tests, emulator/device integration, iframe spoofing tests, malformed-payload runtime tests, or CI.
 - Residual risk: legacy bridge remains exposed until 002D; this is not a complete security fix.
+
+
+## 002C implementation record
+
+- Added a single `window.WKNative` adapter over the AndroidX-injected `WKNativeHost` message endpoint.
+- Requests use unique IDs and the strict `{ id, method, args }` envelope; pending promises are resolved/rejected from the native reply event. A 30-second timeout and pending-request cleanup prevent abandoned promises from accumulating.
+- Added explicit adapter methods for every native method used by the HTML, with positional legacy-style call signatures mapped to the exact dispatcher argument keys.
+- Migrated all 35 direct native call occurrences across 21 unique HTML method names. Static scan reports zero remaining `AndroidBridge` tokens in the packaged HTML.
+- Converted contact picker, camera launch, and native voice-start call sites to await Promise results before choosing their browser fallback.
+- Four read-only bootstrap getters (build epoch, version code, device palette JSON, and dark-mode state) are cached after asynchronous native requests so existing synchronous presentation/version helpers can continue reading safe cached values. Theme is refreshed when bootstrap values arrive.
+- Native adapter reports availability explicitly; browser fallback paths are retained when the AndroidX message object is absent.
+- Static source checks: adapter installed before application state initialization; all 21 HTML method names have adapter methods; all 35 method call occurrences accounted for; zero HTML `AndroidBridge` references; Promise-based boolean call sites await results.
+- Not run: Gradle compile/build, JavaScript parser/runtime tests in WebView, emulator/device integration, native reply round-trip tests, timeout/error tests, camera/contact/voice/file export regression tests, iframe spoofing tests, or CI.
+- Residual risk: legacy `addJavascriptInterface(AndroidBridge(), "AndroidBridge")` remains enabled in Kotlin until 002D removes it. The security migration is not complete and this branch must not be merged/released on the basis of static checks alone.
