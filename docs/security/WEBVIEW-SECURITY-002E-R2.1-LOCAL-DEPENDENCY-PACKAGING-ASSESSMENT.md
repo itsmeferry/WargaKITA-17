@@ -1,6 +1,6 @@
 # WebView Security 002E-R2.1 — Local Dependency Packaging Assessment
 
-Status: **ASSESSMENT COMPLETE / PACKAGING NOT YET IMPLEMENTED**
+Status: **WORKSPACE SCAFFOLD IMPLEMENTED / ARTIFACT PACKAGING BLOCKED**
 
 Branch: `security/webview-origin-bridge-002`  
 Scope: Android WebView asset dependency packaging only. No runtime behavior, backend, database, signing, deployment, or release changes.
@@ -57,7 +57,7 @@ The manifest must be generated from verified bytes, not guessed or copied from a
 
 No dependency bytes have been added or CDN references changed in this assessment. This is intentional: the repository currently has no established Android vendor pipeline, and copying guessed artifacts or wiring the unrelated root Vite project into Android would create an unverified build dependency.
 
-Next implementation slice: create the isolated `android/webview-vendor/` package manifest and lockfile, then add a deterministic packaging script and SHA-256 verification. Migrate Chart.js and Supabase JS first. Tailwind must be compiled with the pinned 3.4.17 toolchain and reviewed against the Android page; do not silently reuse the root Tailwind 4 build. Record exact upstream digests only after retrieving and verifying the exact artifacts. Build and device verification remain mandatory.
+Next implementation slice: resolve the isolated `android/webview-vendor/` workspace against the npm registry, generate and commit an authentic lockfile, then stage the exact package and Tesseract language-data bytes. Run the deterministic packaging script and SHA-256 verification before changing any Android HTML URL. Migrate Chart.js and Supabase JS first. Tailwind must be compiled with the pinned 3.4.17 toolchain and reviewed against the Android page; do not silently reuse the root Tailwind 4 build. Record exact upstream digests only after retrieving and verifying the exact artifacts. Build and device verification remain mandatory.
 
 ## 6. Not performed
 
