@@ -1,6 +1,6 @@
 # WebView Security Hardening — Batch 002
 
-Status: 002A–002D IMPLEMENTED (STATIC REVIEW ONLY); 002E PENDING  
+Status: 002A–002D IMPLEMENTED (STATIC REVIEW ONLY); 002E BLOCKED / NOT VERIFIED  
 Base: `main` (audit snapshot reviewed: 2026-12-05)  
 Scope: Android WebView native bridge trust boundary  
 Code changes: 002A asset-origin migration, 002B typed native message endpoint/dispatcher, 002C Promise-based JavaScript adapter, and 002D legacy-interface removal/navigation hardening implemented on the feature branch. Build and runtime verification remain pending.
@@ -156,3 +156,13 @@ The bridge is not a small isolated helper: the web asset relies on synchronous g
 - Static source checks: zero `addJavascriptInterface` occurrences; zero `@JavascriptInterface` annotations; feature support guard present; exact appassets origin/path navigation check present; remote subframe/unknown-scheme deny paths present; content access and multiple windows disabled; only audio/video capture can be granted from appassets.
 - Not run: Gradle compile/build, lint, unit/instrumentation tests, emulator/device navigation tests, external intent tests, media permission tests, or WebMessage feature fallback runtime test.
 - Residual risk: the typed WebMessage endpoint and dispatcher have not yet been exercised in a real WebView runtime. Batch 002 remains incomplete until 002E regression/security verification passes.
+
+
+## 002E verification decision — BLOCKED
+
+- Static review rechecked the current branch: zero HTML `AndroidBridge` references; zero `addJavascriptInterface` registrations and `@JavascriptInterface` annotations; 21 HTML methods/35 call sites mapped to the Promise adapter; 23 native dispatcher branches; origin/main-frame/envelope/payload/argument guards present.
+- Gradle build, lint, Kotlin compile, JavaScript runtime, native round-trip, emulator/device, permission, navigation, and feature regression tests were not run. No GitHub Actions run was found for the current PR head. The current APK workflow does not include a `pull_request` trigger; the Android project has no checked-in Gradle wrapper, and no workflow-dispatch action or Android runtime is available in this session.
+- **High-severity finding:** the packaged HTML still loads executable JavaScript from Tailwind CDN and jsDelivr (Chart.js and Supabase). These scripts execute in the appassets main-frame realm and can access the injected `WKNativeHost` object. The main-frame gate does not distinguish trusted inline code from remote scripts. An origin allowlist is therefore insufficient while these remote scripts remain executable without integrity verification.
+- Required before completion: package reviewed dependencies locally or enforce immutable verified script integrity, apply a restrictive CSP, audit dynamic script loaders, and add a regression test proving unapproved scripts cannot invoke native methods. Then rerun build/lint and Android runtime regression tests.
+- Detailed evidence and test matrix: `docs/security/WEBVIEW-SECURITY-002E-VERIFICATION-REPORT.md`.
+- Decision: Batch 002 remains incomplete; PR #2 must remain draft and unmerged. No main-branch, Supabase, deployment, secret, or APK release changes were made.
