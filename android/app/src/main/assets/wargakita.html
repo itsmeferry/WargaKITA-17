@@ -1317,8 +1317,9 @@ function compareRowsWithWargaKITA(rows, rawText = "") {
   return { alreadyExists, newRows, matchedHousehold };
 }
 
-// Only these version-pinned libraries may be loaded dynamically.
-// This is a URL allowlist, not a substitute for SRI or local packaging.
+// Only these explicitly approved URLs may be loaded dynamically.
+// Note: the Tesseract @5 alias is not immutable; local packaging/SRI remains required.
+// This URL allowlist is not a substitute for SRI or local packaging.
 const WK_DYNAMIC_SCRIPT_ALLOWLIST = new Set([
   "https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js",
   "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js",
