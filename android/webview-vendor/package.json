@@ -6,7 +6,8 @@
   "scripts": {
     "vendor": "node scripts/vendor.mjs",
     "verify": "node scripts/verify.mjs",
-    "build:tailwind": "tailwindcss --config tailwind.config.cjs --input src/tailwind.css --output ../app/src/main/assets/vendor/tailwind/3.4.17/tailwind.min.css --minify"
+    "build:tailwind": "tailwindcss --config tailwind.config.cjs --input src/tailwind.css --output ../app/src/main/assets/vendor/tailwind/3.4.17/tailwind.min.css --minify",
+    "fetch:languages": "node scripts/fetch-language-data.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.45.4",
