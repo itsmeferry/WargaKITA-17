@@ -77,7 +77,7 @@ Dynamic `loadScriptOnce(...)` sources:
 - `https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js`
 - `https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js`
 
-The HTML also assigns PDF.js worker code from `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js`. Tesseract/PDF worker, WASM, and language-data transitive loads require a separate dependency review. The generic loader currently accepts a URL argument and appends a script element; its current call sites use hard-coded URLs, but there is no central host allowlist or integrity map.
+The HTML also assigns PDF.js worker code from `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js`. Tesseract/PDF worker, WASM, and language-data transitive loads require a separate dependency review. R1 added an exact HTTPS URL allowlist for the six dynamic script entry points, and R2 pinned Tesseract.js to exact 5.1.1. Neither control verifies downloaded bytes, and worker/WASM/language resources still require explicit local packaging and runtime validation.
 
 The WebView's `shouldInterceptRequest` delegates non-appassets subresources to the normal network path, so these scripts can execute in the appassets document's main JavaScript realm.
 
