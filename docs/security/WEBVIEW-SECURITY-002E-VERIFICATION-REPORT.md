@@ -1,0 +1,92 @@
+# Batch 002E — Regression & Security Verification Report
+
+**Repository:** `itsmeferry/WargaKITA-17`  
+**Branch:** `security/webview-origin-bridge-002`  
+**PR:** #2 (draft; not merged)  
+**Verification date:** 2026-12-05  
+**Status:** BLOCKED — static review completed; build/runtime verification unavailable; one additional security boundary finding requires remediation.
+
+## 1. Scope and outcome
+
+This verification pass reviewed the 002A–002D implementation in the current branch, inspected the Android Gradle configuration and CI workflow, and re-scanned the HTML/native bridge integration.
+
+It does **not** certify the bridge as secure or the Android app as buildable. No Gradle, emulator, device, or GitHub Actions test run was available for the current head.
+
+## 2. Static source checks
+
+| Check | Result | Evidence |
+|---|---|---|
+| HTML direct `AndroidBridge` references | PASS | 0 references |
+| Kotlin `addJavascriptInterface` registrations | PASS | 0 occurrences |
+| Kotlin `@JavascriptInterface` annotations | PASS | 0 occurrences |
+| HTML native method adapter coverage | PASS | 21 unique methods / 35 call sites; no unmapped adapter method |
+| Native dispatcher | PASS (static) | 23 explicit dispatcher branches |
+| WebMessage listener + exact appassets origin | PASS (static) | `WKNativeHost` listener and origin allowlist present |
+| Main-frame message check | PASS (static) | `isMainFrame` required |
+| Payload/envelope/argument validation | PASS (static) | 20 MiB cap, exact envelope and method argument keys |
+| WebMessage feature support fallback | PASS (static) | `WEB_MESSAGE_LISTENER` feature guard fails closed |
+| Navigation restrictions | PASS (static) | appassets path allowlist; external main-frame handoff requires gesture; unknown schemes denied |
+| Main-frame POST navigation guard | PASS (static) | non-appassets main-frame requests return 403 |
+| Media permission filter | PASS (static) | only audio/video capture from exact appassets origin |
+| WebView file/content access | PASS (static) | both disabled |
+
+Static checks are source inspections only. They do not replace Kotlin compilation or runtime tests.
+
+## 3. Runtime/build verification matrix
+
+| Test | Result |
+|---|---|
+| Gradle assembleDebug / assembleRelease | NOT RUN |
+| Gradle lint | NOT RUN |
+| Kotlin compile | NOT RUN |
+| JavaScript parse/runtime in Android WebView | NOT RUN |
+| Native request/reply round trip | NOT RUN |
+| Origin and iframe rejection | NOT RUN |
+| Malformed/oversized payload rejection | NOT RUN |
+| Timeout and Promise rejection handling | NOT RUN |
+| Camera/contact/voice/Drive/file export workflows | NOT RUN |
+| External navigation and intent handoff | NOT RUN |
+| Media permission grant/deny | NOT RUN |
+| Emulator/device integration | NOT RUN |
+| GitHub Actions for current PR head | NO RUN FOUND |
+
+### Why CI was not executed
+
+- The repository's current `.github/workflows/build-apk.yml` is configured for pushes to `main`, version tags, and manual `workflow_dispatch`; it does not declare a `pull_request` trigger.
+- The workflow file on this branch is inherited from the current base and is not part of PR #2's changed-file set.
+- The Android project has no checked-in `gradlew` or `gradle/wrapper/gradle-wrapper.properties`; the existing workflow installs Gradle itself.
+- The available GitHub integration in this session can inspect workflow runs but does not expose a workflow-dispatch action. No run was found for the current PR head.
+- No checked-out Android project, Android SDK, Gradle runtime, emulator, or attached test device is available in this execution environment.
+
+## 4. Additional security finding — remote JavaScript in the privileged document
+
+**Severity: HIGH — remediation required before declaring Batch 002 complete.**
+
+The packaged `wargakita.html` still loads JavaScript from three remote CDN origins:
+
+- `https://cdn.tailwindcss.com/3.4.17`
+- `https://cdn.jsdelivr.net/npm/chart.js@4.4.1`
+- `https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js`
+
+The WebView's `shouldInterceptRequest` delegates non-appassets subresources to the normal network path, so these scripts can execute in the appassets document's main JavaScript realm.
+
+The `isMainFrame` check prevents a cross-origin iframe from invoking the native dispatcher, but it does **not** distinguish trusted inline code from a remote script executing in the main frame. Such a script can access the injected `window.WKNativeHost` object and attempt to send native messages. The origin allowlist alone therefore does not establish a trustworthy script boundary.
+
+### Required remediation
+
+Before treating the native bridge as security-hardened:
+1. Prefer packaging the required JavaScript dependencies as reviewed local assets, or otherwise enforce immutable, verified script integrity for every executable remote script.
+2. Add a restrictive Content Security Policy and verify it does not silently permit arbitrary remote script execution.
+3. Re-audit every executable script and dynamic script loader in the HTML.
+4. Add a regression test demonstrating that an unapproved script cannot access privileged native operations.
+5. Re-run build, lint, and Android runtime tests after remediation.
+
+Do not treat a simple origin allowlist or an allowlisted CDN hostname as equivalent to script integrity.
+
+## 5. Overall decision
+
+- 002A–002D: implemented on the feature branch; static checks pass.
+- 002E: **BLOCKED / NOT VERIFIED**.
+- PR #2 must remain draft and must not be merged or released based only on this report.
+- No changes were made to `main`, live Supabase, repository secrets, deployment configuration, or APK releases.
+- Next work: remediate the remote-script trust boundary, then obtain a real Android build/CI run and complete runtime regression testing.
