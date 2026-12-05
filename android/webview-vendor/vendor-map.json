@@ -6,8 +6,8 @@
       "version": "4.4.1",
       "files": [
         {
-          "from": "chart.js/dist/chart.umd.min.js",
-          "to": "chart.js/4.4.1/chart.umd.min.js"
+          "from": "chart.js/dist/chart.umd.js",
+          "to": "chart.js/4.4.1/chart.umd.js"
         }
       ]
     },
