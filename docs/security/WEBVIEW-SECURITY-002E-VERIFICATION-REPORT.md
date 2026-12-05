@@ -158,9 +158,9 @@ Not completed:
 - Three initial remote executable script tags remain (Tailwind browser CDN, Chart.js, Supabase JS).
 - Six dynamic dependencies remain remote; their loader allowlist is not byte integrity.
 - PDF.js worker remains remote.
-- Tesseract worker/core/WASM/language-data URL resolution remains unpinned/unverified.
+- Tesseract local runtime paths are now specified in the vendor map, but have not been wired into the HTML or runtime-tested. The map requires all four core JS variants, all four matching WASM binaries, and gzip-validated language data.
 - Google Fonts CSS and font binaries remain remote.
-- CSP is deliberately not enabled yet. The HTML has two inline script blocks (main block ~1.44 MB), inline event-handler attributes, 92 inline style attributes, and a large inline style block. A naive strict CSP would break boot; adding `'unsafe-inline'` to `script-src` would undermine the intended protection.
+- CSP is deliberately not enabled yet. A corrected static scan (after stripping script blocks and comments) found two inline script blocks (main block ~1.44 MB), zero actual inline event-handler attributes, nine inline style attributes, and two inline style blocks (~47.5 KB combined). The previous eight-handler/92-style counts were regex false positives from JavaScript text. A naive strict CSP would break boot; adding `'unsafe-inline'` to `script-src` would undermine the intended protection.
 
 ### R2 static checks
 
