@@ -69,9 +69,13 @@ jobs:
         working-directory: android/webview-vendor
         run: node scripts/audit-html.mjs > html-audit.json
 
-      - name: Capture npm security advisory report
+      - name: Capture full npm security advisory report
         working-directory: android/webview-vendor
         run: npm audit --json > npm-audit.json || true
+
+      - name: Capture runtime dependency security report
+        working-directory: android/webview-vendor
+        run: npm audit --omit=optional --json > npm-audit-runtime.json || true
 
       - name: Upload review-only vendor artifact
         if: success()
@@ -83,6 +87,11 @@ jobs:
           path: |
             android/webview-vendor/package-lock.json
             android/webview-vendor/npm-audit.json
+            android/webview-vendor/npm-audit-runtime.json
             android/webview-vendor/html-audit.json
             android/app/src/main/assets/vendor/
+
+      - name: Enforce high-severity runtime dependency gate
+        working-directory: android/webview-vendor
+        run: npm audit --omit=optional --audit-level=high
 
