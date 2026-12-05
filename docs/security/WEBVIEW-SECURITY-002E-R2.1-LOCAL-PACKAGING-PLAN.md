@@ -88,7 +88,7 @@ Vendor assets should be checked into the repository so ordinary Android builds a
 
 ## 7. CSP dependency
 
-CSP remains intentionally unenforced at this stage. After local dependency packaging, the project must still address the inline script block, inline event handlers, inline styles, worker execution requirements, and actual runtime network destinations. The final CSP must be tested as an Android WebView response header and must not be weakened with blanket `unsafe-inline` or broad worker allowances to make the app appear to work.
+CSP remains intentionally unenforced at this stage. A corrected static scan found two inline script blocks, two inline style blocks, nine inline style attributes, and zero actual inline event-handler attributes. After local dependency packaging, the project must still address those inline blocks/attributes, worker/WASM execution requirements, and actual runtime network destinations. The final CSP should use exact script/style hashes and a narrow style-attribute policy, be delivered as an Android WebView response header, and must not be weakened with blanket `script-src 'unsafe-inline'` or broad worker allowances to make the app appear to work.
 
 ## 8. Verification and limits
 
