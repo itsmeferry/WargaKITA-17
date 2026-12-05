@@ -205,3 +205,11 @@ CSP was intentionally not enabled in this increment: current HTML contains two i
 - Android HTML CDN references remain unchanged until local files exist. CSP remains unenforced.
 - Gradle build, WebView/device, offline, and visual regression tests have not run.
 - Classification: workspace scaffold and static validation hardening implemented; package resolution, authentic lockfile, vendor bytes, HTML migration, and runtime verification remain blocked/pending.
+
+
+### R2.1 CI bootstrap follow-up (2026-12-05)
+- Added `.github/workflows/android-webview-vendor.yml` as a read-only, review-artifact pipeline. It generates an npm lockfile on GitHub-hosted infrastructure, runs `npm ci --ignore-scripts`, fetches pinned language packages, vendors JS/WASM assets and notices, builds Tailwind 3.4.17, verifies SHA-256, and uploads artifacts.
+- Added a language fetcher that only accepts the exact `@tesseract.js-data/{language}@1.0.0/4.0.0_best_int/` package path on jsDelivr, with HTTPS, host/path, gzip-header and non-empty checks. This replaces the deprecated `tessdata.projectnaptha.com` source.
+- Added an HTML audit tool that calculates CSP hashes for inline script/style blocks and style attributes, inventories external script/stylesheet URLs and worker assignments, and can fail in strict mode.
+- Workflow output includes the authentic lockfile, vendor assets, generated manifest, Tailwind CSS, npm audit JSON, and HTML/CSP inventory. It does not commit or deploy these outputs.
+- No workflow run/artifact has been returned yet; manual dispatch is available from the repository Actions tab. Local Android build/device verification remains pending.
