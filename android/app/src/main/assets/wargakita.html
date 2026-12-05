@@ -1510,9 +1510,16 @@ async function runLocalAttachmentOCR(att, onProgress) {
     if (window.Tesseract) {
       const topCrop = await preprocessImageForOCR(imgDataUrl, 0.25);
       const fullPre = await preprocessImageForOCR(imgDataUrl, 0);
+      const ocrOptions = {
+        workerPath: new URL("vendor/tesseract/5.1.1/worker.min.js", window.location.href).href,
+        corePath: new URL("vendor/tesseract/5.1.1/core/", window.location.href).href,
+        langPath: new URL("vendor/tesseract/5.1.1/lang/", window.location.href).href,
+        workerBlobURL: false,
+        gzip: true
+      };
       const [hRes, fRes] = await Promise.all([
-        window.Tesseract.recognize(topCrop, "ind+eng"),
-        window.Tesseract.recognize(fullPre, "ind+eng")
+        window.Tesseract.recognize(topCrop, "ind+eng", ocrOptions),
+        window.Tesseract.recognize(fullPre, "ind+eng", ocrOptions)
       ]);
       headerText = hRes?.data?.text || "";
       rawText = fRes?.data?.text || "";
