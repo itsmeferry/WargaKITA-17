@@ -34,7 +34,13 @@ jobs:
       - name: Set up Android SDK 37
         uses: android-actions/setup-android@v3
         with:
-          packages: "platforms;android-37.0 build-tools;37.0.0"
+          packages: "platform-tools"
+
+      - name: Install Android 17 preview SDK and Build Tools 37
+        shell: bash
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager --install "platforms;android-37" "build-tools;37.0.0" --channel=3
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
