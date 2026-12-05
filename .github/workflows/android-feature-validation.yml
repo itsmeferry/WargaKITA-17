@@ -95,6 +95,15 @@ jobs:
       - name: Run WebView security policy regression tests
         run: gradle -p android :app:testDebugUnitTest --no-daemon --stacktrace
 
+      - name: Run WebView origin integration tests on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: gradle -p android :app:connectedDebugAndroidTest --no-daemon --stacktrace
+
       - name: Assemble Debug APK
         run: gradle -p android assembleDebug --no-daemon --stacktrace
 
