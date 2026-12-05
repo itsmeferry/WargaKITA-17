@@ -62,14 +62,26 @@
           "path": "tesseract/5.1.1/lang/eng.traineddata.gz",
           "source": "https://tessdata.projectnaptha.com/4.0.0/eng.traineddata.gz",
           "language": "eng",
-          "release": "4.0.0"
+          "release": "4.0.0",
+          "gzip": true
         },
         {
           "path": "tesseract/5.1.1/lang/ind.traineddata.gz",
           "source": "https://tessdata.projectnaptha.com/4.0.0/ind.traineddata.gz",
           "language": "ind",
-          "release": "4.0.0"
+          "release": "4.0.0",
+          "gzip": true
         }
+      ],
+      "requiredCoreFiles": [
+        "tesseract-core.wasm.js",
+        "tesseract-core-simd.wasm.js",
+        "tesseract-core-lstm.wasm.js",
+        "tesseract-core-simd-lstm.wasm.js",
+        "tesseract-core.wasm",
+        "tesseract-core-simd.wasm",
+        "tesseract-core-lstm.wasm",
+        "tesseract-core-simd-lstm.wasm"
       ]
     },
     "xlsx": {
