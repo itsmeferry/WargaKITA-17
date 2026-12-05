@@ -3,7 +3,7 @@
 **Repository:** `itsmeferry/WargaKITA-17`  
 **Branch:** `security/webview-origin-bridge-002`  
 **Date:** 2026-12-05  
-**Status:** DISCOVERY COMPLETE — implementation design recorded; vendoring not yet started.
+**Status:** WORKSPACE + CI BOOTSTRAP IMPLEMENTED — generated lockfile/vendor artifact pending workflow execution.
 
 ## 1. Objective
 
@@ -66,16 +66,23 @@ Vendor assets should be checked into the repository so ordinary Android builds a
 
 ## 6. Safe implementation order
 
-- [ ] Create isolated vendor package manifest and lockfile.
+- [x] Create isolated vendor package manifest and exact-version dependency map.
+- [x] Add deterministic package/asset packaging and SHA-256 verification scripts.
+- [x] Pin recursive Tesseract core and enumerate all four JS core variants plus four matching WASM files.
+- [x] Pin language data to maintained `@tesseract.js-data/{eng,ind}@1.0.0/4.0.0_best_int` package URLs; reject the deprecated GitHub Pages source.
+- [x] Add a read-only GitHub Actions workflow to generate an authentic npm lockfile, fetch language data, compile Tailwind, verify assets and upload a review artifact.
+- [x] Add HTML/CSP audit tooling to calculate inline hashes and inventory external scripts/styles/workers.
+- [ ] Run the workflow and inspect lockfile, npm audit report, vendor manifest, generated CSS and asset sizes.
+- [ ] Commit the verified lockfile and vendor assets to the feature branch.
 - [ ] Vendor Chart.js and Supabase JS; preserve globals.
 - [ ] Vendor Mammoth, XLSX, jsPDF, and qrcode-generator.
 - [ ] Vendor PDF.js and its matching worker.
-- [ ] Resolve Tesseract worker/core/WASM/language paths and package all required files.
+- [ ] Package Tesseract worker/core/WASM and the pinned Indonesian/English language data.
 - [ ] Compile Tailwind 3.4.17 to a local stylesheet and compare rendered UI.
 - [ ] Bundle fonts or document the explicitly retained font origins.
 - [ ] Replace remote URLs in the Android document with local asset paths.
 - [ ] Remove remote executable script tags and the CDN loader allowlist once all call sites use local paths.
-- [ ] Add deterministic packaging and hash verification to CI.
+- [ ] Add CSP response headers and validate hashes/worker policy.
 - [ ] Run Android build and WebView functional regressions, including OCR, PDF/DOCX/XLSX import, PDF export, charts, QR generation, login, and offline startup.
 - [ ] Reconcile root `index.html` separately; do not assume it is identical to the Android packaged document.
 
@@ -93,12 +100,26 @@ Verified by source inspection only:
 - No root lockfile at the inspected paths.
 
 Not yet performed:
-- npm install / lockfile generation.
+- npm install / lockfile generation on a GitHub-hosted runner.
 - Vendor asset downloads or copies.
-- SHA-256/SRI verification.
+- SHA-256 verification against actual downloaded bytes and npm lockfile integrity.
 - Tailwind CSS compilation or visual comparison.
 - Android Gradle build.
 - WebView device/emulator tests.
 - Network request capture for worker/WASM/language files.
 
 No code dependency was migrated in this discovery step. No main branch, live Supabase, repository secret, deployment, or APK release changes were made.
+
+
+## 9. R2.1 execution tooling update
+
+The isolated workspace now includes:
+- `package.json` with exact top-level package versions and commands for language fetch, packaging, verification, Tailwind build and HTML audit.
+- `vendor-map.json` with package paths, recursive Tesseract core requirements, local worker URLs, and pinned language data package sources.
+- `fetch-language-data.mjs`, which accepts only the exact jsDelivr package path for language package version 1.0.0 and model tier 4.0.0_best_int, rejects redirects, and checks gzip bytes.
+- `vendor.mjs`, which requires npm lockfile v3+, validates exact versions and SHA-512 integrity provenance, copies licenses/notices, validates all Tesseract core variants and language data, records SHA-256, and includes compiled Tailwind CSS in a deterministic manifest.
+- `verify.mjs`, which checks lockfile digest/provenance, every asset hash and byte count, gzip language files, duplicate paths and all required mapped assets.
+- `audit-html.mjs`, which inventories remote executable scripts/styles and worker paths and calculates CSP hashes for inline script/style blocks and inline style attributes.
+- `.github/workflows/android-webview-vendor.yml`, a review-only workflow. It has no repository write permission and does not deploy or publish.
+
+No workflow run/artifact has been produced yet. The workflow can be manually started from the repository's Actions tab. Until its output is reviewed, no generated dependency binaries, lockfile or Tailwind CSS are claimed as complete.
