@@ -1407,6 +1407,10 @@ class MainActivity : AppCompatActivity() {
                             throw IllegalArgumentException("Message exceeds the 20 MiB limit")
                         }
                         val request = JSONObject(raw)
+                        val envelopeKeys = request.keys().asSequence().toSet()
+                        if (envelopeKeys != setOf("id", "method", "args")) {
+                            throw IllegalArgumentException("Invalid native message envelope")
+                        }
                         val id = request.opt("id")
                         if (id !is String || id.isBlank() || id.length > 128) {
                             throw IllegalArgumentException("Invalid request id")
