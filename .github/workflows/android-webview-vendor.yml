@@ -33,6 +33,15 @@ jobs:
         with:
           node-version: "22"
 
+      - name: Validate workspace scripts and JSON configuration
+        working-directory: android/webview-vendor
+        run: |
+          node --check scripts/fetch-language-data.mjs
+          node --check scripts/vendor.mjs
+          node --check scripts/verify.mjs
+          node --check scripts/audit-html.mjs
+          node -e "JSON.parse(require('node:fs').readFileSync('package.json', 'utf8')); JSON.parse(require('node:fs').readFileSync('vendor-map.json', 'utf8'))"
+
       - name: Generate authentic npm lockfile
         working-directory: android/webview-vendor
         run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
