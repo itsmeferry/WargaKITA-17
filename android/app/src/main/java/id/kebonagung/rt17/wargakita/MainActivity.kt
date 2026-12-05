@@ -15,6 +15,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.net.Uri
 import java.io.ByteArrayOutputStream
+import java.io.ByteArrayInputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import android.os.Build
@@ -1590,7 +1591,25 @@ class MainActivity : AppCompatActivity() {
                     view: WebView?,
                     request: WebResourceRequest
                 ): android.webkit.WebResourceResponse? {
-                    return assetLoader.shouldInterceptRequest(request.url)
+                    val uri = request.url
+                    val isPackagedAppOrigin =
+                        uri.scheme.equals("https", ignoreCase = true) &&
+                        uri.host.equals("appassets.androidplatform.net", ignoreCase = true) &&
+                        (uri.port == -1 || uri.port == 443) &&
+                        uri.encodedUserInfo == null &&
+                        (uri.path ?: "").startsWith("/assets/")
+                    // shouldOverrideUrlLoading is not guaranteed for POST navigations.
+                    if (request.isForMainFrame && !isPackagedAppOrigin) {
+                        return android.webkit.WebResourceResponse(
+                            "text/plain",
+                            "UTF-8",
+                            403,
+                            "Blocked",
+                            emptyMap(),
+                            ByteArrayInputStream(ByteArray(0))
+                        )
+                    }
+                    return assetLoader.shouldInterceptRequest(uri)
                 }
 
                 override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
@@ -1614,6 +1633,7 @@ class MainActivity : AppCompatActivity() {
                     }
 
                     if (scheme == "intent") {
+                        if (!request.hasGesture()) return true
                         return try {
                             val parsedIntent = Intent.parseUri(url, Intent.URI_INTENT_SCHEME)
                             parsedIntent.component = null
@@ -1631,6 +1651,7 @@ class MainActivity : AppCompatActivity() {
                     }
 
                     if (scheme in setOf("tel", "whatsapp", "mailto", "sms")) {
+                        if (!request.hasGesture()) return true
                         return try {
                             startActivity(Intent(if (scheme == "tel") Intent.ACTION_DIAL else Intent.ACTION_VIEW, uri))
                             true
