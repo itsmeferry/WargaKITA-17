@@ -4,10 +4,7 @@ on:
   push:
     branches:
       - security/webview-origin-bridge-002
-    paths:
-      - "android/webview-vendor/**"
-      - "android/app/src/main/assets/wargakita.html"
-      - ".github/workflows/android-webview-vendor.yml"
+    # Run on every feature-branch push so API-created commits cannot silently skip verification.
 
 permissions:
   contents: read
