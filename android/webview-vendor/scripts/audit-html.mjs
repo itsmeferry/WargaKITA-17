@@ -22,10 +22,17 @@ const inlineEventHandlerAttributes = [...markup.matchAll(/<[a-z][^>]*\son[a-z]+\
 
 const scriptTags = [...html.matchAll(/<script\b[^>]*\bsrc\s*=\s*(["'])(.*?)\1[^>]*>/gi)]
   .map((match) => match[2]);
-const remoteScriptUrls = [...new Set(
-  [...html.matchAll(/https?:\/\/[^"'\x60\s)<>]+?\.js(?:\?[^"'\x60\s)<>]*)?/gi)]
+const rawUrls = [...new Set(
+  [...html.matchAll(/https?:\/\/[^"'\x60\s)<>]+/gi)]
     .map((match) => match[0].replace(/[;,]+$/, ''))
 )];
+const remoteScriptUrls = rawUrls.filter((value) => {
+  try {
+    return /\.m?js$/i.test(new URL(value).pathname);
+  } catch {
+    return false;
+  }
+});
 const remoteStylesheets = [...new Set(
   [...html.matchAll(/<link\b[^>]*\b(?:href|src)\s*=\s*(["'])(https?:.*?)\1[^>]*>/gi)]
     .map((match) => match[2])
