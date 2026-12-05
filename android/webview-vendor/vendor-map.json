@@ -113,5 +113,16 @@
     }
   },
   "generatedManifest": "../app/src/main/assets/vendor/vendor-manifest.json",
-  "sha256": "SHA-256"
+  "sha256": "SHA-256",
+  "runtime": {
+    "pdfjsWorkerSrc": "vendor/pdfjs/3.11.174/pdf.worker.min.js",
+    "tailwindCss": "vendor/tailwind/3.4.17/tailwind.min.css",
+    "tesseract": {
+      "workerPath": "vendor/tesseract/5.1.1/worker.min.js",
+      "corePath": "vendor/tesseract/5.1.1/core",
+      "langPath": "vendor/tesseract/5.1.1/lang",
+      "workerBlobURL": false,
+      "gzip": true
+    }
+  }
 }
