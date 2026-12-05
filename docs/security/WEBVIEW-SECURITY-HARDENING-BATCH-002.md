@@ -179,3 +179,18 @@ The bridge is not a small isolated helper: the web asset relies on synchronous g
 - [ ] Run Android build, lint, and WebView runtime regression tests.
 
 R1 reduces arbitrary URL injection through the dynamic loader but does not close the remote executable-code trust boundary. Batch 002 remains blocked pending immutable dependency integrity/local packaging, CSP and worker review, and actual Android build/runtime verification. See [002E Verification Report](./WEBVIEW-SECURITY-002E-VERIFICATION-REPORT.md).
+
+## 002E-R2 update — dependency integrity and CSP (2026-12-05)
+
+- [x] Pin Tesseract.js URL to exact release `5.1.1` (the upstream project publishes a v5.1.1 release).
+- [x] Align the dynamic loader allowlist to the exact Tesseract URL.
+- [x] Add dependency, worker, font, network-origin, and CSP compatibility inventory: [002E-R2 inventory](./WEBVIEW-SECURITY-002E-R2-DEPENDENCY-CSP-INVENTORY.md).
+- [ ] Verify SRI hashes or package all remote executable dependencies locally.
+- [ ] Package PDF.js worker and Tesseract worker/core/WASM/language data.
+- [ ] Replace Tailwind browser runtime with locally compiled CSS.
+- [ ] Bundle fonts or verify explicit remote font policy.
+- [ ] Refactor inline script execution and handlers for restrictive CSP.
+- [ ] Enforce CSP via WebView response headers and validate all app flows.
+- [ ] Run Android build, lint, and device/emulator tests.
+
+CSP was intentionally not enabled in this increment: current HTML contains large inline scripts, inline event handlers, extensive inline styles, and worker requirements. A permissive `script-src 'unsafe-inline'` would undermine the security goal; an untested strict policy could break app boot. HIGH remote-script trust-boundary finding remains open.
