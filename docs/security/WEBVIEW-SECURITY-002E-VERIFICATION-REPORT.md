@@ -183,8 +183,10 @@ The restrictive CSP in the inventory is a target template only, not an enforced 
 
 ### R2.1 execution update (2026-12-05)
 - Bootstrapped isolated `android/webview-vendor/` workspace with exact top-level package versions, a vendor path map, dedicated Tailwind 3.4.17 config, packaging script, SHA-256 verifier, and README.
+- Follow-up hardening pins the recursive `tesseract.js-core@5.1.1` package version and makes the packager fail on a mismatch.
+- The manifest verifier now checks schema version, SHA-256 format, non-negative safe byte counts, duplicate paths, and asset path containment.
 - Tesseract `eng` and `ind` language-data source URLs are versioned in the map; the packaging script fails closed if those files are not staged.
 - Package lockfile and vendor binaries are not generated because the execution environment could not resolve `github.com` / access package registries. No guessed integrity metadata was committed.
 - Android HTML CDN references remain unchanged until local files exist. CSP remains unenforced.
 - Gradle build, WebView/device, offline, and visual regression tests have not run.
-- Classification: workspace scaffold implemented; dependency resolution and actual asset migration blocked pending registry access.
+- Classification: workspace scaffold and static validation hardening implemented; package resolution, authentic lockfile, vendor bytes, HTML migration, and runtime verification remain blocked/pending.
