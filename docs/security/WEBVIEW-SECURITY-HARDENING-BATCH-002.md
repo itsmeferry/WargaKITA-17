@@ -166,3 +166,16 @@ The bridge is not a small isolated helper: the web asset relies on synchronous g
 - Required before completion: package reviewed dependencies locally or enforce immutable verified script integrity, apply a restrictive CSP, audit dynamic script loaders, and add a regression test proving unapproved scripts cannot invoke native methods. Then rerun build/lint and Android runtime regression tests.
 - Detailed evidence and test matrix: `docs/security/WEBVIEW-SECURITY-002E-VERIFICATION-REPORT.md`.
 - Decision: Batch 002 remains incomplete; PR #2 must remain draft and unmerged. No main-branch, Supabase, deployment, secret, or APK release changes were made.
+
+## 002E-R1 update — dynamic loader containment (2026-12-05)
+
+- [x] Restrict `loadScriptOnce(src)` to an explicit HTTPS URL allowlist.
+- [x] Coalesce concurrent loads and add timeout/failure cleanup.
+- [x] Add anonymous CORS mode and no-referrer policy to dynamically loaded scripts.
+- [ ] Replace mutable Tesseract `@5` alias with an immutable version and verified integrity.
+- [ ] Localize or SRI-protect initial Tailwind, Chart.js, and Supabase script dependencies.
+- [ ] Constrain PDF.js/Tesseract workers, WASM, and language data.
+- [ ] Add and validate restrictive CSP.
+- [ ] Run Android build, lint, and WebView runtime regression tests.
+
+R1 reduces arbitrary URL injection through the dynamic loader but does not close the remote executable-code trust boundary. Batch 002 remains blocked pending immutable dependency integrity/local packaging, CSP and worker review, and actual Android build/runtime verification. See [002E Verification Report](./WEBVIEW-SECURITY-002E-VERIFICATION-REPORT.md).
