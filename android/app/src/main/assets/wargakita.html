@@ -1323,7 +1323,7 @@ function compareRowsWithWargaKITA(rows, rawText = "") {
 const WK_DYNAMIC_SCRIPT_ALLOWLIST = new Set([
   "https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js",
   "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js",
-  "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js",
+  "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js",
   "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js",
   "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js",
   "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"
@@ -1489,7 +1489,7 @@ async function runLocalAttachmentOCR(att, onProgress) {
 
   if (rawText.trim().length < 30 && imgDataUrl) {
     if (onProgress) onProgress("Maca teks gambar/scan resolusi tinggi (OCR)...");
-    await loadScriptOnce("https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js");
+    await loadScriptOnce("https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js");
     if (window.Tesseract) {
       const topCrop = await preprocessImageForOCR(imgDataUrl, 0.25);
       const fullPre = await preprocessImageForOCR(imgDataUrl, 0);
