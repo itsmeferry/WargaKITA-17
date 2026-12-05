@@ -258,40 +258,11 @@ class MainActivity : AppCompatActivity() {
         evalJsSafe("window.wkOnApkDownloadProgress && window.wkOnApkDownloadProgress($qs, $pct, $downloaded, $total, $qm);")
     }
 
-    private fun isAllowedApkUrl(rawUrl: String): Boolean {
-        return try {
-            val u = URL(rawUrl.trim())
-            if (!u.protocol.equals("https", ignoreCase = true)) return false
-            val host = (u.host ?: "").lowercase(Locale.ROOT)
-            val path = u.path ?: ""
-            when (host) {
-                "github.com" -> path.startsWith("/itsmeferry/WargaKITA-17/")
-                "objects.githubusercontent.com",
-                "release-assets.githubusercontent.com",
-                "github-releases.githubusercontent.com",
-                "api.github.com" -> true
-                else -> false
-            }
-        } catch (_: Exception) {
-            false
-        }
-    }
+    private fun isAllowedApkUrl(rawUrl: String): Boolean =
+        WebViewSecurityPolicy.isAllowedApkDownloadUrl(rawUrl)
 
-    private fun isAllowedDriveUrl(rawUrl: String): Boolean {
-        return try {
-            val u = URL(rawUrl.trim())
-            if (!u.protocol.equals("https", ignoreCase = true)) return false
-            val host = (u.host ?: "").lowercase(Locale.ROOT)
-            host in setOf(
-                "drive.google.com",
-                "docs.google.com",
-                "drive.usercontent.google.com",
-                "lh3.googleusercontent.com"
-            )
-        } catch (_: Exception) {
-            false
-        }
-    }
+    private fun isAllowedDriveUrl(rawUrl: String): Boolean =
+        WebViewSecurityPolicy.isAllowedDriveUrl(rawUrl)
 
     private fun startInAppApkDownload(apkUrl: String, versionLabel: String) {
         Thread {
@@ -415,7 +386,7 @@ class MainActivity : AppCompatActivity() {
             if (nativeCameraForNawak) {
                 nativeCameraForNawak = false
                 runOnUiThread {
-                    webView.evaluateJavascript("window.onNawakNativePhotoError && window.onNawakNativePhotoError('Izin kamera ditolak.');", null)
+                    evalJsSafe("window.onNawakNativePhotoError && window.onNawakNativePhotoError('Izin kamera ditolak.');")
                 }
             } else {
                 filePathCallback?.onReceiveValue(null)
@@ -452,12 +423,12 @@ class MainActivity : AppCompatActivity() {
                             val qUrl = JSONObject.quote(dataUrl)
                             val qName = JSONObject.quote(fname)
                             runOnUiThread {
-                                webView.evaluateJavascript("window.onNawakNativePhoto && window.onNawakNativePhoto($qUrl, $qName);", null)
+                                evalJsSafe("window.onNawakNativePhoto && window.onNawakNativePhoto($qUrl, $qName);")
                             }
                         }
                     } catch (_: Exception) {
                         runOnUiThread {
-                            webView.evaluateJavascript("window.onNawakNativePhotoError && window.onNawakNativePhotoError('Gagal membaca hasil foto.');", null)
+                            evalJsSafe("window.onNawakNativePhotoError && window.onNawakNativePhotoError('Gagal membaca hasil foto.');")
                         }
                     }
                 }.start()
@@ -484,7 +455,7 @@ class MainActivity : AppCompatActivity() {
                     val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: ByteArray(0)
                     if (bytes.size > 6 * 1024 * 1024) {
                         runOnUiThread {
-                            webView.evaluateJavascript("window.onNawakDriveLinkResult && window.onNawakDriveLinkResult(false, '', '', 'Ukuran file melebihi batas 6 MB.');", null)
+                            evalJsSafe("window.onNawakDriveLinkResult && window.onNawakDriveLinkResult(false, '', '', 'Ukuran file melebihi batas 6 MB.');")
                         }
                         return@Thread
                     }
@@ -494,12 +465,12 @@ class MainActivity : AppCompatActivity() {
                     val qMime = JSONObject.quote(mime)
                     val qPayload = JSONObject.quote(payload)
                     runOnUiThread {
-                        webView.evaluateJavascript("window.onNawakDriveFile && window.onNawakDriveFile($qName, $qMime, $qPayload, ${!isText});", null)
+                        evalJsSafe("window.onNawakDriveFile && window.onNawakDriveFile($qName, $qMime, $qPayload, ${!isText});")
                     }
                 } catch (e: Exception) {
                     val qErr = JSONObject.quote(e.message ?: "Gagal membaca file dari Drive.")
                     runOnUiThread {
-                        webView.evaluateJavascript("window.onNawakDriveLinkResult && window.onNawakDriveLinkResult(false, '', '', $qErr);", null)
+                        evalJsSafe("window.onNawakDriveLinkResult && window.onNawakDriveLinkResult(false, '', '', $qErr);")
                     }
                 }
             }.start()
@@ -615,7 +586,7 @@ class MainActivity : AppCompatActivity() {
                 try {
                     if (!isAllowedDriveUrl(rawUrl)) {
                         val qErr = JSONObject.quote("Link tidak valid atau bukan domain resmi Google Drive.")
-                        runOnUiThread { webView.evaluateJavascript("window.onNawakDriveLinkResult && window.onNawakDriveLinkResult(false, '', '', $qErr);", null) }
+                        runOnUiThread { evalJsSafe("window.onNawakDriveLinkResult && window.onNawakDriveLinkResult(false, '', '', $qErr);") }
                         return@Thread
                     }
                     var currentUrl = rawUrl.trim()
@@ -623,7 +594,7 @@ class MainActivity : AppCompatActivity() {
                     while (redirects <= 5) {
                         if (!isAllowedDriveUrl(currentUrl)) {
                             val qErr = JSONObject.quote("Pengalihan link di luar domain resmi Google Drive diblokir.")
-                            runOnUiThread { webView.evaluateJavascript("window.onNawakDriveLinkResult && window.onNawakDriveLinkResult(false, '', '', $qErr);", null) }
+                            runOnUiThread { evalJsSafe("window.onNawakDriveLinkResult && window.onNawakDriveLinkResult(false, '', '', $qErr);") }
                             return@Thread
                         }
                         val c = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
@@ -652,22 +623,22 @@ class MainActivity : AppCompatActivity() {
                     activeConn = null
                     if (code !in 200..299) {
                         val qErr = JSONObject.quote("Gagal membuka link (HTTP $code). Pastikan akses file diatur ke 'Siapa saja yang memiliki link'.")
-                        runOnUiThread { webView.evaluateJavascript("window.onNawakDriveLinkResult && window.onNawakDriveLinkResult(false, '', '', $qErr);", null) }
+                        runOnUiThread { evalJsSafe("window.onNawakDriveLinkResult && window.onNawakDriveLinkResult(false, '', '', $qErr);") }
                         return@Thread
                     }
                     val txt = String(bytes, Charsets.UTF_8)
                     if (ct.contains("text/html") && (txt.contains("accounts.google.com") || txt.contains("ServiceLogin"))) {
                         val qErr = JSONObject.quote("File Google Drive masih terkunci (Privat). Ubah akses ke 'Siapa saja yang memiliki link' atau pilih lewat Aplikasi Drive HP.")
-                        runOnUiThread { webView.evaluateJavascript("window.onNawakDriveLinkResult && window.onNawakDriveLinkResult(false, '', '', $qErr);", null) }
+                        runOnUiThread { evalJsSafe("window.onNawakDriveLinkResult && window.onNawakDriveLinkResult(false, '', '', $qErr);") }
                         return@Thread
                     }
                     val trimmed = if (txt.length > 25000) txt.substring(0, 25000) + "\n...[dipotong]" else txt
                     val qTxt = JSONObject.quote(trimmed)
                     val qTitle = JSONObject.quote("Dokumen_Google_Drive.txt")
-                    runOnUiThread { webView.evaluateJavascript("window.onNawakDriveLinkResult && window.onNawakDriveLinkResult(true, $qTitle, $qTxt, '');", null) }
+                    evalJsSafe("window.onNawakDriveLinkResult && window.onNawakDriveLinkResult(true, $qTitle, $qTxt, '');")
                 } catch (e: Exception) {
                     val qErr = JSONObject.quote(e.message ?: "Gagal mengunduh dari link Google Drive.")
-                    runOnUiThread { webView.evaluateJavascript("window.onNawakDriveLinkResult && window.onNawakDriveLinkResult(false, '', '', $qErr);", null) }
+                    runOnUiThread { evalJsSafe("window.onNawakDriveLinkResult && window.onNawakDriveLinkResult(false, '', '', $qErr);") }
                 } finally {
                     try { activeConn?.disconnect() } catch (_: Exception) {}
                 }
@@ -1314,7 +1285,7 @@ class MainActivity : AppCompatActivity() {
     private val notifRunnable = object : Runnable {
         override fun run() {
             if (::webView.isInitialized) {
-                webView.evaluateJavascript("window.wkCheckPeriodicNotifications && window.wkCheckPeriodicNotifications()", null)
+                evalJsSafe("window.wkCheckPeriodicNotifications && window.wkCheckPeriodicNotifications()")
             }
             notifHandler.postDelayed(this, 1800000L)
         }
@@ -1336,7 +1307,7 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         if (::webView.isInitialized) {
-            webView.evaluateJavascript("window.wkCheckPeriodicNotifications && window.wkCheckPeriodicNotifications()", null)
+            evalJsSafe("window.wkCheckPeriodicNotifications && window.wkCheckPeriodicNotifications()")
         }
     }
 
@@ -1353,7 +1324,7 @@ class MainActivity : AppCompatActivity() {
         super.onConfigurationChanged(newConfig)
         val curNight = newConfig.uiMode and Configuration.UI_MODE_NIGHT_MASK
         if (lastNightModeMask != -1 && curNight != lastNightModeMask && ::webView.isInitialized) {
-            webView.evaluateJavascript("window.wkOnDeviceThemeChange && window.wkOnDeviceThemeChange()", null)
+            evalJsSafe("window.wkOnDeviceThemeChange && window.wkOnDeviceThemeChange()")
         }
         lastNightModeMask = curNight
         if (::webView.isInitialized) {
@@ -1566,76 +1537,80 @@ class MainActivity : AppCompatActivity() {
                     request: WebResourceRequest
                 ): android.webkit.WebResourceResponse? {
                     val uri = request.url
-                    val isPackagedAppOrigin = WebViewSecurityPolicy.isAllowedAppAssetUrl(uri.toString())
                     // shouldOverrideUrlLoading is not guaranteed for POST navigations.
-                    if (request.isForMainFrame && !isPackagedAppOrigin) {
+                    if (WebViewSecurityPolicy.shouldBlockMainFrameRequest(uri.toString(), request.isForMainFrame)) {
                         return android.webkit.WebResourceResponse(
                             "text/plain",
                             "UTF-8",
                             403,
                             "Blocked",
-                            emptyMap(),
+                            mapOf(
+                                "X-Content-Type-Options" to "nosniff",
+                                "Referrer-Policy" to "no-referrer"
+                            ),
                             ByteArrayInputStream(ByteArray(0))
                         )
                     }
-                    return assetLoader.shouldInterceptRequest(uri)
+                    val assetResponse = assetLoader.shouldInterceptRequest(uri)
+                    if (assetResponse != null) {
+                        val mergedHeaders = LinkedHashMap<String, String>(assetResponse.responseHeaders ?: emptyMap())
+                        mergedHeaders.putIfAbsent("X-Content-Type-Options", "nosniff")
+                        mergedHeaders.putIfAbsent("Referrer-Policy", "no-referrer")
+                        assetResponse.responseHeaders = mergedHeaders
+                    }
+                    return assetResponse
                 }
 
                 override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                     val uri = request?.url ?: return true
                     val url = uri.toString()
                     val scheme = uri.scheme?.lowercase(Locale.ROOT) ?: ""
-                    val isPackagedAppOrigin = WebViewSecurityPolicy.isAllowedAppAssetUrl(url)
 
-                    // Only packaged app assets may navigate inside this WebView. Block remote frames.
-                    if (isPackagedAppOrigin) return false
-                    if (request.isForMainFrame.not()) return true
-
-                    if (request.hasGesture() && url.lowercase(Locale.ROOT).contains(".apk") && isAllowedApkUrl(url)) {
-                        AndroidBridge().downloadAndInstallApk(url, "")
-                        return true
-                    }
-
-                    if (scheme == "intent") {
-                        if (!request.hasGesture()) return true
-                        return try {
-                            val parsedIntent = Intent.parseUri(url, Intent.URI_INTENT_SCHEME)
-                            parsedIntent.component = null
-                            parsedIntent.selector = null
-                            parsedIntent.addCategory(Intent.CATEGORY_BROWSABLE)
-                            val dataScheme = parsedIntent.data?.scheme?.lowercase(Locale.ROOT) ?: ""
-                            if (dataScheme !in setOf("http", "https", "tel", "mailto", "whatsapp", "sms")) {
-                                return true
+                    return when (
+                        WebViewSecurityPolicy.evaluateNavigationAction(
+                            url,
+                            request.isForMainFrame,
+                            request.hasGesture()
+                        )
+                    ) {
+                        WebViewSecurityPolicy.NavigationDecision.ALLOW_IN_WEBVIEW -> false
+                        WebViewSecurityPolicy.NavigationDecision.HANDLE_APK_DOWNLOAD -> {
+                            AndroidBridge().downloadAndInstallApk(url, "")
+                            true
+                        }
+                        WebViewSecurityPolicy.NavigationDecision.OPEN_EXTERNAL_INTENT -> {
+                            try {
+                                val parsedIntent = Intent.parseUri(url, Intent.URI_INTENT_SCHEME)
+                                parsedIntent.component = null
+                                parsedIntent.selector = null
+                                parsedIntent.clipData = null
+                                parsedIntent.flags = 0
+                                if (parsedIntent.`package` == packageName) {
+                                    return true
+                                }
+                                parsedIntent.addCategory(Intent.CATEGORY_BROWSABLE)
+                                val dataScheme = parsedIntent.data?.scheme?.lowercase(Locale.ROOT) ?: ""
+                                if (dataScheme !in setOf("http", "https", "tel", "mailto", "whatsapp", "sms")) {
+                                    return true
+                                }
+                                startActivity(parsedIntent)
+                                true
+                            } catch (_: Exception) {
+                                true
                             }
-                            startActivity(parsedIntent)
-                            true
-                        } catch (_: Exception) {
-                            true
                         }
-                    }
-
-                    if (scheme in setOf("tel", "whatsapp", "mailto", "sms")) {
-                        if (!request.hasGesture()) return true
-                        return try {
-                            startActivity(Intent(if (scheme == "tel") Intent.ACTION_DIAL else Intent.ACTION_VIEW, uri))
-                            true
-                        } catch (_: Exception) {
-                            true
+                        WebViewSecurityPolicy.NavigationDecision.OPEN_EXTERNAL_VIEW -> {
+                            try {
+                                startActivity(
+                                    Intent(if (scheme == "tel") Intent.ACTION_DIAL else Intent.ACTION_VIEW, uri)
+                                )
+                                true
+                            } catch (_: Exception) {
+                                true
+                            }
                         }
+                        WebViewSecurityPolicy.NavigationDecision.BLOCK -> true
                     }
-
-                    if (scheme == "https") {
-                        if (!request.hasGesture()) return true
-                        return try {
-                            startActivity(Intent(Intent.ACTION_VIEW, uri))
-                            true
-                        } catch (_: Exception) {
-                            true
-                        }
-                    }
-
-                    // Unknown schemes and malformed destinations are denied by default.
-                    return true
                 }
                 override fun onPageFinished(view: WebView?, url: String?) {
                     super.onPageFinished(view, url)
