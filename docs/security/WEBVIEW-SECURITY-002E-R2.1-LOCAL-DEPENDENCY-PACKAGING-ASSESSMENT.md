@@ -1,6 +1,6 @@
 # WebView Security 002E-R2.1 — Local Dependency Packaging Assessment
 
-Status: **WORKSPACE SCAFFOLD IMPLEMENTED / ARTIFACT PACKAGING BLOCKED**
+Status: **WORKSPACE + CI BOOTSTRAP IMPLEMENTED / GENERATED ARTIFACT PENDING**
 
 Branch: `security/webview-origin-bridge-002`  
 Scope: Android WebView asset dependency packaging only. No runtime behavior, backend, database, signing, deployment, or release changes.
