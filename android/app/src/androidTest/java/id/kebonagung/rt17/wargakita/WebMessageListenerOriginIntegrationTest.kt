@@ -67,6 +67,7 @@ class WebMessageListenerOriginIntegrationTest {
                     ViewGroup.LayoutParams.MATCH_PARENT
                 )
                 settings.javaScriptEnabled = true
+                settings.domStorageEnabled = true
                 settings.allowContentAccess = false
                 settings.allowFileAccess = false
             }
@@ -158,9 +159,13 @@ class WebMessageListenerOriginIntegrationTest {
 
         instrumentation.runOnMainSync {
             webView.evaluateJavascript(
-                "(function(){var f=document.createElement('iframe');" +
-                    "f.srcdoc="<script>window.WKNativeHost.postMessage(JSON.stringify({id:'wk-subframe',method:'getVersionCode',args:{}}))<\\/script>";" +
-                    "document.body.appendChild(f);})();",
+                """
+                (function(){
+                  var f = document.createElement('iframe');
+                  f.srcdoc = '<script>window.WKNativeHost.postMessage(JSON.stringify({id:"wk-subframe",method:"getVersionCode",args:{}}))</' + 'script>';
+                  document.body.appendChild(f);
+                })();
+                """.trimIndent(),
                 null
             )
         }
@@ -229,7 +234,18 @@ class WebMessageListenerOriginIntegrationTest {
                             ByteArrayInputStream(ByteArray(0))
                         )
                     }
-                    return assetLoader.shouldInterceptRequest(request.url)
+                    if (WebViewSecurityPolicy.isAllowedAppAssetUrl(url)) {
+                        return assetLoader.shouldInterceptRequest(request.url)
+                    }
+                    // Keep emulator tests hermetic and deterministic without waiting on external fonts/APIs.
+                    return WebResourceResponse(
+                        "text/plain",
+                        "UTF-8",
+                        200,
+                        "OK",
+                        emptyMap(),
+                        ByteArrayInputStream(ByteArray(0))
+                    )
                 }
 
                 override fun onPageFinished(view: WebView?, url: String?) {
