@@ -35,7 +35,6 @@ import org.json.JSONObject
 import java.util.Locale
 import android.provider.CalendarContract
 import android.util.Base64
-import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -60,6 +59,7 @@ import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.JavaScriptReplyProxy
 import androidx.webkit.WebMessageCompat
 import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
 import java.io.File
 import java.util.TimeZone
 
@@ -548,14 +548,11 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    inner class AndroidBridge {
-        @JavascriptInterface
+    private inner class AndroidBridge {
         fun getBuildEpochMs(): Long = BuildConfig.BUILD_EPOCH_MS
 
-        @JavascriptInterface
         fun getVersionCode(): Int = BuildConfig.VERSION_CODE
 
-        @JavascriptInterface
         fun downloadAndInstallApk(apkUrl: String, versionLabel: String): Boolean {
             if (apkUrl.isBlank() || !isAllowedApkUrl(apkUrl)) {
                 emitApkProgress("error", 0, 0L, 0L, "URL unduhan APK tidak diizinkan.")
@@ -582,7 +579,6 @@ class MainActivity : AppCompatActivity() {
             return true
         }
 
-        @JavascriptInterface
         fun openDirectCamera(): Boolean {
             return try {
                 nativeCameraForNawak = true
@@ -598,7 +594,6 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        @JavascriptInterface
         fun openGoogleDrivePicker(): Boolean {
             return try {
                 val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
@@ -613,7 +608,6 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        @JavascriptInterface
         fun fetchGoogleDriveLink(rawUrl: String): Boolean {
             Thread {
                 var activeConn: HttpURLConnection? = null
@@ -680,7 +674,6 @@ class MainActivity : AppCompatActivity() {
             return true
         }
 
-        @JavascriptInterface
         fun startVoiceInput(): Boolean {
             return try {
                 if (!SpeechRecognizer.isRecognitionAvailable(this@MainActivity)) return false
@@ -696,7 +689,6 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        @JavascriptInterface
         fun stopVoiceInput() {
             runOnUiThread {
                 try {
@@ -706,7 +698,6 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        @JavascriptInterface
         fun speakJavanese(text: String) {
             if (!ttsReady || tts == null || text.isBlank()) return
             runOnUiThread {
@@ -718,14 +709,12 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        @JavascriptInterface
         fun stopSpeak() {
             runOnUiThread {
                 try { tts?.stop() } catch (_: Exception) {}
             }
         }
 
-        @JavascriptInterface
         fun getDevicePaletteJson(): String {
             return try {
                 if (Build.VERSION.SDK_INT >= 31) {
@@ -784,7 +773,6 @@ class MainActivity : AppCompatActivity() {
             } catch (_: Exception) { "{}" }
         }
 
-        @JavascriptInterface
         fun setSystemBarAppearance(isDark: Boolean) {
             runOnUiThread {
                 try {
@@ -797,14 +785,12 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        @JavascriptInterface
         fun setCanHandleBack(canHandle: Boolean) {
             runOnUiThread {
                 backCallback.isEnabled = canHandle
             }
         }
 
-        @JavascriptInterface
         fun pickContact(targetKey: String): Boolean {
             return try {
                 pendingContactTargetKey = targetKey
@@ -835,7 +821,6 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        @JavascriptInterface
         fun showLiveUpdateNotification(key: String, title: String, subtitle: String, progress: Int, badgeText: String) {
             runOnUiThread {
                 try {
@@ -851,7 +836,6 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        @JavascriptInterface
         fun setMaxScreenBrightness(enable: Boolean) {
             runOnUiThread {
                 try {
@@ -862,12 +846,10 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        @JavascriptInterface
         fun isDeviceDarkMode(): Boolean {
             return (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
         }
 
-        @JavascriptInterface
         fun showNotification(title: String, body: String) {
             runOnUiThread {
                 val intent = Intent(this@MainActivity, MainActivity::class.java)
@@ -935,7 +917,6 @@ class MainActivity : AppCompatActivity() {
             return if (writableId != -1L) writableId else fallbackId
         }
 
-        @JavascriptInterface
         fun addCalendarEvent(title: String, location: String, description: String, startMillis: Long, endMillis: Long): Boolean {
             val hasWrite = ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.WRITE_CALENDAR) == PackageManager.PERMISSION_GRANTED
             val hasRead = ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
@@ -1037,7 +1018,6 @@ class MainActivity : AppCompatActivity() {
         }
 
 
-        @JavascriptInterface
         fun syncWargaKITAEvents(eventsJson: String) {
             val hasWrite = ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.WRITE_CALENDAR) == PackageManager.PERMISSION_GRANTED
             val hasRead = ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
@@ -1260,14 +1240,12 @@ class MainActivity : AppCompatActivity() {
             }.start()
         }
 
-        @JavascriptInterface
         fun scheduleRondaReminders(rondaJson: String) {
             Thread {
                 RondaReminderReceiver.saveAndSchedule(this@MainActivity, rondaJson)
             }.start()
         }
 
-        @JavascriptInterface
         fun saveAndShareBase64(base64Data: String, fileName: String, mimeType: String) {
             runOnUiThread {
                 try {
@@ -1289,7 +1267,6 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        @JavascriptInterface
         fun saveAndShareMultipleBase64(filesJson: String, mimeType: String) {
             runOnUiThread {
                 try {
@@ -1388,7 +1365,10 @@ class MainActivity : AppCompatActivity() {
      * Installs the origin-restricted message endpoint used by the future WKNative JS adapter.
      * This stage intentionally coexists with AndroidBridge until all HTML call sites migrate.
      */
-    private fun installNativeMessageBridge(target: WebView) {
+    private fun installNativeMessageBridge(target: WebView): Boolean {
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+            return false
+        }
         WebViewCompat.addWebMessageListener(
             target,
             "WKNativeHost",
@@ -1453,6 +1433,7 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         )
+        return true
     }
 
     private fun dispatchNativeMessage(method: String, args: JSONObject): Any? {
@@ -1593,15 +1574,17 @@ class MainActivity : AppCompatActivity() {
             setBackgroundColor(Color.TRANSPARENT)
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
+            settings.allowContentAccess = false
             settings.allowFileAccess = false
+            settings.javaScriptCanOpenWindowsAutomatically = false
+            settings.setSupportMultipleWindows(false)
             @Suppress("DEPRECATION")
             settings.allowFileAccessFromFileURLs = false
             @Suppress("DEPRECATION")
             settings.allowUniversalAccessFromFileURLs = false
-            settings.databaseEnabled = true
+            settings.databaseEnabled = false
             settings.mediaPlaybackRequiresUserGesture = false
             settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-            addJavascriptInterface(AndroidBridge(), "AndroidBridge")
             webViewClient = object : WebViewClient() {
                 override fun shouldInterceptRequest(
                     view: WebView?,
@@ -1611,24 +1594,25 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
-                    val uri = request?.url ?: return false
+                    val uri = request?.url ?: return true
                     val url = uri.toString()
-                    val scheme = uri.scheme?.lowercase() ?: ""
-                    if (url.lowercase(Locale.ROOT).contains(".apk") && isAllowedApkUrl(url)) {
+                    val scheme = uri.scheme?.lowercase(Locale.ROOT) ?: ""
+                    val isPackagedAppOrigin =
+                        scheme == "https" &&
+                        uri.host.equals("appassets.androidplatform.net", ignoreCase = true) &&
+                        (uri.port == -1 || uri.port == 443) &&
+                        uri.encodedUserInfo == null &&
+                        (uri.path ?: "").startsWith("/assets/")
+
+                    // Only packaged app assets may navigate inside this WebView. Block remote frames.
+                    if (isPackagedAppOrigin) return false
+                    if (request.isForMainFrame.not()) return true
+
+                    if (request.hasGesture() && url.lowercase(Locale.ROOT).contains(".apk") && isAllowedApkUrl(url)) {
                         AndroidBridge().downloadAndInstallApk(url, "")
                         return true
                     }
-                    if (scheme in listOf("tel", "whatsapp", "mailto", "sms") ||
-                        url.startsWith("https://wa.me/") ||
-                        url.startsWith("https://api.whatsapp.com/") ||
-                        url.startsWith("https://github.com/")) {
-                        return try {
-                            startActivity(Intent(if (scheme == "tel") Intent.ACTION_DIAL else Intent.ACTION_VIEW, uri))
-                            true
-                        } catch (_: Exception) {
-                            true
-                        }
-                    }
+
                     if (scheme == "intent") {
                         return try {
                             val parsedIntent = Intent.parseUri(url, Intent.URI_INTENT_SCHEME)
@@ -1645,7 +1629,28 @@ class MainActivity : AppCompatActivity() {
                             true
                         }
                     }
-                    return false
+
+                    if (scheme in setOf("tel", "whatsapp", "mailto", "sms")) {
+                        return try {
+                            startActivity(Intent(if (scheme == "tel") Intent.ACTION_DIAL else Intent.ACTION_VIEW, uri))
+                            true
+                        } catch (_: Exception) {
+                            true
+                        }
+                    }
+
+                    if (scheme == "https" || scheme == "http") {
+                        if (!request.hasGesture()) return true
+                        return try {
+                            startActivity(Intent(Intent.ACTION_VIEW, uri))
+                            true
+                        } catch (_: Exception) {
+                            true
+                        }
+                    }
+
+                    // Unknown schemes and malformed destinations are denied by default.
+                    return true
                 }
                 override fun onPageFinished(view: WebView?, url: String?) {
                     super.onPageFinished(view, url)
@@ -1667,8 +1672,15 @@ class MainActivity : AppCompatActivity() {
                         try {
                             if (request == null) return@runOnUiThread
                             val origin = request.origin?.toString() ?: ""
-                            if (origin == "https://appassets.androidplatform.net") {
-                                request.grant(request.resources)
+                            val allowedResources = request.resources.filter {
+                                it == PermissionRequest.RESOURCE_AUDIO_CAPTURE ||
+                                it == PermissionRequest.RESOURCE_VIDEO_CAPTURE
+                            }
+                            if (origin == "https://appassets.androidplatform.net" &&
+                                allowedResources.isNotEmpty() &&
+                                allowedResources.size == request.resources.size
+                            ) {
+                                request.grant(allowedResources.toTypedArray())
                             } else {
                                 request.deny()
                             }
@@ -1705,7 +1717,11 @@ class MainActivity : AppCompatActivity() {
             }
         }
         setContentView(webView)
-        installNativeMessageBridge(webView)
+        if (!installNativeMessageBridge(webView)) {
+            Toast.makeText(this, "Komponen WebView Android belum mendukung kanal komunikasi aman. Perbarui Android System WebView lalu coba lagi.", Toast.LENGTH_LONG).show()
+            finish()
+            return
+        }
         ViewCompat.setOnApplyWindowInsetsListener(webView) { _, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
