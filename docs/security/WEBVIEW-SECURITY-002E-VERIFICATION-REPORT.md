@@ -179,3 +179,12 @@ Not completed:
 | Android build/runtime | NOT RUN |
 
 The restrictive CSP in the inventory is a target template only, not an enforced policy. R2 remains incomplete until dependency bytes and transitive workers are verified/localized, inline scripts are migrated or cryptographically authorized, CSP is enforced via an appropriate response header, and Android runtime tests pass.
+
+
+### R2.1 execution update (2026-12-05)
+- Bootstrapped isolated `android/webview-vendor/` workspace with exact top-level package versions, a vendor path map, dedicated Tailwind 3.4.17 config, packaging script, SHA-256 verifier, and README.
+- Tesseract `eng` and `ind` language-data source URLs are versioned in the map; the packaging script fails closed if those files are not staged.
+- Package lockfile and vendor binaries are not generated because the execution environment could not resolve `github.com` / access package registries. No guessed integrity metadata was committed.
+- Android HTML CDN references remain unchanged until local files exist. CSP remains unenforced.
+- Gradle build, WebView/device, offline, and visual regression tests have not run.
+- Classification: workspace scaffold implemented; dependency resolution and actual asset migration blocked pending registry access.
