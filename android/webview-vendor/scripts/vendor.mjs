@@ -1,0 +1,102 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const androidAssets = path.resolve(root, '../app/src/main/assets');
+const vendorRoot = path.join(androidAssets, 'vendor');
+const nodeModules = path.join(root, 'node_modules');
+const map = JSON.parse(fs.readFileSync(path.join(root, 'vendor-map.json'), 'utf8'));
+const records = [];
+
+function sha256(file) {
+  return crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+}
+
+function copyVerifiedSource(sourceRelative, destinationRelative, packageName, version) {
+  const source = path.resolve(nodeModules, sourceRelative);
+  const destination = path.resolve(vendorRoot, destinationRelative);
+  if (!source.startsWith(nodeModules + path.sep) || !destination.startsWith(vendorRoot + path.sep)) {
+    throw new Error('Refusing path outside approved vendor roots');
+  }
+  if (!fs.existsSync(source) || !fs.statSync(source).isFile()) {
+    throw new Error(`Missing vendor input: ${packageName}@${version}: ${sourceRelative}`);
+  }
+  fs.mkdirSync(path.dirname(destination), { recursive: true });
+  fs.copyFileSync(source, destination);
+  records.push({
+    package: packageName,
+    version,
+    source: sourceRelative,
+    path: path.relative(androidAssets, destination).split(path.sep).join('/'),
+    bytes: fs.statSync(destination).size,
+    sha256: sha256(destination)
+  });
+}
+
+function copyPackageTree(packageName, destinationRelative) {
+  const packageRoot = path.resolve(nodeModules, packageName);
+  if (!packageRoot.startsWith(nodeModules + path.sep) || !fs.existsSync(packageRoot)) {
+    throw new Error(`Missing transitive package: ${packageName}`);
+  }
+  const destinationRoot = path.resolve(vendorRoot, destinationRelative);
+  fs.mkdirSync(destinationRoot, { recursive: true });
+  const visit = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const source = path.join(dir, entry.name);
+      if (entry.isDirectory()) visit(source);
+      else if (/\.(?:js|wasm)$/i.test(entry.name)) {
+        const relative = path.relative(packageRoot, source);
+        const destination = path.join(destinationRoot, relative);
+        fs.mkdirSync(path.dirname(destination), { recursive: true });
+        fs.copyFileSync(source, destination);
+        records.push({
+          package: packageName,
+          version: readPackageVersion(packageRoot),
+          source: path.relative(nodeModules, source).split(path.sep).join('/'),
+          path: path.relative(androidAssets, destination).split(path.sep).join('/'),
+          bytes: fs.statSync(destination).size,
+          sha256: sha256(destination)
+        });
+      }
+    }
+  };
+  visit(packageRoot);
+}
+
+function readPackageVersion(packageRoot) {
+  const pkg = JSON.parse(fs.readFileSync(path.join(packageRoot, 'package.json'), 'utf8'));
+  return pkg.version;
+}
+
+for (const [packageName, spec] of Object.entries(map.packages)) {
+  const installed = JSON.parse(fs.readFileSync(path.join(nodeModules, packageName, 'package.json'), 'utf8'));
+  if (installed.version !== spec.version) {
+    throw new Error(`Version mismatch for ${packageName}: expected ${spec.version}, got ${installed.version}`);
+  }
+  for (const file of spec.files) {
+    copyVerifiedSource(file.from, file.to, packageName, spec.version);
+  }
+  if (spec.recursivePackage) {
+    copyPackageTree(spec.recursivePackage, spec.recursiveDestination);
+  }
+}
+
+const missingLanguages = [];
+for (const relative of Object.values(map.packages).flatMap((spec) => spec.languageAssets ?? [])) {
+  if (!fs.existsSync(path.join(vendorRoot, relative))) missingLanguages.push(relative);
+}
+if (missingLanguages.length) {
+  throw new Error('Tesseract language data not staged from a separately verified source: ' + missingLanguages.join(', '));
+}
+
+const manifestPath = path.resolve(root, map.generatedManifest);
+fs.mkdirSync(path.dirname(manifestPath), { recursive: true });
+fs.writeFileSync(manifestPath, JSON.stringify({
+  schemaVersion: map.schemaVersion,
+  generatedAt: new Date().toISOString(),
+  algorithm: map.sha256,
+  files: records.sort((a, b) => a.path.localeCompare(b.path))
+}, null, 2) + '\n');
+console.log(`Packaged and hashed ${records.length} browser assets.`);
