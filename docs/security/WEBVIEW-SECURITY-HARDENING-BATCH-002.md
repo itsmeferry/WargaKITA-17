@@ -1,0 +1,104 @@
+# WebView Security Hardening — Batch 002
+
+Status: DESIGN / IMPLEMENTATION GATE  
+Base: `main` (audit snapshot reviewed: 2026-12-05)  
+Scope: Android WebView native bridge trust boundary  
+Code changes in this batch: none yet; this commit records the verified interface inventory and safe migration contract.
+
+## Executive finding
+
+The Android shell currently loads `file:///android_asset/wargakita.html` and exposes `AndroidBridge` using `WebView.addJavascriptInterface`. The WebView client does not enforce a strict local-origin allowlist for all navigations. The bridge exposes device and privileged native operations (file export/share, camera, contacts, calendar, notifications, voice, APK installation/update, display controls).
+
+A top-level navigation filter alone is insufficient: JavaScript interfaces added with `addJavascriptInterface` are exposed to all frames, including iframes. Therefore, retaining this bridge while merely redirecting external top-level links would not close the identified trust-boundary issue.
+
+## Verified source snapshot
+
+- `android/app/src/main/java/id/kebonagung/rt17/wargakita/MainActivity.kt`
+  - `addJavascriptInterface(AndroidBridge(), "AndroidBridge")` at the WebView setup.
+  - `shouldOverrideUrlLoading` exists, but the current design does not establish an origin-restricted bridge.
+  - `AndroidBridge` contains the methods inventoried below.
+- `android/app/src/main/assets/wargakita.html`
+  - approximately 1.5 MB.
+  - 21 distinct native method names referenced by JavaScript.
+- `android/app/build.gradle.kts`
+  - AndroidX WebKit dependency already present: `androidx.webkit:webkit:1.18.0`.
+  - minSdk 24.
+- Local content currently uses `file://`, which is not an appropriate basis for an origin-allowlisted WebMessage bridge.
+
+## Native API inventory
+
+| Native method | JS usage count | Contract / risk class |
+|---|---:|---|
+| getBuildEpochMs | 2 | synchronous metadata getter |
+| getVersionCode | 2 | synchronous metadata getter |
+| getDevicePaletteJson | 3 | synchronous device-theme getter |
+| isDeviceDarkMode | 2 | synchronous device-theme getter |
+| setSystemBarAppearance | 2 | window UI mutation |
+| setCanHandleBack | 2 | activity navigation state |
+| setMaxScreenBrightness | 4 | window brightness mutation |
+| downloadAndInstallApk | 2 | network + package installation flow |
+| openDirectCamera | 2 | camera intent |
+| openGoogleDrivePicker | 2 | document picker |
+| fetchGoogleDriveLink | 2 | network fetch + file handling |
+| startVoiceInput | 2 | microphone / speech flow |
+| stopVoiceInput | 2 | speech lifecycle |
+| speakJavanese | 0 direct-name match in inventory output | text-to-speech operation |
+| stopSpeak | 4 | text-to-speech lifecycle |
+| pickContact | 2 | contacts picker |
+| showLiveUpdateNotification | 2 | notification mutation |
+| showNotification | 6 | notification mutation |
+| addCalendarEvent | 0 direct-name match in HTML count | calendar write |
+| syncWargaKITAEvents | 2 | calendar batch write/update |
+| scheduleRondaReminders | 2 | alarm scheduling |
+| saveAndShareBase64 | 20 | decode/write/share arbitrary caller-provided payload |
+| saveAndShareMultipleBase64 | 4 | batch decode/write/share payload |
+
+Note: method names found in Kotlin but not counted by the simple `AndroidBridge.<name>` scan can be invoked indirectly, referenced through other wrappers, or be currently unused. They must remain in the API review until call-graph verification is complete. The JavaScript scan found 21 names; the Kotlin class includes additional callable methods.
+
+## Required target architecture
+
+1. Serve packaged assets through `WebViewAssetLoader` using the reserved HTTPS origin:
+   `https://appassets.androidplatform.net/assets/wargakita.html`.
+2. Register `WebViewCompat.addWebMessageListener` with an exact allowed-origin rule for `https://appassets.androidplatform.net`.
+3. Remove `addJavascriptInterface` entirely after all call sites are migrated. Do not leave a parallel legacy bridge.
+4. Use a narrow message protocol with:
+   - explicit method allowlist;
+   - schema/type validation per method;
+   - request IDs and structured success/error responses;
+   - payload and string size limits;
+   - main-frame and expected-origin validation where supported;
+   - no arbitrary reflection or method-name dispatch.
+5. Expose synchronous read-only values (version, build epoch, device palette, dark mode) through a bootstrap object injected only into the trusted local document, or redesign them as asynchronous calls. Do not emulate synchronous privileged operations.
+6. Refactor action call sites to Promise/callback semantics. Audit every caller for loading/error state and user-gesture requirements, especially camera, picker, voice, file sharing, APK install, and calendar operations.
+7. Intercept navigation:
+   - allow only the exact packaged app origin and required local asset paths;
+   - send external HTTPS links to an external browser via an explicit safe intent;
+   - block unknown schemes and malformed URLs by default;
+   - do not load remote pages in the privileged WebView.
+8. Disable unnecessary file access and content access; keep mixed content blocked; do not enable universal access from file URLs.
+9. Treat every message payload as untrusted, even when received from the allowed origin. Validate lengths, MIME types, filenames, base64 size, URLs, calendar ranges, and JSON structures before native work.
+10. Add automated tests for origin acceptance/rejection, frame behavior, malformed messages, unknown methods, oversized payloads, and navigation policy.
+
+## Implementation sequence
+
+- 002A — Asset origin migration: add WebViewAssetLoader and move local page loading to the appassets HTTPS origin; no bridge behavior change in this isolated step.
+- 002B — Message protocol: implement a typed, origin-restricted WebMessage listener and native dispatcher with unit tests.
+- 002C — JavaScript adapter: add a single Promise-based `WKNative` adapter and migrate every HTML call site; preserve only non-privileged bootstrap getters.
+- 002D — Remove legacy bridge: delete `addJavascriptInterface`, harden WebView settings and navigation policy, verify external links open outside the WebView.
+- 002E — Regression/security verification: build debug/release variants, run unit/instrumentation tests, inspect all bridge references and verify no legacy `AndroidBridge` usage remains.
+
+## Acceptance criteria
+
+- No `addJavascriptInterface` remains in the Android project.
+- No `AndroidBridge` reference remains in packaged HTML or other web assets.
+- Only the exact appassets origin can send native messages.
+- External pages and iframes cannot invoke native functions.
+- External links never navigate inside the privileged WebView.
+- Every exposed native method has an explicit schema and validation.
+- File export/import, camera, contacts, calendar, reminders, notifications, speech, update flow, theme, and back-navigation behavior pass regression tests.
+- CI builds the APK successfully; test evidence is attached to the pull request.
+- No live Supabase migration, secret change, merge to main, deployment, or release is part of this batch.
+
+## Why implementation is gated
+
+The bridge is not a small isolated helper: the web asset relies on synchronous getters and direct native method calls in multiple workflows. A partial switch would either break existing features or leave a legacy interface exposed to untrusted frames. The safe implementation must migrate the transport and all callers as one coordinated change, with a working Android build and regression tests. This commit intentionally avoids a superficial or unverified security patch.
