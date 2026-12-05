@@ -57,6 +57,9 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.webkit.WebViewAssetLoader
+import androidx.webkit.JavaScriptReplyProxy
+import androidx.webkit.WebMessageCompat
+import androidx.webkit.WebViewCompat
 import java.io.File
 import java.util.TimeZone
 
@@ -1380,6 +1383,182 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+
+    /**
+     * Installs the origin-restricted message endpoint used by the future WKNative JS adapter.
+     * This stage intentionally coexists with AndroidBridge until all HTML call sites migrate.
+     */
+    private fun installNativeMessageBridge(target: WebView) {
+        WebViewCompat.addWebMessageListener(
+            target,
+            "WKNativeHost",
+            setOf("https://appassets.androidplatform.net"),
+            object : WebViewCompat.WebMessageListener {
+                override fun onPostMessage(
+                    view: WebView,
+                    message: WebMessageCompat,
+                    sourceOrigin: Uri,
+                    isMainFrame: Boolean,
+                    replyProxy: JavaScriptReplyProxy
+                ) {
+                    val requestId = try {
+                        val raw = message.data ?: throw IllegalArgumentException("Empty message")
+                        if (raw.length > 20 * 1024 * 1024) {
+                            throw IllegalArgumentException("Message exceeds the 20 MiB limit")
+                        }
+                        val request = JSONObject(raw)
+                        val id = request.opt("id")
+                        if (id !is String || id.isBlank() || id.length > 128) {
+                            throw IllegalArgumentException("Invalid request id")
+                        }
+                        if (!isMainFrame ||
+                            sourceOrigin.scheme != "https" ||
+                            sourceOrigin.host != "appassets.androidplatform.net" ||
+                            (sourceOrigin.port != -1 && sourceOrigin.port != 443)
+                        ) {
+                            throw SecurityException("Native messages are only accepted from the app main frame")
+                        }
+                        val method = request.opt("method")
+                        if (method !is String || method.length > 80) {
+                            throw IllegalArgumentException("Invalid native method")
+                        }
+                        val args = request.opt("args")
+                        if (args !is JSONObject) {
+                            throw IllegalArgumentException("Native args must be an object")
+                        }
+                        val result = dispatchNativeMessage(method, args)
+                        JSONObject()
+                            .put("id", id)
+                            .put("ok", true)
+                            .put("result", result ?: JSONObject.NULL)
+                            .toString()
+                    } catch (error: Exception) {
+                        val safeMessage = (error.message ?: "Native request rejected").take(240)
+                        val fallbackId = try {
+                            val raw = message.data ?: ""
+                            val parsedId = JSONObject(raw).opt("id")
+                            if (parsedId is String && parsedId.length <= 128) parsedId else ""
+                        } catch (_: Exception) { "" }
+                        JSONObject()
+                            .put("id", fallbackId)
+                            .put("ok", false)
+                            .put("error", safeMessage)
+                            .toString()
+                    }
+                    replyProxy.postMessage(requestId)
+                }
+            }
+        )
+    }
+
+    private fun dispatchNativeMessage(method: String, args: JSONObject): Any? {
+        fun requireKeys(vararg expected: String) {
+            val actual = args.keys().asSequence().toSet()
+            if (actual != expected.toSet()) {
+                throw IllegalArgumentException("Invalid arguments for $method")
+            }
+        }
+        fun string(key: String, maxLength: Int = 4096): String {
+            val value = args.opt(key)
+            if (value !is String || value.length > maxLength) {
+                throw IllegalArgumentException("Invalid $key")
+            }
+            return value
+        }
+        fun boolean(key: String): Boolean {
+            val value = args.opt(key)
+            if (value !is Boolean) throw IllegalArgumentException("Invalid $key")
+            return value
+        }
+        fun long(key: String): Long {
+            val value = args.opt(key)
+            if (value !is Number || !value.toDouble().isFinite() || value.toDouble() != value.toLong().toDouble()) {
+                throw IllegalArgumentException("Invalid $key")
+            }
+            return value.toLong()
+        }
+        fun integer(key: String): Int {
+            val value = long(key)
+            if (value < Int.MIN_VALUE || value > Int.MAX_VALUE) throw IllegalArgumentException("Invalid $key")
+            return value.toInt()
+        }
+
+        val native = AndroidBridge()
+        return when (method) {
+            "getBuildEpochMs" -> { requireKeys(); native.getBuildEpochMs() }
+            "getVersionCode" -> { requireKeys(); native.getVersionCode() }
+            "downloadAndInstallApk" -> {
+                requireKeys("apkUrl", "versionLabel")
+                native.downloadAndInstallApk(string("apkUrl", 2048), string("versionLabel", 80))
+            }
+            "openDirectCamera" -> { requireKeys(); native.openDirectCamera() }
+            "openGoogleDrivePicker" -> { requireKeys(); native.openGoogleDrivePicker() }
+            "fetchGoogleDriveLink" -> {
+                requireKeys("rawUrl")
+                native.fetchGoogleDriveLink(string("rawUrl", 2048))
+            }
+            "startVoiceInput" -> { requireKeys(); native.startVoiceInput() }
+            "stopVoiceInput" -> { requireKeys(); native.stopVoiceInput(); null }
+            "speakJavanese" -> { requireKeys("text"); native.speakJavanese(string("text", 12000)); null }
+            "stopSpeak" -> { requireKeys(); native.stopSpeak(); null }
+            "getDevicePaletteJson" -> { requireKeys(); native.getDevicePaletteJson() }
+            "setSystemBarAppearance" -> {
+                requireKeys("isDark"); native.setSystemBarAppearance(boolean("isDark")); null
+            }
+            "setCanHandleBack" -> {
+                requireKeys("canHandle"); native.setCanHandleBack(boolean("canHandle")); null
+            }
+            "pickContact" -> {
+                requireKeys("targetKey"); native.pickContact(string("targetKey", 120))
+            }
+            "showLiveUpdateNotification" -> {
+                requireKeys("key", "title", "subtitle", "progress", "badgeText")
+                native.showLiveUpdateNotification(
+                    string("key", 120), string("title", 180), string("subtitle", 300),
+                    integer("progress").coerceIn(0, 100), string("badgeText", 40)
+                )
+                null
+            }
+            "setMaxScreenBrightness" -> {
+                requireKeys("enable"); native.setMaxScreenBrightness(boolean("enable")); null
+            }
+            "isDeviceDarkMode" -> { requireKeys(); native.isDeviceDarkMode() }
+            "showNotification" -> {
+                requireKeys("title", "body")
+                native.showNotification(string("title", 180), string("body", 1000)); null
+            }
+            "addCalendarEvent" -> {
+                requireKeys("title", "location", "description", "startMillis", "endMillis")
+                native.addCalendarEvent(
+                    string("title", 180), string("location", 300), string("description", 2000),
+                    long("startMillis"), long("endMillis")
+                )
+            }
+            "syncWargaKITAEvents" -> {
+                requireKeys("eventsJson"); native.syncWargaKITAEvents(string("eventsJson", 2 * 1024 * 1024)); null
+            }
+            "scheduleRondaReminders" -> {
+                requireKeys("rondaJson"); native.scheduleRondaReminders(string("rondaJson", 1024 * 1024)); null
+            }
+            "saveAndShareBase64" -> {
+                requireKeys("base64Data", "fileName", "mimeType")
+                native.saveAndShareBase64(
+                    string("base64Data", 16 * 1024 * 1024),
+                    string("fileName", 180), string("mimeType", 120)
+                )
+                null
+            }
+            "saveAndShareMultipleBase64" -> {
+                requireKeys("filesJson", "mimeType")
+                native.saveAndShareMultipleBase64(
+                    string("filesJson", 16 * 1024 * 1024), string("mimeType", 120)
+                )
+                null
+            }
+            else -> throw SecurityException("Native method is not allowlisted")
+        }
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -1522,6 +1701,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
         setContentView(webView)
+        installNativeMessageBridge(webView)
         ViewCompat.setOnApplyWindowInsetsListener(webView) { _, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
