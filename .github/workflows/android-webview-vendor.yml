@@ -8,7 +8,6 @@ on:
       - "android/webview-vendor/**"
       - "android/app/src/main/assets/wargakita.html"
       - ".github/workflows/android-webview-vendor.yml"
-  workflow_dispatch:
 
 permissions:
   contents: read
