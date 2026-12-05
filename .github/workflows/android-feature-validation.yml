@@ -39,7 +39,14 @@ jobs:
       - name: Install Android 17 preview SDK and Build Tools 37
         shell: bash
         run: |
+          set +e
           yes | sdkmanager --licenses
+          sdkmanager_status=${PIPESTATUS[1]}
+          set -e
+          if [[ "$sdkmanager_status" -ne 0 ]]; then
+            echo "::error::sdkmanager --licenses failed with exit code $sdkmanager_status"
+            exit "$sdkmanager_status"
+          fi
           sdkmanager --install "platforms;android-37" "build-tools;37.0.0" --channel=3
 
       - name: Set up Gradle
