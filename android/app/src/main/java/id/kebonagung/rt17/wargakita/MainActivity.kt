@@ -1363,8 +1363,8 @@ class MainActivity : AppCompatActivity() {
 
 
     /**
-     * Installs the origin-restricted message endpoint used by the future WKNative JS adapter.
-     * This stage intentionally coexists with AndroidBridge until all HTML call sites migrate.
+     * Installs the origin-restricted WebMessageListener endpoint used by the WKNative JS adapter.
+     * AndroidBridge remains a private native implementation detail and is not exposed to JavaScript.
      */
     private fun installNativeMessageBridge(target: WebView): Boolean {
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
