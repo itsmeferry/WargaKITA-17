@@ -12,7 +12,7 @@
       ]
     },
     "@supabase/supabase-js": {
-      "version": "2.45.4",
+      "version": "2.120.0",
       "files": [
         {
           "from": "@supabase/supabase-js/dist/umd/supabase.js",
@@ -21,7 +21,7 @@
       ]
     },
     "mammoth": {
-      "version": "1.8.0",
+      "version": "1.13.0",
       "files": [
         {
           "from": "mammoth/mammoth.browser.min.js",
@@ -30,15 +30,15 @@
       ]
     },
     "pdfjs-dist": {
-      "version": "3.11.174",
+      "version": "6.5.438",
       "files": [
         {
-          "from": "pdfjs-dist/build/pdf.min.js",
-          "to": "pdfjs/3.11.174/pdf.min.js"
+          "from": "pdfjs-dist/build/pdf.mjs",
+          "to": "pdfjs/6.5.438/pdf.js"
         },
         {
-          "from": "pdfjs-dist/build/pdf.worker.min.js",
-          "to": "pdfjs/3.11.174/pdf.worker.min.js"
+          "from": "pdfjs-dist/build/pdf.worker.mjs",
+          "to": "pdfjs/6.5.438/pdf.worker.js"
         }
       ]
     },
@@ -87,20 +87,20 @@
       ]
     },
     "xlsx": {
-      "version": "0.18.5",
+      "version": "0.20.3",
       "files": [
         {
           "from": "xlsx/dist/xlsx.full.min.js",
-          "to": "xlsx/0.18.5/xlsx.full.min.js"
+          "to": "xlsx/0.20.3/xlsx.full.min.js"
         }
       ]
     },
     "jspdf": {
-      "version": "2.5.1",
+      "version": "4.2.1",
       "files": [
         {
           "from": "jspdf/dist/jspdf.umd.min.js",
-          "to": "jspdf/2.5.1/jspdf.umd.min.js"
+          "to": "jspdf/4.2.1/jspdf.umd.min.js"
         }
       ]
     },
@@ -125,7 +125,7 @@
   "generatedManifest": "../app/src/main/assets/vendor/vendor-manifest.json",
   "sha256": "SHA-256",
   "runtime": {
-    "pdfjsWorkerSrc": "vendor/pdfjs/3.11.174/pdf.worker.min.js",
+    "pdfjsWorkerSrc": "vendor/pdfjs/6.5.438/pdf.worker.js",
     "tailwindCss": "vendor/tailwind/3.4.17/tailwind.min.css",
     "tesseract": {
       "workerPath": "vendor/tesseract/5.1.1/worker.min.js",
