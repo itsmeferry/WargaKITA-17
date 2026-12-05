@@ -25,8 +25,8 @@ This batch verifies the security boundary introduced by 002A–002E-R2.1 without
 | R3-05 | Native message from appassets main frame | Allow origin policy | JVM test |
 | R3-06 | Native message from subframe | Reject | JVM test |
 | R3-07 | Native message from foreign origin | Reject | JVM test |
-| R3-08 | Unknown native method / extra or missing args | Reject in dispatcher | Static review; runtime test pending |
-| R3-09 | Oversized or malformed message envelope | Reject | Static review; runtime test pending |
+| R3-08 | Unknown native method / extra or missing args | Reject before dispatch | JVM protocol tests for unknown method and exact envelope; dispatcher argument-schema static review |
+| R3-09 | Oversized or malformed message envelope | Reject before dispatch | JVM protocol tests for malformed JSON, invalid fields, and >20 MiB payload |
 | R3-10 | External main-frame navigation / POST navigation | Block in WebView | Device runtime test pending |
 | R3-11 | JS bridge timeout / missing reply | Promise rejects and pending entry clears | Static review; runtime test pending |
 | R3-12 | Core app workflows using native methods | No regression | Owner reported broad feature test PASS; targeted security regression pending |
@@ -48,7 +48,7 @@ The negative origin and malformed-message cases require a dedicated test harness
 
 ## Completion gates
 
-- [ ] JVM policy regression tests pass in GitHub Actions.
+- [ ] JVM policy and protocol regression tests pass in GitHub Actions.
 - [ ] Android Debug APK build passes after test task.
 - [ ] Instrumented WebView origin/navigation tests or equivalent reproducible device evidence.
 - [ ] Malformed envelope, unknown method, invalid argument, oversized payload, and subframe cases are exercised against the actual bridge.
