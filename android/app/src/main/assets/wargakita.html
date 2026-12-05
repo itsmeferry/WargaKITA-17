@@ -7,9 +7,9 @@
   <meta name="description" content="Aplikasi manajemen warga, kartu keluarga, kas RT, jadwal kegiatan warga, dan asisten NawakAI untuk RT 17 / RW 03 Kebonagung." />
   <meta property="og:title" content="WargaKITA 17 — RT 17 / RW 03 Kebonagung" />
   <meta property="og:description" content="Aplikasi manajemen warga, kartu keluarga, kas RT, jadwal kegiatan warga, dan asisten NawakAI untuk RT 17 / RW 03 Kebonagung." />
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <link rel="stylesheet" href="vendor/tailwind/3.4.17/tailwind.min.css" />
+  <script src="vendor/chart.js/4.4.1/chart.umd.js"></script>
+  <script src="vendor/supabase-js/2.120.0/supabase.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
@@ -1320,15 +1320,33 @@ function compareRowsWithWargaKITA(rows, rawText = "") {
 // Only these explicitly approved URLs may be loaded dynamically.
 // Note: Tesseract.js is pinned to exact release 5.1.1; URL pinning is not byte integrity.
 // This URL allowlist is not a substitute for SRI or local packaging.
+const WK_ASSET_ORIGIN = "https://appassets.androidplatform.net/assets/";
 const WK_DYNAMIC_SCRIPT_ALLOWLIST = new Set([
-  "https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js",
-  "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js",
-  "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js",
-  "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js",
-  "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js",
-  "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"
+  WK_ASSET_ORIGIN + "vendor/mammoth/1.13.0/mammoth.browser.min.js",
+  WK_ASSET_ORIGIN + "vendor/tesseract/5.1.1/tesseract.min.js",
+  WK_ASSET_ORIGIN + "vendor/xlsx/0.20.3/xlsx.full.min.js",
+  WK_ASSET_ORIGIN + "vendor/jspdf/4.2.1/jspdf.umd.min.js",
+  WK_ASSET_ORIGIN + "vendor/qrcode-generator/1.4.4/qrcode.js"
 ]);
 const wkDynamicScriptPromises = new Map();
+let wkPdfJsPromise = null;
+
+function loadPdfJsOnce() {
+  if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+  if (!wkPdfJsPromise) {
+    const moduleUrl = new URL("vendor/pdfjs/6.5.438/pdf.js", window.location.href).href;
+    const workerUrl = new URL("vendor/pdfjs/6.5.438/pdf.worker.js", window.location.href).href;
+    wkPdfJsPromise = import(moduleUrl).then((pdfjsLib) => {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
+      window.pdfjsLib = pdfjsLib;
+      return pdfjsLib;
+    }).catch((error) => {
+      wkPdfJsPromise = null;
+      throw error;
+    });
+  }
+  return wkPdfJsPromise;
+}
 
 function loadScriptOnce(src) {
   let parsed;
@@ -1452,7 +1470,7 @@ async function runLocalAttachmentOCR(att, onProgress) {
 
   if (!rawText && isDocx && att.arrayBuffer) {
     if (onProgress) onProgress("Maca dokumen Word (.docx)...");
-    await loadScriptOnce("https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js");
+    await loadScriptOnce("https://appassets.androidplatform.net/assets/vendor/mammoth/1.13.0/mammoth.browser.min.js");
     if (window.mammoth) {
       const res = await window.mammoth.extractRawText({ arrayBuffer: att.arrayBuffer });
       rawText = String(res?.value || "").trim();
@@ -1461,9 +1479,8 @@ async function runLocalAttachmentOCR(att, onProgress) {
 
   if (!rawText && isPdf && att.fileBase64) {
     if (onProgress) onProgress("Maca halaman file PDF...");
-    await loadScriptOnce("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js");
+    await loadPdfJsOnce();
     if (window.pdfjsLib) {
-      window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
       const bin = atob(att.fileBase64);
       const arr = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
@@ -1489,7 +1506,7 @@ async function runLocalAttachmentOCR(att, onProgress) {
 
   if (rawText.trim().length < 30 && imgDataUrl) {
     if (onProgress) onProgress("Maca teks gambar/scan resolusi tinggi (OCR)...");
-    await loadScriptOnce("https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js");
+    await loadScriptOnce("https://appassets.androidplatform.net/assets/vendor/tesseract/5.1.1/tesseract.min.js");
     if (window.Tesseract) {
       const topCrop = await preprocessImageForOCR(imgDataUrl, 0.25);
       const fullPre = await preprocessImageForOCR(imgDataUrl, 0);
@@ -8556,7 +8573,7 @@ async function exportWargaByFormat(fmt, selectedKeys, selectedStatuses) {
   const conclusionText = `Kesimpulan Laporan Export: Total ${stats.totalKK} KK (${stats.totalWarga} warga) yang diekspor — terdiri dari ${concParts.join(", ")}.`;
 
   if (fmt === "excel") {
-    if (!window.XLSX) { showToast("Memuat modul Excel..."); try { await loadScriptOnce("https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"); } catch (_) { wkCloseExportProgressSheet(); return showToast("Gagal memuat modul Excel. Periksa koneksi."); } }
+    if (!window.XLSX) { showToast("Memuat modul Excel..."); try { await loadScriptOnce("https://appassets.androidplatform.net/assets/vendor/xlsx/0.20.3/xlsx.full.min.js"); } catch (_) { wkCloseExportProgressSheet(); return showToast("Gagal memuat modul Excel. Periksa koneksi."); } }
     const rows = [
       ["LAPORAN DATA WARGA — RT 17 / RW 03 KEBONAGUNG"],
       ["Desa Kebonagung, Kec. Pakisaji, Kab. Malang"],
@@ -8615,7 +8632,7 @@ async function exportWargaByFormat(fmt, selectedKeys, selectedStatuses) {
   }
 
   if (fmt === "pdf") {
-    if (!window.jspdf || !window.jspdf.jsPDF) { showToast("Memuat modul PDF..."); try { await loadScriptOnce("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"); } catch (_) { wkCloseExportProgressSheet(); return showToast("Gagal memuat modul PDF. Periksa koneksi."); } }
+    if (!window.jspdf || !window.jspdf.jsPDF) { showToast("Memuat modul PDF..."); try { await loadScriptOnce("https://appassets.androidplatform.net/assets/vendor/jspdf/4.2.1/jspdf.umd.min.js"); } catch (_) { wkCloseExportProgressSheet(); return showToast("Gagal memuat modul PDF. Periksa koneksi."); } }
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF({ orientation: "landscape", unit: "pt", format: "a4" });
     const gapPdf = 4;
@@ -10002,7 +10019,7 @@ function showNawakAIModal(originX = 0, originY = 120) {
             const buf = await file.arrayBuffer();
             let docText = "";
             try {
-              await loadScriptOnce("https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js");
+              await loadScriptOnce("https://appassets.androidplatform.net/assets/vendor/mammoth/1.13.0/mammoth.browser.min.js");
               if (window.mammoth) {
                 const res = await window.mammoth.extractRawText({ arrayBuffer: buf });
                 docText = String(res?.value || "").trim();
@@ -11971,7 +11988,7 @@ async function showQrisFullscreenModal(amount = 0) {
 
   if (!customImg) {
     try {
-      await loadScriptOnce("https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js");
+      await loadScriptOnce("https://appassets.androidplatform.net/assets/vendor/qrcode-generator/1.4.4/qrcode.js");
       const box = document.getElementById("qrisFullCodeBox");
       if (box && window.qrcode) {
         const qr = window.qrcode(0, "M");
@@ -12962,7 +12979,7 @@ async function generateMonthlyCashPdf(rep, officerKeyFilter = "ALL") {
   if (!window.jspdf || !window.jspdf.jsPDF) {
     showToast("Memuat modul PDF...");
     try {
-      await loadScriptOnce("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");
+      await loadScriptOnce("https://appassets.androidplatform.net/assets/vendor/jspdf/4.2.1/jspdf.umd.min.js");
     } catch (_) {
       return showToast("Gagal memuat modul PDF. Periksa koneksi internet.");
     }
