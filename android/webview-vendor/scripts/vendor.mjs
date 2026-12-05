@@ -84,11 +84,44 @@ for (const [packageName, spec] of Object.entries(map.packages)) {
 }
 
 const missingLanguages = [];
-for (const relative of Object.values(map.packages).flatMap((spec) => spec.languageAssets ?? [])) {
-  if (!fs.existsSync(path.join(vendorRoot, relative))) missingLanguages.push(relative);
+for (const language of map.packages['tesseract.js']?.languageAssets ?? []) {
+  const file = path.resolve(vendorRoot, language.path);
+  if (!file.startsWith(vendorRoot + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
+    missingLanguages.push(language.path);
+    continue;
+  }
+  records.push({
+    package: 'tesseract-language-data',
+    version: language.release,
+    language: language.language,
+    source: language.source,
+    path: path.relative(androidAssets, file).split(path.sep).join('/'),
+    bytes: fs.statSync(file).size,
+    sha256: sha256(file)
+  });
 }
 if (missingLanguages.length) {
-  throw new Error('Tesseract language data not staged from a separately verified source: ' + missingLanguages.join(', '));
+  throw new Error('Tesseract language data not staged from the listed pinned sources: ' + missingLanguages.join(', '));
+}
+
+for (const [packageName, spec] of Object.entries(map.packages)) {
+  const packageRoot = path.resolve(nodeModules, packageName);
+  const licenseNames = ['LICENSE', 'LICENSE.md', 'NOTICE', 'NOTICE.md', 'COPYING'];
+  for (const licenseName of licenseNames) {
+    const source = path.join(packageRoot, licenseName);
+    if (!fs.existsSync(source) || !fs.statSync(source).isFile()) continue;
+    const destination = path.join(vendorRoot, 'licenses', packageName.replaceAll('/', '__'), licenseName);
+    fs.mkdirSync(path.dirname(destination), { recursive: true });
+    fs.copyFileSync(source, destination);
+    records.push({
+      package: packageName,
+      version: spec.version,
+      source: path.relative(nodeModules, source).split(path.sep).join('/'),
+      path: path.relative(androidAssets, destination).split(path.sep).join('/'),
+      bytes: fs.statSync(destination).size,
+      sha256: sha256(destination)
+    });
+  }
 }
 
 const manifestPath = path.resolve(root, map.generatedManifest);
