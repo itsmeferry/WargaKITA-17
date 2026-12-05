@@ -1382,34 +1382,12 @@ class MainActivity : AppCompatActivity() {
                     isMainFrame: Boolean,
                     replyProxy: JavaScriptReplyProxy
                 ) {
-                    val requestId = try {
+                    val response = try {
                         val raw = message.data ?: throw IllegalArgumentException("Empty message")
-                        if (raw.length > 20 * 1024 * 1024) {
-                            throw IllegalArgumentException("Message exceeds the 20 MiB limit")
-                        }
-                        val request = JSONObject(raw)
-                        val envelopeKeys = request.keys().asSequence().toSet()
-                        if (envelopeKeys != setOf("id", "method", "args")) {
-                            throw IllegalArgumentException("Invalid native message envelope")
-                        }
-                        val id = request.opt("id")
-                        if (id !is String || id.isBlank() || id.length > 128) {
-                            throw IllegalArgumentException("Invalid request id")
-                        }
-                        if (!WebViewSecurityPolicy.isAllowedNativeMessageOrigin(sourceOrigin.toString(), isMainFrame)) {
-                            throw SecurityException("Native messages are only accepted from the app main frame")
-                        }
-                        val method = request.opt("method")
-                        if (method !is String || method.length > 80) {
-                            throw IllegalArgumentException("Invalid native method")
-                        }
-                        val args = request.opt("args")
-                        if (args !is JSONObject) {
-                            throw IllegalArgumentException("Native args must be an object")
-                        }
-                        val result = dispatchNativeMessage(method, args)
+                        val request = NativeMessageProtocol.parse(raw, sourceOrigin.toString(), isMainFrame)
+                        val result = dispatchNativeMessage(request.method, request.args)
                         JSONObject()
-                            .put("id", id)
+                            .put("id", request.id)
                             .put("ok", true)
                             .put("result", result ?: JSONObject.NULL)
                             .toString()
@@ -1426,7 +1404,7 @@ class MainActivity : AppCompatActivity() {
                             .put("error", safeMessage)
                             .toString()
                     }
-                    replyProxy.postMessage(requestId)
+                    replyProxy.postMessage(response)
                 }
             }
         )
