@@ -8,10 +8,29 @@ const androidAssets = path.resolve(root, '../app/src/main/assets');
 const vendorRoot = path.join(androidAssets, 'vendor');
 const nodeModules = path.join(root, 'node_modules');
 const map = JSON.parse(fs.readFileSync(path.join(root, 'vendor-map.json'), 'utf8'));
+const lockfilePath = path.join(root, 'package-lock.json');
+if (!fs.existsSync(lockfilePath)) {
+  throw new Error('Authentic package-lock.json is required. Run npm install --package-lock-only first.');
+}
+const lockfile = JSON.parse(fs.readFileSync(lockfilePath, 'utf8'));
+if (!Number.isInteger(lockfile.lockfileVersion) || lockfile.lockfileVersion < 3 ||
+    !lockfile.packages || typeof lockfile.packages !== 'object') {
+  throw new Error('npm lockfile v3 or newer is required.');
+}
 const records = [];
 
 function sha256(file) {
   return crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+}
+
+function packageProvenance(packageName, expectedVersion) {
+  const entry = lockfile.packages[`node_modules/${packageName}`];
+  if (!entry || entry.version !== expectedVersion ||
+      typeof entry.resolved !== 'string' || !entry.resolved.startsWith('https://') ||
+      typeof entry.integrity !== 'string' || !entry.integrity.startsWith('sha512-')) {
+    throw new Error(`Missing or invalid lockfile provenance for ${packageName}@${expectedVersion}`);
+  }
+  return { resolved: entry.resolved, integrity: entry.integrity };
 }
 
 function copyVerifiedSource(sourceRelative, destinationRelative, packageName, version) {
@@ -23,11 +42,13 @@ function copyVerifiedSource(sourceRelative, destinationRelative, packageName, ve
   if (!fs.existsSync(source) || !fs.statSync(source).isFile()) {
     throw new Error(`Missing vendor input: ${packageName}@${version}: ${sourceRelative}`);
   }
+  const provenance = packageProvenance(packageName, version);
   fs.mkdirSync(path.dirname(destination), { recursive: true });
   fs.copyFileSync(source, destination);
   records.push({
     package: packageName,
     version,
+    ...provenance,
     source: sourceRelative,
     path: path.relative(androidAssets, destination).split(path.sep).join('/'),
     bytes: fs.statSync(destination).size,
@@ -40,6 +61,8 @@ function copyPackageTree(packageName, destinationRelative) {
   if (!packageRoot.startsWith(nodeModules + path.sep) || !fs.existsSync(packageRoot)) {
     throw new Error(`Missing transitive package: ${packageName}`);
   }
+  const packageVersion = readPackageVersion(packageRoot);
+  const provenance = packageProvenance(packageName, packageVersion);
   const destinationRoot = path.resolve(vendorRoot, destinationRelative);
   fs.mkdirSync(destinationRoot, { recursive: true });
   const visit = (dir) => {
@@ -53,7 +76,8 @@ function copyPackageTree(packageName, destinationRelative) {
         fs.copyFileSync(source, destination);
         records.push({
           package: packageName,
-          version: readPackageVersion(packageRoot),
+          version: packageVersion,
+          ...provenance,
           source: path.relative(nodeModules, source).split(path.sep).join('/'),
           path: path.relative(androidAssets, destination).split(path.sep).join('/'),
           bytes: fs.statSync(destination).size,
@@ -121,6 +145,7 @@ for (const language of map.packages['tesseract.js']?.languageAssets ?? []) {
   records.push({
     package: 'tesseract-language-data',
     version: language.release,
+    packageVersion: language.packageVersion,
     language: language.language,
     source: language.source,
     path: path.relative(androidAssets, file).split(path.sep).join('/'),
@@ -147,21 +172,28 @@ for (const [packageName, expectedVersion] of licenseTargets) {
   if (actualVersion !== expectedVersion) {
     throw new Error(`License package version mismatch for ${packageName}: expected ${expectedVersion}, got ${actualVersion}`);
   }
+  const provenance = packageProvenance(packageName, expectedVersion);
   const licenseNames = ['LICENSE', 'LICENSE.md', 'NOTICE', 'NOTICE.md', 'COPYING'];
+  let copiedLicense = false;
   for (const licenseName of licenseNames) {
     const source = path.join(packageRoot, licenseName);
     if (!fs.existsSync(source) || !fs.statSync(source).isFile()) continue;
     const destination = path.join(vendorRoot, 'licenses', packageName.replaceAll('/', '__'), licenseName);
     fs.mkdirSync(path.dirname(destination), { recursive: true });
     fs.copyFileSync(source, destination);
+    copiedLicense = true;
     records.push({
       package: packageName,
       version: expectedVersion,
+      ...provenance,
       source: path.relative(nodeModules, source).split(path.sep).join('/'),
       path: path.relative(androidAssets, destination).split(path.sep).join('/'),
       bytes: fs.statSync(destination).size,
       sha256: sha256(destination)
     });
+  }
+  if (!copiedLicense) {
+    throw new Error(`No LICENSE/NOTICE file found for ${packageName}@${expectedVersion}`);
   }
 }
 
@@ -169,8 +201,9 @@ const manifestPath = path.resolve(root, map.generatedManifest);
 fs.mkdirSync(path.dirname(manifestPath), { recursive: true });
 fs.writeFileSync(manifestPath, JSON.stringify({
   schemaVersion: map.schemaVersion,
-  generatedAt: new Date().toISOString(),
   algorithm: map.sha256,
+  lockfileVersion: lockfile.lockfileVersion,
+  lockfileSha256: sha256(lockfilePath),
   files: records.sort((a, b) => a.path.localeCompare(b.path))
 }, null, 2) + '\n');
 console.log(`Packaged and hashed ${records.length} browser assets.`);
