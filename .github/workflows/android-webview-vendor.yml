@@ -54,13 +54,13 @@ jobs:
         working-directory: android/webview-vendor
         run: npm run fetch:languages
 
-      - name: Package reviewed browser distributions
-        working-directory: android/webview-vendor
-        run: npm run vendor
-
       - name: Compile Tailwind 3.4.17 for Android HTML
         working-directory: android/webview-vendor
         run: npm run build:tailwind
+
+      - name: Package reviewed browser distributions and CSS
+        working-directory: android/webview-vendor
+        run: npm run vendor
 
       - name: Verify generated vendor manifest
         working-directory: android/webview-vendor
