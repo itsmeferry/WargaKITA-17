@@ -20,7 +20,7 @@ internal object WebViewSecurityPolicy {
         // Reject path normalization and encoded separators/dot segments at the trust boundary.
         if (uri.normalize().rawPath != path) return false
         val lowerPath = path.lowercase()
-        if ("%2e" in lowerPath || "%2f" in lowerPath || "%5c" in lowerPath || '\\\\' in path) return false
+        if ("%2e" in lowerPath || "%2f" in lowerPath || "%5c" in lowerPath || '\\' in path) return false
         return true
     }
 
@@ -35,7 +35,7 @@ internal object WebViewSecurityPolicy {
 
     private fun isAllowedHttpsAuthority(uri: URI): Boolean {
         return uri.scheme.equals("https", ignoreCase = true) &&
-            uri.host.equals(APP_HOST, ignoreCase = true) &&
+            uri.host?.equals(APP_HOST, ignoreCase = true) == true &&
             (uri.port == -1 || uri.port == 443) &&
             uri.rawUserInfo == null
     }
