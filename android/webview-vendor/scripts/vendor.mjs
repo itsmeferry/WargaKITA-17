@@ -196,26 +196,40 @@ for (const [packageName, expectedVersion] of licenseTargets) {
   }
   const provenance = packageProvenance(packageName, expectedVersion);
   const licenseNames = ['LICENSE', 'LICENSE.md', 'NOTICE', 'NOTICE.md', 'COPYING'];
-  let copiedLicense = false;
-  for (const licenseName of licenseNames) {
-    const source = path.join(packageRoot, licenseName);
-    if (!fs.existsSync(source) || !fs.statSync(source).isFile()) continue;
+  const licenseSources = licenseNames
+    .map((name) => ({ source: path.join(packageRoot, name), label: path.relative(nodeModules, path.join(packageRoot, name)).split(path.sep).join('/') }))
+    .filter(({ source }) => fs.existsSync(source) && fs.statSync(source).isFile());
+
+  // Some npm tarballs omit the upstream license file even when the repository
+  // publishes it. Allow an explicitly reviewed, version-pinned repository copy.
+  const fallback = map.packages[packageName]?.licenseFallback;
+  if (fallback) {
+    const fallbackSource = path.resolve(root, fallback.path);
+    if (!fallbackSource.startsWith(root + path.sep) ||
+        !fs.existsSync(fallbackSource) || !fs.statSync(fallbackSource).isFile()) {
+      throw new Error(`Configured license fallback is missing or outside workspace: ${packageName}`);
+    }
+    licenseSources.push({ source: fallbackSource, label: fallback.source });
+  }
+
+  if (!licenseSources.length) {
+    throw new Error(`No LICENSE/NOTICE file found for ${packageName}@${expectedVersion}`);
+  }
+
+  for (const { source, label } of licenseSources) {
+    const licenseName = path.basename(source);
     const destination = path.join(vendorRoot, 'licenses', packageName.replaceAll('/', '__'), licenseName);
     fs.mkdirSync(path.dirname(destination), { recursive: true });
     fs.copyFileSync(source, destination);
-    copiedLicense = true;
     records.push({
       package: packageName,
       version: expectedVersion,
       ...provenance,
-      source: path.relative(nodeModules, source).split(path.sep).join('/'),
+      source: label,
       path: path.relative(androidAssets, destination).split(path.sep).join('/'),
       bytes: fs.statSync(destination).size,
       sha256: sha256(destination)
     });
-  }
-  if (!copiedLicense) {
-    throw new Error(`No LICENSE/NOTICE file found for ${packageName}@${expectedVersion}`);
   }
 }
 
