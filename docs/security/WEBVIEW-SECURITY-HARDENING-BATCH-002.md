@@ -194,3 +194,12 @@ R1 reduces arbitrary URL injection through the dynamic loader but does not close
 - [ ] Run Android build, lint, and device/emulator tests.
 
 CSP was intentionally not enabled in this increment: current HTML contains large inline scripts, inline event handlers, extensive inline styles, and worker requirements. A permissive `script-src 'unsafe-inline'` would undermine the security goal; an untested strict policy could break app boot. HIGH remote-script trust-boundary finding remains open.
+
+
+### R2.1 execution update (2026-12-05)
+- Bootstrapped isolated `android/webview-vendor/` workspace with exact top-level package versions, a vendor path map, dedicated Tailwind 3.4.17 config, packaging script, SHA-256 verifier, and README.
+- Tesseract `eng` and `ind` language-data source URLs are versioned in the map; the packaging script fails closed if those files are not staged.
+- Package lockfile and vendor binaries are not generated because the execution environment could not resolve `github.com` / access package registries. No guessed integrity metadata was committed.
+- Android HTML CDN references remain unchanged until local files exist. CSP remains unenforced.
+- Gradle build, WebView/device, offline, and visual regression tests have not run.
+- Classification: workspace scaffold implemented; dependency resolution and actual asset migration blocked pending registry access.
