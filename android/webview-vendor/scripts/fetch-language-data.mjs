@@ -14,9 +14,13 @@ if (languages.length === 0) {
 
 for (const language of languages) {
   const source = new URL(language.source);
+  const expectedPath =
+    `/npm/@tesseract.js-data/${language.language}@${language.packageVersion}/${language.release}/${language.language}.traineddata.gz`;
   if (source.protocol !== 'https:' ||
-      source.hostname !== 'tessdata.projectnaptha.com' ||
-      !source.pathname.endsWith(`/${language.release}/${language.language}.traineddata.gz`)) {
+      source.hostname !== 'cdn.jsdelivr.net' ||
+      source.pathname !== expectedPath ||
+      language.packageVersion !== '1.0.0' ||
+      language.release !== '4.0.0_best_int') {
     throw new Error(`Unapproved Tesseract language source: ${language.source}`);
   }
 
