@@ -14,7 +14,6 @@ internal object WebViewSecurityPolicy {
     fun isAllowedAppAssetUrl(rawUrl: String): Boolean {
         val uri = parse(rawUrl) ?: return false
         if (!isAllowedHttpsAuthority(uri)) return false
-        if (uri.rawQuery != null || uri.rawFragment != null) return false
         val path = uri.rawPath ?: return false
         if (!path.startsWith("/assets/")) return false
         // Reject path normalization and encoded separators/dot segments at the trust boundary.
