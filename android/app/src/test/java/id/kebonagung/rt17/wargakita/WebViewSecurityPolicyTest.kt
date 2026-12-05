@@ -30,6 +30,8 @@ class WebViewSecurityPolicyTest {
             "https://appassets.androidplatform.net/assets/../private.html",
             "https://appassets.androidplatform.net/assets/%2e%2e/private.html",
             "https://appassets.androidplatform.net/assets/%2fprivate.html",
+            "https://appassets.androidplatform.net/assets/%252e%252e/private.html",
+            "https://appassets.androidplatform.net/assets/%00payload",
             "not a url",
             ""
         ).forEach { assertFalse("Must reject: $it", WebViewSecurityPolicy.isAllowedAppAssetUrl(it)) }
