@@ -17,7 +17,9 @@ This workspace is deliberately separate from the repository-root Vite/Tailwind 4
 
 - The packaging script rejects package version mismatches and missing files.
 - It copies only explicitly mapped browser distributions plus the Tesseract core JS/WASM files.
+- It requires the generated npm lockfile v3+ and embeds each package's exact `resolved` URL and SHA-512 `integrity` value in the vendor manifest.
 - It generates SHA-256 values from the copied bytes. Hashes are not guessed or hardcoded.
+- The vendor manifest is deterministic: it records the lockfile digest and sorted asset records without a build timestamp.
 - The script intentionally fails until both Tesseract language files have been staged.
 - This workspace does not yet change the Android HTML runtime URLs. Do not remove the CDN references until all local files exist and the app passes regression tests.
 - The generated vendor manifest is a build artifact and must be committed alongside the exact vendor files after review.
