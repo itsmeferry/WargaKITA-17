@@ -1,0 +1,75 @@
+name: Android WebView Vendor Assets
+
+on:
+  push:
+    branches:
+      - security/webview-origin-bridge-002
+    paths:
+      - "android/webview-vendor/**"
+      - "android/app/src/main/assets/wargakita.html"
+      - ".github/workflows/android-webview-vendor.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-webview-vendor-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package-vendor-assets:
+    name: Resolve, package and verify browser dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout feature branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Generate authentic npm lockfile
+        working-directory: android/webview-vendor
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Install exact locked dependency graph
+        working-directory: android/webview-vendor
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Fetch pinned Tesseract language data
+        working-directory: android/webview-vendor
+        run: npm run fetch:languages
+
+      - name: Package reviewed browser distributions
+        working-directory: android/webview-vendor
+        run: npm run vendor
+
+      - name: Compile Tailwind 3.4.17 for Android HTML
+        working-directory: android/webview-vendor
+        run: npm run build:tailwind
+
+      - name: Verify generated vendor manifest
+        working-directory: android/webview-vendor
+        run: npm run verify
+
+      - name: Capture npm security advisory report
+        working-directory: android/webview-vendor
+        run: npm audit --json > npm-audit.json || true
+
+      - name: Upload review-only vendor artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wargakita-android-webview-vendor-${{ github.sha }}
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            android/webview-vendor/package-lock.json
+            android/webview-vendor/npm-audit.json
+            android/app/src/main/assets/vendor/
+
