@@ -56,6 +56,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.webkit.WebViewAssetLoader
 import java.io.File
 import java.util.TimeZone
 
@@ -1401,6 +1402,10 @@ class MainActivity : AppCompatActivity() {
         } catch (_: Exception) {}
         try { UpdateCheckReceiver.schedulePeriodicCheck(this) } catch (_: Exception) {}
 
+        val assetLoader = WebViewAssetLoader.Builder()
+            .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
+            .build()
+
         webView = WebView(this).apply {
             setBackgroundColor(Color.TRANSPARENT)
             settings.javaScriptEnabled = true
@@ -1415,6 +1420,13 @@ class MainActivity : AppCompatActivity() {
             settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
             addJavascriptInterface(AndroidBridge(), "AndroidBridge")
             webViewClient = object : WebViewClient() {
+                override fun shouldInterceptRequest(
+                    view: WebView?,
+                    request: WebResourceRequest
+                ): android.webkit.WebResourceResponse? {
+                    return assetLoader.shouldInterceptRequest(request.url)
+                }
+
                 override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                     val uri = request?.url ?: return false
                     val url = uri.toString()
@@ -1472,7 +1484,7 @@ class MainActivity : AppCompatActivity() {
                         try {
                             if (request == null) return@runOnUiThread
                             val origin = request.origin?.toString() ?: ""
-                            if (origin.startsWith("file://") || origin.startsWith("https://appassets.androidplatform.net")) {
+                            if (origin == "https://appassets.androidplatform.net") {
                                 request.grant(request.resources)
                             } else {
                                 request.deny()
@@ -1524,7 +1536,7 @@ class MainActivity : AppCompatActivity() {
         }
         ViewCompat.requestApplyInsets(webView)
 
-        webView.loadUrl("file:///android_asset/wargakita.html")
+        webView.loadUrl("https://appassets.androidplatform.net/assets/wargakita.html")
         try { requestInitialPermissions() } catch (_: Exception) {}
         notifHandler.postDelayed(notifRunnable, 15000L)
         onBackPressedDispatcher.addCallback(this, backCallback)
