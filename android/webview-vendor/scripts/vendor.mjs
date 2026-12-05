@@ -157,6 +157,28 @@ if (missingLanguages.length) {
   throw new Error('Tesseract language data not staged from the listed pinned sources: ' + missingLanguages.join(', '));
 }
 
+const tailwindRelativePath = map.runtime?.tailwindCss;
+if (typeof tailwindRelativePath !== 'string' || !tailwindRelativePath) {
+  throw new Error('Tailwind output path is missing from vendor-map.json.');
+}
+const tailwindFile = path.resolve(androidAssets, tailwindRelativePath);
+if (!tailwindFile.startsWith(vendorRoot + path.sep) ||
+    !fs.existsSync(tailwindFile) || !fs.statSync(tailwindFile).isFile() ||
+    fs.statSync(tailwindFile).size <= 0) {
+  throw new Error('Compiled Tailwind CSS is missing or empty. Run npm run build:tailwind first.');
+}
+const tailwindVersion = map.packages.tailwindcss?.version;
+const tailwindProvenance = packageProvenance('tailwindcss', tailwindVersion);
+records.push({
+  package: 'tailwindcss',
+  version: tailwindVersion,
+  ...tailwindProvenance,
+  source: 'generated from src/tailwind.css using tailwind.config.cjs',
+  path: path.relative(androidAssets, tailwindFile).split(path.sep).join('/'),
+  bytes: fs.statSync(tailwindFile).size,
+  sha256: sha256(tailwindFile)
+});
+
 const licenseTargets = new Map(
   Object.entries(map.packages).map(([packageName, spec]) => [packageName, spec.version])
 );
