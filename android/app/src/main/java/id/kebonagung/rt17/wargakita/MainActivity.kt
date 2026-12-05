@@ -1639,7 +1639,7 @@ class MainActivity : AppCompatActivity() {
                         }
                     }
 
-                    if (scheme == "https" || scheme == "http") {
+                    if (scheme == "https") {
                         if (!request.hasGesture()) return true
                         return try {
                             startActivity(Intent(Intent.ACTION_VIEW, uri))
