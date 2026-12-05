@@ -1,9 +1,9 @@
 # WebView Security Hardening — Batch 002
 
-Status: 002A–002C IMPLEMENTED (STATIC REVIEW ONLY); 002D–002E PENDING  
+Status: 002A–002D IMPLEMENTED (STATIC REVIEW ONLY); 002E PENDING  
 Base: `main` (audit snapshot reviewed: 2026-12-05)  
 Scope: Android WebView native bridge trust boundary  
-Code changes: 002A asset-origin migration, 002B typed native message endpoint/dispatcher, and 002C Promise-based JavaScript adapter implemented on the feature branch. Legacy addJavascriptInterface remains temporarily until 002D.
+Code changes: 002A asset-origin migration, 002B typed native message endpoint/dispatcher, 002C Promise-based JavaScript adapter, and 002D legacy-interface removal/navigation hardening implemented on the feature branch. Build and runtime verification remain pending.
 
 ## Executive finding
 
@@ -84,7 +84,7 @@ Note: method names found in Kotlin but not counted by the simple `AndroidBridge.
 - [x] 002A — Asset origin migration: add WebViewAssetLoader and move local page loading to the appassets HTTPS origin; no bridge behavior change in this isolated step. Static source checks passed; Android build/runtime verification is still pending.
 - [x] 002B — Message protocol: add a typed, origin-restricted WebMessage listener and native dispatcher. Static source checks pass; automated Kotlin tests and Android build remain pending.
 - [x] 002C — JavaScript adapter: add the single Promise-based `WKNative` adapter, migrate all HTML native call sites, and cache the four read-only bootstrap getters asynchronously. Static source checks pass; Android build/runtime verification remains pending.
-- [ ] 002D — Remove legacy bridge: delete `addJavascriptInterface`, harden WebView settings and navigation policy, verify external links open outside the WebView.
+- [x] 002D — Remove legacy bridge: delete `addJavascriptInterface` and all `@JavascriptInterface` annotations; restrict navigation to packaged appassets pages, hand off user-initiated external HTTPS links, block remote frames/unknown schemes, disable unnecessary content/file/window access, and scope media permissions. Static source checks pass; build/runtime verification remains pending.
 - [ ] 002E — Regression/security verification: build debug/release variants, run unit/instrumentation tests, inspect all bridge references and verify no legacy `AndroidBridge` usage remains.
 
 ## Acceptance criteria
@@ -143,3 +143,16 @@ The bridge is not a small isolated helper: the web asset relies on synchronous g
 - Static source checks: adapter installed before application state initialization; all 21 HTML method names have adapter methods; all 35 method call occurrences accounted for; zero HTML `AndroidBridge` references; Promise-based boolean call sites await results.
 - Not run: Gradle compile/build, JavaScript parser/runtime tests in WebView, emulator/device integration, native reply round-trip tests, timeout/error tests, camera/contact/voice/file export regression tests, iframe spoofing tests, or CI.
 - Residual risk: legacy `addJavascriptInterface(AndroidBridge(), "AndroidBridge")` remains enabled in Kotlin until 002D removes it. The security migration is not complete and this branch must not be merged/released on the basis of static checks alone.
+
+
+## 002D implementation record
+
+- Removed the `addJavascriptInterface(AndroidBridge(), "AndroidBridge")` registration and all 23 `@JavascriptInterface` annotations; removed the annotation import. The Kotlin helper remains private to the Activity and is called only by the typed dispatcher or trusted native navigation handler.
+- Added a fail-closed `WebViewFeature.WEB_MESSAGE_LISTENER` support check. If the installed Android System WebView does not support the secure message listener, the app displays an actionable message and exits instead of loading the privileged page without its secure transport.
+- WebView now disables content access, file access, JavaScript-opened windows, multiple windows, and legacy database storage; DOM storage remains enabled for the app. Mixed content remains blocked.
+- Navigation policy allows only HTTPS appassets URLs under `/assets/` to remain in the WebView. Remote subframes and unknown schemes are blocked. User-initiated external HTTPS links and the explicitly supported `tel`, `whatsapp`, `mailto`, and `sms` schemes are handed to Android external intents. HTTP destinations are not opened in the privileged WebView.
+- APK installation navigation remains restricted by the existing GitHub URL allowlist and now requires a user gesture.
+- WebChrome media permission handling now grants only audio/video capture requests from the exact appassets origin; other resources/origins are denied.
+- Static source checks: zero `addJavascriptInterface` occurrences; zero `@JavascriptInterface` annotations; feature support guard present; exact appassets origin/path navigation check present; remote subframe/unknown-scheme deny paths present; content access and multiple windows disabled; only audio/video capture can be granted from appassets.
+- Not run: Gradle compile/build, lint, unit/instrumentation tests, emulator/device navigation tests, external intent tests, media permission tests, or WebMessage feature fallback runtime test.
+- Residual risk: the typed WebMessage endpoint and dispatcher have not yet been exercised in a real WebView runtime. Batch 002 remains incomplete until 002E regression/security verification passes.
