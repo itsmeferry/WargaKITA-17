@@ -132,8 +132,21 @@ if (missingLanguages.length) {
   throw new Error('Tesseract language data not staged from the listed pinned sources: ' + missingLanguages.join(', '));
 }
 
-for (const [packageName, spec] of Object.entries(map.packages)) {
+const licenseTargets = new Map(
+  Object.entries(map.packages).map(([packageName, spec]) => [packageName, spec.version])
+);
+for (const spec of Object.values(map.packages)) {
+  if (spec.recursivePackage) licenseTargets.set(spec.recursivePackage, spec.recursiveVersion);
+}
+for (const [packageName, expectedVersion] of licenseTargets) {
   const packageRoot = path.resolve(nodeModules, packageName);
+  if (!packageRoot.startsWith(nodeModules + path.sep) || !fs.existsSync(packageRoot)) {
+    throw new Error(`Missing package for license review: ${packageName}`);
+  }
+  const actualVersion = readPackageVersion(packageRoot);
+  if (actualVersion !== expectedVersion) {
+    throw new Error(`License package version mismatch for ${packageName}: expected ${expectedVersion}, got ${actualVersion}`);
+  }
   const licenseNames = ['LICENSE', 'LICENSE.md', 'NOTICE', 'NOTICE.md', 'COPYING'];
   for (const licenseName of licenseNames) {
     const source = path.join(packageRoot, licenseName);
@@ -143,7 +156,7 @@ for (const [packageName, spec] of Object.entries(map.packages)) {
     fs.copyFileSync(source, destination);
     records.push({
       package: packageName,
-      version: spec.version,
+      version: expectedVersion,
       source: path.relative(nodeModules, source).split(path.sep).join('/'),
       path: path.relative(androidAssets, destination).split(path.sep).join('/'),
       bytes: fs.statSync(destination).size,
