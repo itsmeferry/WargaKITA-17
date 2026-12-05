@@ -25,7 +25,7 @@ begin
   select p.role into v_caller_role
   from public.profiles p
   where p.id = auth.uid() and p.is_active = true;
-  if v_caller_role <> 'developer_admin' then
+  if v_caller_role is distinct from 'developer_admin' then
     raise exception 'Hanya developer_admin yang diizinkan melihat daftar akun.';
   end if;
 
@@ -55,10 +55,10 @@ begin
   select role into v_caller_role
   from public.profiles
   where id = auth.uid() and is_active = true;
-  if v_caller_role <> 'developer_admin' then
+  if v_caller_role is distinct from 'developer_admin' then
     raise exception 'Hanya developer_admin yang diizinkan menambah user.';
   end if;
-  if p_role not in ('pak_rt','wakil_rt','sekretaris_rt','bendahara_rt','developer_admin') then
+  if p_role is null or p_role not in ('pak_rt','wakil_rt','sekretaris_rt','bendahara_rt','developer_admin') then
     raise exception 'Role % tidak valid.', p_role;
   end if;
   if length(coalesce(p_password, '')) < 8 then
@@ -118,10 +118,10 @@ begin
   select role into v_caller_role
   from public.profiles
   where id = auth.uid() and is_active = true;
-  if v_caller_role <> 'developer_admin' then
+  if v_caller_role is distinct from 'developer_admin' then
     raise exception 'Hanya developer_admin yang diizinkan mengubah user.';
   end if;
-  if p_role not in ('pak_rt','wakil_rt','sekretaris_rt','bendahara_rt','developer_admin') then
+  if p_role is null or p_role not in ('pak_rt','wakil_rt','sekretaris_rt','bendahara_rt','developer_admin') then
     raise exception 'Role % tidak valid.', p_role;
   end if;
 
@@ -153,7 +153,7 @@ begin
   select role into v_caller_role
   from public.profiles
   where id = auth.uid() and is_active = true;
-  if v_caller_role <> 'developer_admin' then
+  if v_caller_role is distinct from 'developer_admin' then
     raise exception 'Hanya developer_admin yang diizinkan menghapus user.';
   end if;
   if p_user_id = auth.uid() then
@@ -190,6 +190,12 @@ begin
   delete from auth.users where id = p_user_id;
 end;
 $$;
+
+-- Batasi seluruh RPC SECURITY DEFINER ini hanya untuk sesi authenticated.
+revoke all on function public.developer_list_users() from public, anon;
+revoke all on function public.developer_create_user(text, text, text, text, jsonb) from public, anon;
+revoke all on function public.developer_update_user(uuid, text, text, text, text, jsonb) from public, anon;
+revoke all on function public.developer_delete_user(uuid) from public, anon;
 
 grant execute on function public.developer_list_users() to authenticated;
 grant execute on function public.developer_create_user(text, text, text, text, jsonb) to authenticated;

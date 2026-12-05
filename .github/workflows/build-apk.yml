@@ -67,19 +67,30 @@ jobs:
           echo "VER_NAME=${VER_NAME}" >> "$GITHUB_ENV"
           echo "VER_CODE=${VER_CODE}" >> "$GITHUB_ENV"
           echo "APK_OUT=${APK_OUT}" >> "$GITHUB_ENV"
-          if [ -n "$WK_KEYSTORE_B64" ]; then
-            echo "$WK_KEYSTORE_B64" | base64 -d > release.keystore
-            export WK_KEYSTORE_PATH="$(pwd)/release.keystore"
-            if [ -z "$WK_KEY_ALIAS" ]; then
-              WK_KEY_ALIAS=$(keytool -list -keystore release.keystore -storepass "$WK_KEYSTORE_PASS" 2>/dev/null | grep -i "Alias name:" | head -n1 | sed 's/.*Alias name:[[:space:]]*//I' | tr -d '\r' || true)
-              export WK_KEY_ALIAS
-            fi
-            gradle assembleRelease --no-daemon
-            cp app/build/outputs/apk/release/app-release.apk "../../${APK_OUT}"
-          else
-            gradle assembleDebug --no-daemon
-            cp app/build/outputs/apk/debug/app-debug.apk "../../${APK_OUT}"
+          # Release workflow must never silently fall back to an unsigned/debug APK.
+          if [ -z "$WK_KEYSTORE_B64" ] || [ -z "$WK_KEYSTORE_PASS" ]; then
+            echo "::error::Release signing secrets are incomplete. Configure WK_KEYSTORE_BASE64 and WK_KEYSTORE_PASS."
+            exit 1
           fi
+
+          echo "$WK_KEYSTORE_B64" | base64 -d > release.keystore
+          test -s release.keystore || { echo "::error::Decoded keystore is empty."; exit 1; }
+          export WK_KEYSTORE_PATH="$(pwd)/release.keystore"
+
+          if [ -z "$WK_KEY_ALIAS" ]; then
+            WK_KEY_ALIAS=$(keytool -list -keystore release.keystore -storepass "$WK_KEYSTORE_PASS" 2>/dev/null | grep -i "Alias name:" | head -n1 | sed 's/.*Alias name:[[:space:]]*//I' | tr -d '\r' || true)
+            export WK_KEY_ALIAS
+          fi
+          if [ -z "$WK_KEY_ALIAS" ] || [ -z "$WK_KEY_PASS" ]; then
+            echo "::error::Release key alias or key password is missing."
+            exit 1
+          fi
+
+          keytool -list -keystore release.keystore -storepass "$WK_KEYSTORE_PASS" -alias "$WK_KEY_ALIAS" >/dev/null
+          gradle assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk "../../${APK_OUT}"
+          test -s "../../${APK_OUT}" || { echo "::error::Release APK was not produced."; exit 1; }
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose "../../${APK_OUT}"
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
