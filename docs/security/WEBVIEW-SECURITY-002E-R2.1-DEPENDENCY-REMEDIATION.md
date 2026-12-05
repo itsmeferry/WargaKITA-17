@@ -56,6 +56,38 @@ Runtime validation is also pending:
 
 **CSP is not yet enforced.** Google Fonts requests and inline script/style content still need a separate CSP and asset-localization review. The privileged native WebMessage bridge remains a security-sensitive boundary until the complete remote-code elimination and runtime regression work passes.
 
-## 5. Completion gate
+## 5. CI verification — workflow run 47483273539
+
+**Status:** SUCCESS  
+**Commit:** `56b246cb66de7fdcae4489672fa8e6d17b09bc36`  
+**Artifact:** `wargakita-android-webview-vendor-56b246cb66de7fdcae4489672fa8e6d17b09bc36`  
+**Artifact ID:** `15917286996`  
+**Expires:** 2026-12-19
+
+All 15 workflow steps completed successfully:
+- Node/script/config validation.
+- Authentic npm lockfile generation and `npm ci`.
+- Pinned Tesseract language data retrieval.
+- Tailwind compilation.
+- Vendor packaging and manifest verification.
+- HTML/CSP audit.
+- Full and runtime-focused npm audit report generation.
+- Review artifact upload.
+- High-severity runtime dependency gate.
+
+Both npm audit reports contain **0 vulnerabilities** (full: 0 total; runtime-focused: 0 total). The runtime high-severity gate passed.
+
+Independent artifact inspection:
+- 36 vendor manifest entries checked.
+- 0 missing files, byte-length mismatches, or SHA-256 mismatches.
+- Manifest lockfile SHA-256 matches the included package-lock.
+- Lockfile v3 includes HTTPS resolved URLs and SHA-512 integrity for all five upgraded direct dependencies, including official SheetJS 0.20.3 tarball.
+- All 41 ZIP entries are present, including vendor files, language data, lockfile, audit reports, and HTML audit.
+
+The HTML audit reports no remote executable script tags. Its `remoteScriptUrls` field contains the five dynamic appassets HTTPS URLs (same-origin packaged assets), not third-party CDN hosts. Google Fonts remains the only external stylesheet/font dependency identified.
+
+The generated artifact is a review package only; it has not yet been committed into the Android assets directory on this branch. Runtime Android tests and CSP enforcement remain pending.
+
+## 6. Completion gate
 
 Do not mark 002E-R2.1 complete, merge PR #2, deploy, apply Supabase migrations, or release an APK until CI evidence, static review, Android build, and device/emulator regression evidence are recorded.
