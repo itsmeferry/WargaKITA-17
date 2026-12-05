@@ -60,17 +60,19 @@
       "languageAssets": [
         {
           "path": "tesseract/5.1.1/lang/eng.traineddata.gz",
-          "source": "https://tessdata.projectnaptha.com/4.0.0/eng.traineddata.gz",
+          "source": "https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/4.0.0_best_int/eng.traineddata.gz",
           "language": "eng",
-          "release": "4.0.0",
-          "gzip": true
+          "release": "4.0.0_best_int",
+          "gzip": true,
+          "packageVersion": "1.0.0"
         },
         {
           "path": "tesseract/5.1.1/lang/ind.traineddata.gz",
-          "source": "https://tessdata.projectnaptha.com/4.0.0/ind.traineddata.gz",
+          "source": "https://cdn.jsdelivr.net/npm/@tesseract.js-data/ind@1.0.0/4.0.0_best_int/ind.traineddata.gz",
           "language": "ind",
-          "release": "4.0.0",
-          "gzip": true
+          "release": "4.0.0_best_int",
+          "gzip": true,
+          "packageVersion": "1.0.0"
         }
       ],
       "requiredCoreFiles": [
