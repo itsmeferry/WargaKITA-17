@@ -1,0 +1,68 @@
+# WebView Security 002E-R2.1 — Local Dependency Packaging Assessment
+
+Status: **ASSESSMENT COMPLETE / PACKAGING NOT YET IMPLEMENTED**
+
+Branch: `security/webview-origin-bridge-002`  
+Scope: Android WebView asset dependency packaging only. No runtime behavior, backend, database, signing, deployment, or release changes.
+
+## 1. Repository facts verified
+
+- The Android WebView entry page is `android/app/src/main/assets/wargakita.html` (approximately 1.51 MB).
+- Android uses `WebViewAssetLoader` and loads the packaged page from `https://appassets.androidplatform.net/assets/wargakita.html`.
+- The Android Gradle module currently declares AndroidX dependencies only; there is no npm dependency installation or asset-vendoring task in `android/app/build.gradle.kts`.
+- A repository-root `package.json` exists, but it describes a separate React/Vite/Express application (`react-example`). Its dependencies do not currently declare the libraries loaded by the Android HTML page. It must not be treated as an Android asset pipeline without an explicit architecture change.
+- The Android HTML page currently loads three executable libraries directly in the document head: Tailwind browser CDN 3.4.17, Chart.js 4.4.1, and Supabase JS UMD 2.45.4.
+- It dynamically loads Mammoth 1.8.0, PDF.js 3.11.174, Tesseract.js 5.1.1, XLSX 0.18.5, jsPDF 2.5.1, and qrcode-generator 1.4.4.
+- PDF.js worker is separately configured from the CDN at version 3.11.174.
+- Google Fonts CSS and font files are remote.
+- Tesseract worker, core/WASM, and language data are resolved by Tesseract at runtime; they are not yet explicitly packaged or constrained to local assets.
+- Existing `loadScriptOnce` allowlisting constrains six dynamic script entry URLs, but does not package or integrity-verify their transitive resources.
+
+## 2. Packaging decision
+
+Use a dedicated Android asset namespace:
+
+`android/app/src/main/assets/vendor/<library>/<version>/...`
+
+The Android HTML should reference only same-origin packaged files for executable dependencies and their workers. A machine-readable manifest should record, for each asset:
+
+- package/library name and exact version;
+- upstream canonical source;
+- local asset path;
+- SHA-256 digest of the exact downloaded bytes;
+- license/NOTICE location;
+- worker/core/WASM/language-data relationships, where applicable.
+
+The manifest must be generated from verified bytes, not guessed or copied from an unrelated version. CI should fail if a vendored file is missing or its digest differs.
+
+## 3. Migration order
+
+1. **Chart.js and Supabase JS** — standalone UMD assets; package locally and replace the two CDN script tags.
+2. **PDF.js** — package both library and matching worker; enforce exact same version and local worker URL.
+3. **Mammoth, XLSX, jsPDF, QRCode** — package each exact pinned browser distribution and update the dynamic loader allowlist to local paths.
+4. **Tesseract.js** — package the wrapper plus its matching worker, core JS/WASM variants and required language data; explicitly configure worker/core/lang paths and verify offline behavior.
+5. **Tailwind** — remove the browser CDN runtime only after a reproducible CSS build is wired to the Android asset output and a visual regression check confirms the generated CSS covers the page's classes.
+6. **Fonts** — decide whether to package WOFF2 files locally or retain a narrowly scoped remote font exception. No broad font wildcard.
+
+## 4. Security and compatibility gates
+
+- Do not enable a permissive CSP as a shortcut. Current inline script/style usage means CSP must be designed after the asset and inline-code strategy is established.
+- Do not add `'unsafe-eval'` or broad `https:` / wildcard source allowances to make dependencies work.
+- Do not assume that pinning a top-level URL pins worker, WASM, language data, or transitive assets.
+- Verify all local paths resolve through the configured `WebViewAssetLoader` origin.
+- Test with network disabled after packaging; only required backend/API traffic should fail closed or display an explicit offline state.
+- Verify charts, spreadsheet import/export, PDF handling, OCR, QR generation, authentication/session flows, and startup before marking any library migration complete.
+
+## 5. Current result
+
+No dependency bytes have been added or CDN references changed in this assessment. This is intentional: the repository currently has no established Android vendor pipeline, and copying guessed artifacts or wiring the unrelated root Vite project into Android would create an unverified build dependency.
+
+Next implementation slice: introduce the Android vendor manifest and a deterministic acquisition/verification mechanism, then migrate Chart.js and Supabase JS first. Record exact upstream digests only after retrieving and verifying the exact artifacts. Build and device verification remain mandatory.
+
+## 6. Not performed
+
+- No Gradle build or Android runtime test.
+- No browser/WebView offline test.
+- No CDN artifact download or SHA-256 verification.
+- No CSP enforcement.
+- No changes to Supabase, secrets, signing, deployment, APK release, or `main`.
