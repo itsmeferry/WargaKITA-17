@@ -19,7 +19,7 @@ concurrency:
 jobs:
   assemble-debug:
     name: Assemble Debug APK (validation only)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - name: Checkout feature branch
@@ -95,23 +95,35 @@ jobs:
       - name: Run WebView security policy regression tests
         run: gradle -p android :app:testDebugUnitTest --no-daemon --stacktrace
 
+      - name: Enable KVM permissions when available
+        shell: bash
+        run: |
+          if [ -e /dev/kvm ]; then
+            echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+            sudo udevadm control --reload-rules
+            sudo udevadm trigger --name-match=kvm
+            ls -la /dev/kvm
+          else
+            echo "/dev/kvm not present on runner; emulator will use TCG software backend."
+          fi
+
       - name: Run WebView origin integration tests on Android emulator
         uses: reactivecircus/android-emulator-runner@v2
         env:
-          # Current GitHub Linux runners do not expose KVM. Newer emulator
-          # builds require explicit opt-in for the TCG software CPU backend.
+          # Current GitHub Linux runners may omit KVM. Newer emulator builds
+          # require explicit opt-in if falling back to the TCG software backend.
           ANDROID_I_WANT_MY_TCG: "yes"
         with:
-          api-level: 33
+          api-level: 30
           target: aosp_atd
-          arch: x86_64
+          arch: x86
           cores: 4
-          ram-size: 4096M
+          ram-size: 3072M
           heap-size: 512M
           emulator-boot-timeout: 1200
-          emulator-options: -no-window -gpu guest -no-snapshot -noaudio -no-boot-anim -memory 4096
+          emulator-options: -no-window -gpu guest -no-snapshot -noaudio -no-boot-anim -memory 3072
           disable-animations: true
-          script: gradle -p android :app:connectedDebugAndroidTest --no-daemon --stacktrace
+          script: adb shell dumpsys package com.android.webview | grep -E 'versionName|versionCode' || true; gradle -p android :app:connectedDebugAndroidTest --no-daemon --stacktrace
 
       # Preserve the XML/HTML test report even when an emulator assertion fails.
       - name: Upload Android instrumentation test reports
