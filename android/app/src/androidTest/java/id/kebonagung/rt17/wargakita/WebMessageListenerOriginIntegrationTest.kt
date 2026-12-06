@@ -1,7 +1,6 @@
 package id.kebonagung.rt17.wargakita
 
 import android.net.Uri
-import android.view.View
 import android.view.ViewGroup
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceError
@@ -72,7 +71,6 @@ class WebMessageListenerOriginIntegrationTest {
                 settings.domStorageEnabled = true
                 settings.allowContentAccess = false
                 settings.allowFileAccess = false
-                setLayerType(View.LAYER_TYPE_SOFTWARE, null)
             }
             activity.container.addView(webView)
             WebViewCompat.addWebMessageListener(

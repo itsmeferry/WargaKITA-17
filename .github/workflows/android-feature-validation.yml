@@ -103,12 +103,13 @@ jobs:
           ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 33
-          target: default
+          target: aosp_atd
           arch: x86_64
+          cores: 4
           ram-size: 4096M
           heap-size: 512M
           emulator-boot-timeout: 1200
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 4096
+          emulator-options: -no-window -gpu guest -no-snapshot -noaudio -no-boot-anim -memory 4096
           disable-animations: true
           script: gradle -p android :app:connectedDebugAndroidTest --no-daemon --stacktrace
 
