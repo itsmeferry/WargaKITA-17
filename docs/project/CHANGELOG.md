@@ -6,12 +6,13 @@
 
 ### Added
 - `docs/project/PROJECT-TAKEOVER-BASELINE.md`, `PROJECT-STATUS-MASTER.md`, `KNOWN-ISSUES.md`, `RELEASE-READINESS-CHECKLIST.md`, `FINAL-TECHNICAL-AUDIT.md`, `FINAL-RELEASE-READINESS.md`, and `docs/reports/gemini/phase-00..08/README.md`.
-- `android/app/src/debug/AndroidManifest.xml` & `WebViewSecurityTestActivity.kt` (debug-only activity host for WebView instrumentation testing).
+- `android/app/src/debug/AndroidManifest.xml` & `WebViewSecurityTestActivity.kt` (debug-only activity host for WebView instrumentation testing, including `configChanges` + portrait lock to prevent CI rotation restarts).
 - `supabase/015_security_and_financial_hardening.sql` (repository-ready SQL hardening for `current_user_role`, developer RPC NULL-safety, `FOR UPDATE` locking, cumulative duplicate-`due_id` batch validation, and `EXECUTE` privilege restrictions).
 
 ### Changed
-- `WebViewSecurityPolicy.kt` & `MainActivity.kt`: Unified navigation/APK/Drive policy, restricted `api.github.com` APK path prefix, added `nosniff`/`no-referrer` asset headers, hardened `intent://` handling, and routed async callbacks through `evalJsSafe()`.
-- `WebViewSecurityPolicyTest.kt` & `WebMessageListenerOriginIntegrationTest.kt`: Expanded policy regression unit tests and stabilized Android emulator bridge/asset-loader tests with `ActivityScenario` and a 60s cold-start window.
-- `android/webview-vendor/scripts/audit-html.mjs`: Categorized packaged `appassets.androidplatform.net` URLs separately from external script URLs so `--strict` accurately gates remote executable scripts.
-- `server.ts`: Added HTTP security headers, removed WS `?token=` query auth, added WS `maxPayload` (64 KiB), auth timeout (10s), and per-socket rate limiting.
-- `android/app/src/main/assets/wargakita.html` & `index.html`: Migrated WS auth to post-connect JSON frame, skipped WS polling inside Android packaged origin, made payment fallback idempotency keys deterministic per due item, and allowlisted dynamic CDN scripts in `index.html`.
+- `WebViewSecurityPolicy.kt` & `MainActivity.kt` (`def25c3`): Unified navigation/APK/Drive policy, restricted `api.github.com` APK path prefix, added `nosniff`/`no-referrer` asset headers, hardened `intent://` handling, and routed async callbacks through `evalJsSafe()`.
+- `android/webview-vendor/scripts/audit-html.mjs` (`3239f30`): Categorized packaged `appassets.androidplatform.net` URLs separately from external script URLs so `--strict` accurately gates remote executable scripts.
+- `server.ts` (`3239f30`): Added HTTP security headers, removed WS `?token=` query auth, added WS `maxPayload` (64 KiB), auth timeout (10s), and per-socket rate limiting.
+- `android/app/src/main/assets/wargakita.html` & `index.html` (`3239f30`): Migrated WS auth to post-connect JSON frame, skipped WS polling inside Android packaged origin, made payment fallback idempotency keys deterministic per due item, and allowlisted dynamic CDN scripts in `index.html`.
+- `WebViewSecurityPolicyTest.kt`, `WebMessageListenerOriginIntegrationTest.kt`, & `.github/workflows/android-feature-validation.yml` (`def25c3`, `0ba6526`, `bac7cbc`, `761a521`, `34ecbf5`, `1dfc587`, `5c09df0`):
+  - Stabilized instrumentation activity hosting (`ActivityScenario` + `onRenderProcessGone` diagnostics), fixed `WKNative.call('getVersionCode', {})` promise verification to match production `wargakita.html`, and switched CI workflow to `ubuntu-24.04` with `/dev/kvm` permissions + API 33 `aosp_atd` (`x86_64`), achieving verified green CI runs `47628899304` and `47628899409`.

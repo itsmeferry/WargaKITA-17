@@ -3,31 +3,31 @@
 **Repository:** `https://github.com/itsmeferry/WargaKITA-17`  
 **Working Branch:** `security/webview-origin-bridge-002`  
 **Open PR:** #2 (`security/webview-origin-bridge-002` -> `main`)  
-**Last Updated:** 2026-12-05
+**Verified Android Code & CI HEAD:** `5c09df03c2117999dfa2fec228c37aca29be63b9`  
+**Last Updated:** 2026-12-06
 
 ## Phase-by-Phase Status Checklist
 
 | Phase | Scope | Status | Evidence / Notes |
 |---|---|---|---|
 | Phase 00 | Repository Reconciliation & Baseline | `STATIC_REVIEW_PASS` | `docs/project/PROJECT-TAKEOVER-BASELINE.md`, `docs/reports/gemini/phase-00/README.md` |
-| Phase 01 | Security Foundation (WebView origin, bridge, URL allowlists, XSS, CSP/audit, SQL/RPC & server hardening) | `AUDIT_IN_PROGRESS` | Auditing `MainActivity.kt`, `wargakita.html`, `server.ts`, `audit-html.mjs`, `supabase/*.sql` |
-| Phase 02 | WebView Runtime & Integration Reliability (Fix CI `47497531827` emulator failure + full R3 bridge tests) | `IMPLEMENTATION_IN_PROGRESS` | Root-caused `WebMessageListenerOriginIntegrationTest` cold-start 10s timeout on TCG emulator |
-| Phase 03 | Payment & Financial Integrity (Batch duplicate-due guard, row locking, deterministic idempotency keys) | `AUDIT_COMPLETE` | Identified duplicate `due_id` bypass in `012` `record_payments_batch_atomic`, missing `FOR UPDATE` in `record_payment_atomic`, and non-deterministic retry idempotency in JS fallback |
-| Phase 04 | NawakAI Backend & Server Security (Client NLU/markdown/RBAC + `server.ts` WS/HTTP + Edge Function gap) | `AUDIT_IN_PROGRESS` | `supabase/functions/nawak-ai/` absent from repo (server-side Edge Function deployment `OWNER_APPROVAL_REQUIRED` / `BLOCKED` for live source audit); client NLU & `server.ts` under remediation |
-| Phase 05 | Frontend Data & Architecture (`wargakita.html` / `index.html` parity, WS token-in-query & appassets WS fix) | `AUDIT_COMPLETE` | Found `connectNeighborhoodWS()` attempting `wss://appassets.androidplatform.net/ws?token=...` |
-| Phase 06 | Android Build, Testing & Reliability (JVM unit tests, emulator instrumentation tests, Debug APK CI gate) | `NOT_STARTED` | Pending Phase 01–02 push & GitHub Actions CI run |
-| Phase 07 | Performance, UX & Accessibility (Material 3 Expressive, dark mode, NawakAI voice/bubble, notification swipe) | `NOT_STARTED` | Pending static UX/a11y audit |
-| Phase 08 | Documentation & Operational Readiness (`RELEASE-READINESS-CHECKLIST.md`, `KNOWN-ISSUES.md`, `CHANGELOG.md`) | `NOT_STARTED` | Pending completion of Phases 01–07 |
-| Final Audit | `FINAL-TECHNICAL-AUDIT.md` & `FINAL-RELEASE-READINESS.md` | `NOT_STARTED` | Pending all gates |
+| Phase 01 | Architecture, Build & Vendor Hygiene | `UNIT_TEST_PASS` | `verify.mjs` (36/21), `audit-html.mjs --strict`, CI Vendor Run `47628899409` |
+| Phase 02 | Android WebView Security & Origin Bridge Hardening | `INSTRUMENTATION_TEST_PASS` | `WebViewSecurityPolicy.kt`, `MainActivity.kt`, `WebViewSecurityPolicyTest`, `WebMessageListenerOriginIntegrationTest` (`47628899304`) |
+| Phase 03 | Backend Express Server & WebSocket Security | `BUILD_PASS` | `server.ts` headers, frame-based WS auth, `maxPayload`, rate limiting (`tsc --noEmit` exit 0) |
+| Phase 04 | Database, RPC Privileges & Financial Integrity | `STATIC_REVIEW_PASS` (`OWNER_APPROVAL_REQUIRED` for live SQL) | `supabase/015_security_and_financial_hardening.sql` ready; awaiting Owner live DB rollout |
+| Phase 05 | Frontend Data, WS & Payment Retry Parity | `STATIC_REVIEW_PASS` | `wargakita.html` & `index.html` deterministic fallback keys, post-connect WS auth, `node --check` PASS |
+| Phase 06 | Android Build, Testing & Reliability CI Gate | `INSTRUMENTATION_TEST_PASS` / `BUILD_PASS` | Run `47628899304` (`5c09df0`): 11/11 unit + 2/2 KVM emulator tests (`15978424590`) + Debug APK (`15979200888`) |
+| Phase 07 | Performance, Material 3 Expressive UX & Accessibility | `STATIC_REVIEW_PASS` | Tokens, Extended Dark Mode, swipe-dismiss notifications, NawakAI bubble/voice verified statically; hardware check pending |
+| Phase 08 | Documentation & Operational Readiness | `IMPLEMENTED` / `STATIC_REVIEW_PASS` | `docs/reports/gemini/phase-06,08/README.md`, `RELEASE-READINESS-CHECKLIST.md`, `KNOWN-ISSUES.md`, `CHANGELOG.md` |
+| Final Audit | `FINAL-TECHNICAL-AUDIT.md` & `FINAL-RELEASE-READINESS.md` | `STATIC_REVIEW_PASS` | Comprehensive 12-area audit & **CONDITIONAL GO** (PR #2 ready; Owner gates before prod release) |
 
-## Top 3 Priority Blockers
+## Resolved Former Blockers
+- **Android Emulator Instrumentation CI Failure (`47497531827`..`47625964936`):** Resolved in `5c09df0` (`47628899304`) by targeting `ubuntu-24.04` with KVM enabled (`/dev/kvm`), switching to API 33 `aosp_atd` (`x86_64`, WebView `101.0.4951.61`), and fixing the `WebMessageListenerOriginIntegrationTest` JS call from `window.WKNative.invoke` to `window.WKNative.call`. Both real instrumentation tests pass in `1.332s`.
+- **Batch Dues Duplicate `due_id` Overpayment & Client Retry Keys:** Fixed in `supabase/015_security_and_financial_hardening.sql` (for DB rollout) and `wargakita.html` / `index.html` client fallbacks.
+- **WebSocket JWT Query-Param Leak:** Fixed in `server.ts`, `wargakita.html`, and `index.html`.
 
-1. **Android Emulator Instrumentation CI Failure (`47497531827`):** `WebMessageListenerOriginIntegrationTest.loadPage()` uses a detached `0x0` `WebView` with a 10-second `CountDownLatch`, timing out during Chromium WebView cold start (~75–85s on TCG software emulation) and lacking Activity-hosted / `WKNative` JS adapter / `MainActivity` interception coverage.
-2. **Financial & Privilege Gaps in SQL + Client Fallback (`012` / `wargakita.html`):** `record_payments_batch_atomic` does not aggregate duplicate `due_id` items before checking remaining balance, `record_payment_atomic` lacks `FOR UPDATE`, `SECURITY DEFINER` RPCs outside PR #1 lack `REVOKE ALL ... FROM PUBLIC, anon`, and JS batch-fallback generates fresh random idempotency keys per loop iteration.
-3. **WebSocket JWT Leak & Missing Edge Function Source (`wargakita.html` / `server.ts` / Supabase):** `connectNeighborhoodWS()` passes the Supabase JWT in `?token=...` query string and tries opening WebSockets to `wss://appassets.androidplatform.net/ws` from Android WebView; meanwhile `supabase/functions/nawak-ai/` source is not committed in Git.
-
-## Environment & Governance Constraints (Explicit)
-
-- Local container has Node/Python/Git only (no Java/Android SDK/ADB); Gradle/emulator verification runs via GitHub Actions on `security/webview-origin-bridge-002`.
-- No physical Android device attached (`DEVICE_TEST_PASS` remains gated for Owner physical handset validation).
-- Live Supabase SQL migrations (`supabase/015_*.sql`), PR #2 merge to `main`, production deployment, secret changes, and signed APK releases require explicit Owner approval (`OWNER_APPROVAL_REQUIRED`).
+## Remaining Owner-Gated Prerequisites (`OWNER_APPROVAL_REQUIRED` / `BLOCKED`)
+1. **Physical Device Smoke Test (`KI-04`):** Install validation APK artifact `15979200888` on physical Android device (`DEVICE_TEST_PASS`).
+2. **Live Supabase SQL Rollout (`KI-02`):** Reconcile PR #1 (`014`) with PR #2 (`015`) and apply SQL migrations to live Supabase.
+3. **Missing Edge Function Source (`KI-01`):** Export `supabase/functions/nawak-ai/` into Git VCS for backend audit (`BLOCKED`).
+4. **PR #2 Merge & Signed Release Build:** Explicit Owner review/merge into `main` and release signing workflow execution.
