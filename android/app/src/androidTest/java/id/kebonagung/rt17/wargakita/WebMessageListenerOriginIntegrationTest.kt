@@ -105,7 +105,7 @@ class WebMessageListenerOriginIntegrationTest {
                                 JSONObject()
                                     .put("id", req.id)
                                     .put("ok", true)
-                                    .put("result", 38)
+                                    .put("result", BuildConfig.VERSION_CODE)
                                     .toString()
                             )
                         } else {
@@ -297,13 +297,13 @@ class WebMessageListenerOriginIntegrationTest {
                 webView.evaluateJavascript("window.__wkPromiseTest || ''") { v -> q.offer(v ?: "") }
             }
             val raw = q.poll(5, TimeUnit.SECONDS) ?: ""
-            if (raw.contains("ok:38")) {
+            if (raw.contains("ok:${BuildConfig.VERSION_CODE}")) {
                 roundTripResult = raw
                 break
             }
             Thread.sleep(100)
         }
-        assertNotNull("Expected WKNative.call('getVersionCode') promise to resolve with 38", roundTripResult)
+        assertNotNull("Expected WKNative.call('getVersionCode') promise to resolve with ${BuildConfig.VERSION_CODE}", roundTripResult)
 
         instrumentation.runOnMainSync {
             webView.loadUrl("https://evil.example/remote.html")

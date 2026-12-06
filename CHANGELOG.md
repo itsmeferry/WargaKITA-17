@@ -1,3 +1,14 @@
+## [1.17.9] — 2026-12-06 (`applicationId = id.kebonagung.rt17.wargakita`, `versionCode = 39`, Owner: [`itsmefsw`](https://itsmefsw-portfolio.ai.studio/))
+
+- **Detail Aplikasi:** Application ID `id.kebonagung.rt17.wargakita` • `v1.17.9` (`versionCode = 39`) • Owner [`itsmefsw`](https://itsmefsw-portfolio.ai.studio/)
+
+### Hardening Keamanan WebView & Backend, Migrasi SQL `015`, Pembaruan `README.md`, & Sinkronisasi Versi (`versionCode = 39`)
+- **Sinkronisasi Versi `v1.17.9` (`versionCode = 39`):** Memperbarui `versionCode` dan `versionName`/`APP_VERSION` secara serentak di `build.gradle.kts`, `wargakita.html`, `index.html`, serta mengganti asersi statis pada `MainActivity.kt` dan `WebMessageListenerOriginIntegrationTest.kt` agar membaca `BuildConfig.VERSION_CODE` secara dinamis.
+- **Keamanan Android WebView & Origin Bridge:** Migrasi penuh aset aplikasi ke origin tepercaya `https://appassets.androidplatform.net` (`WebViewAssetLoader`), protokol pesan terketik `WKNative` (`WebMessageCompat`) dengan validasi *main-frame* & origin ketat, penolakan skema `intent://` tidak tepercaya, serta audit ketat bundel aset vendor lokal (`android/webview-vendor`).
+- **Keamanan Backend Express & WebSocket (`server.ts`):** Penambahan *HTTP security headers*, pemindahan autentikasi WebSocket dari query parameter `?token=` ke frame JSON pasca-koneksi, pembatasan ukuran payload (`64 KiB`), timeout autentikasi (`10 detik`), serta *rate limiting* per soket.
+- **Hardening Database & Integritas Finansial (`supabase/015_security_and_financial_hardening.sql`):** Perbaikan `DROP FUNCTION IF EXISTS` untuk menghindari error `42P13`, kunci baris `FOR UPDATE`, validasi kumulatif duplikasi `due_id` pada pembayaran batch, penguncian `search_path`, pemeriksaan peran NULL-safe (`IS DISTINCT FROM`), dan pembatasan hak `EXECUTE` RPC operasional/developer.
+- **Pembaruan Tata Letak `README.md` & CI Emulator Android:** Desain ulang bagian pembuka `README.md` dengan logo resmi terpusat, lencana *for-the-badge* bergaya Material You, serta verifikasi CI otomatis unit test & uji instrumentasi WebView pada emulator KVM Android API 33.
+
 ## [1.17.8] — 2026-12-03 (`applicationId = id.kebonagung.rt17.wargakita`, `versionCode = 38`, Owner: `itsmefsw`)
 
 - **Detail Aplikasi:** Application ID `id.kebonagung.rt17.wargakita` • Owner `itsmefsw` (hyperlink ke portofolio `https://itsmefsw-portfolio.ai.studio/`)

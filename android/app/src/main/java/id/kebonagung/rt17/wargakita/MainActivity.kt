@@ -240,7 +240,7 @@ class MainActivity : AppCompatActivity() {
         ActivityResultContracts.StartActivityForResult()
     ) {
         val url = pendingApkDownloadUrl
-        val ver = pendingApkVersion ?: "v1.17.0"
+        val ver = pendingApkVersion ?: "v${BuildConfig.VERSION_NAME}"
         if (!url.isNullOrBlank()) {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || packageManager.canRequestPackageInstalls()) {
                 pendingApkDownloadUrl = null
