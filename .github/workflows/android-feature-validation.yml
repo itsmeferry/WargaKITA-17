@@ -114,14 +114,14 @@ jobs:
           # require explicit opt-in if falling back to the TCG software backend.
           ANDROID_I_WANT_MY_TCG: "yes"
         with:
-          api-level: 30
+          api-level: 33
           target: aosp_atd
-          arch: x86
+          arch: x86_64
           cores: 4
-          ram-size: 3072M
+          ram-size: 4096M
           heap-size: 512M
           emulator-boot-timeout: 1200
-          emulator-options: -no-window -gpu guest -no-snapshot -noaudio -no-boot-anim -memory 3072
+          emulator-options: -no-window -gpu guest -no-snapshot -noaudio -no-boot-anim -memory 4096
           disable-animations: true
           script: adb shell dumpsys package com.android.webview | grep -E 'versionName|versionCode' || true; gradle -p android :app:connectedDebugAndroidTest --no-daemon --stacktrace
 

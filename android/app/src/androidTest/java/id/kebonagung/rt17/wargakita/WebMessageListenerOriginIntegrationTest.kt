@@ -285,7 +285,7 @@ class WebMessageListenerOriginIntegrationTest {
 
         instrumentation.runOnMainSync {
             webView.evaluateJavascript(
-                "window.__wkPromiseTest = null; window.WKNative.invoke('getVersionCode', {}).then(function(v){ window.__wkPromiseTest = 'ok:' + v; }).catch(function(e){ window.__wkPromiseTest = 'err:' + e.message; });",
+                "window.__wkPromiseTest = null; window.WKNative.call('getVersionCode', {}).then(function(v){ window.__wkPromiseTest = 'ok:' + v; }).catch(function(e){ window.__wkPromiseTest = 'err:' + e.message; });",
                 null
             )
         }
@@ -303,7 +303,7 @@ class WebMessageListenerOriginIntegrationTest {
             }
             Thread.sleep(100)
         }
-        assertNotNull("Expected WKNative.invoke('getVersionCode') promise to resolve with 38", roundTripResult)
+        assertNotNull("Expected WKNative.call('getVersionCode') promise to resolve with 38", roundTripResult)
 
         instrumentation.runOnMainSync {
             webView.loadUrl("https://evil.example/remote.html")
