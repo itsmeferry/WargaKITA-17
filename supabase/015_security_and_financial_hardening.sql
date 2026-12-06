@@ -19,6 +19,7 @@ AS $$
 $$;
 
 -- 2. Harden developer_reset_user_password with NULL-safe role check
+DROP FUNCTION IF EXISTS public.developer_reset_user_password(TEXT, TEXT);
 CREATE OR REPLACE FUNCTION public.developer_reset_user_password(
   p_target_email TEXT,
   p_new_password TEXT
@@ -72,6 +73,7 @@ END;
 $$;
 
 -- 3. Harden developer_reset_monthly_data with NULL-safe role check
+DROP FUNCTION IF EXISTS public.developer_reset_monthly_data(INT, INT);
 CREATE OR REPLACE FUNCTION public.developer_reset_monthly_data(
   p_month INT,
   p_year INT
@@ -148,6 +150,7 @@ END;
 $$;
 
 -- 4. Harden record_payment_atomic with FOR UPDATE lock on household_dues
+DROP FUNCTION IF EXISTS public.record_payment_atomic(UUID, UUID, BIGINT, TEXT, TEXT, TEXT);
 CREATE OR REPLACE FUNCTION public.record_payment_atomic(
   p_household_id UUID,
   p_due_id UUID,
@@ -249,6 +252,7 @@ $$;
 -- 5. Harden record_payments_batch_atomic:
 --    Validate each item amount > 0, reject/aggregate duplicate due_id totals cumulatively,
 --    and lock household_dues rows in deterministic UUID order to prevent concurrent overpayment.
+DROP FUNCTION IF EXISTS public.record_payments_batch_atomic(UUID, JSONB, TEXT, TEXT, TEXT);
 CREATE OR REPLACE FUNCTION public.record_payments_batch_atomic(
   p_household_id UUID,
   p_items JSONB,
@@ -394,27 +398,43 @@ $$;
 
 -- 6. Revoke default PUBLIC / anon EXECUTE privileges on SECURITY DEFINER operational & developer RPCs
 REVOKE ALL ON FUNCTION public.current_user_role() FROM PUBLIC, anon;
-REVOKE ALL ON FUNCTION public.user_has_permission(TEXT) FROM PUBLIC, anon;
-REVOKE ALL ON FUNCTION public.ensure_period_dues(INT, INT) FROM PUBLIC, anon;
-REVOKE ALL ON FUNCTION public.upsert_manual_household_due(UUID, UUID, INT, BIGINT, TEXT) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.record_payment_atomic(UUID, UUID, BIGINT, TEXT, TEXT, TEXT) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.record_payments_batch_atomic(UUID, JSONB, TEXT, TEXT, TEXT) FROM PUBLIC, anon;
-REVOKE ALL ON FUNCTION public.complete_first_password_change() FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.developer_reset_user_password(TEXT, TEXT) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.developer_reset_monthly_data(INT, INT) FROM PUBLIC, anon;
 
 GRANT EXECUTE ON FUNCTION public.current_user_role() TO authenticated;
-GRANT EXECUTE ON FUNCTION public.user_has_permission(TEXT) TO authenticated;
-GRANT EXECUTE ON FUNCTION public.ensure_period_dues(INT, INT) TO authenticated;
-GRANT EXECUTE ON FUNCTION public.upsert_manual_household_due(UUID, UUID, INT, BIGINT, TEXT) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.record_payment_atomic(UUID, UUID, BIGINT, TEXT, TEXT, TEXT) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.record_payments_batch_atomic(UUID, JSONB, TEXT, TEXT, TEXT) TO authenticated;
-GRANT EXECUTE ON FUNCTION public.complete_first_password_change() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.developer_reset_user_password(TEXT, TEXT) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.developer_reset_monthly_data(INT, INT) TO authenticated;
 
--- Trigger functions should not be invocable as standalone RPCs
-REVOKE ALL ON FUNCTION public.fn_auto_create_dues_for_new_household() FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION public.fn_sync_audit_logs_timestamp() FROM PUBLIC, anon, authenticated;
+DO $$
+DECLARE
+  v_sig TEXT;
+BEGIN
+  FOREACH v_sig IN ARRAY ARRAY[
+    'public.user_has_permission(text)',
+    'public.ensure_period_dues(integer, integer)',
+    'public.upsert_manual_household_due(uuid, uuid, integer, bigint, text)',
+    'public.complete_first_password_change()'
+  ] LOOP
+    IF to_regprocedure(v_sig) IS NOT NULL THEN
+      EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon', v_sig);
+      EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO authenticated', v_sig);
+    END IF;
+  END LOOP;
+
+  -- Trigger functions should not be invocable as standalone RPCs
+  FOREACH v_sig IN ARRAY ARRAY[
+    'public.fn_auto_create_dues_for_new_household()',
+    'public.fn_sync_audit_logs_timestamp()'
+  ] LOOP
+    IF to_regprocedure(v_sig) IS NOT NULL THEN
+      EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon, authenticated', v_sig);
+    END IF;
+  END LOOP;
+END;
+$$;
 
 COMMIT;
