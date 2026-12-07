@@ -1,0 +1,94 @@
+name: Android WebView Vendor Assets
+
+on:
+  push:
+    branches:
+      - security/webview-origin-bridge-002
+    # Run on every feature-branch push so API-created commits cannot silently skip verification.
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-webview-vendor-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package-vendor-assets:
+    name: Resolve, package and verify browser dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout feature branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Validate workspace scripts and JSON configuration
+        working-directory: android/webview-vendor
+        run: |
+          node --check scripts/fetch-language-data.mjs
+          node --check scripts/vendor.mjs
+          node --check scripts/verify.mjs
+          node --check scripts/audit-html.mjs
+          node -e "JSON.parse(require('node:fs').readFileSync('package.json', 'utf8')); JSON.parse(require('node:fs').readFileSync('vendor-map.json', 'utf8'))"
+
+      - name: Generate authentic npm lockfile
+        working-directory: android/webview-vendor
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Install exact locked dependency graph
+        working-directory: android/webview-vendor
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Fetch pinned Tesseract language data
+        working-directory: android/webview-vendor
+        run: npm run fetch:languages
+
+      - name: Compile Tailwind 3.4.17 for Android HTML
+        working-directory: android/webview-vendor
+        run: npm run build:tailwind
+
+      - name: Package reviewed browser distributions and CSS
+        working-directory: android/webview-vendor
+        run: npm run vendor
+
+      - name: Verify generated vendor manifest
+        working-directory: android/webview-vendor
+        run: npm run verify
+
+      - name: Capture HTML script, worker and CSP hash inventory
+        working-directory: android/webview-vendor
+        run: node scripts/audit-html.mjs > html-audit.json
+
+      - name: Capture full npm security advisory report
+        working-directory: android/webview-vendor
+        run: npm audit --json > npm-audit.json || true
+
+      - name: Capture runtime dependency security report
+        working-directory: android/webview-vendor
+        run: npm audit --omit=optional --json > npm-audit-runtime.json || true
+
+      - name: Upload review-only vendor artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wargakita-android-webview-vendor-${{ github.sha }}
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            android/webview-vendor/package-lock.json
+            android/webview-vendor/npm-audit.json
+            android/webview-vendor/npm-audit-runtime.json
+            android/webview-vendor/html-audit.json
+            android/app/src/main/assets/vendor/
+
+      - name: Enforce high-severity runtime dependency gate
+        working-directory: android/webview-vendor
+        run: npm audit --omit=optional --audit-level=high
+

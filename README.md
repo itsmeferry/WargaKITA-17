@@ -1,19 +1,41 @@
-# WargaKITA — Aplikasi Administrasi & Keuangan RT 17 / RW 03 Kebonagung
+# WargaKITA — Your RT 17 Neighborhood Companion
 
-**WargaKITA** (`v1.17.0` · `versionCode = 30`) adalah aplikasi **Android & Web** berdesain **Android 17 (Material 3 Expressive)** untuk pengelolaan data kependudukan, iuran tahunan warga, kas RT, siaran info lingkungan *real-time*, asisten AI **NawakAI**, dan pelaporan keuangan **RT 17 / RW 03 Kebonagung, Pakisaji, Malang**, terintegrasi dengan **Supabase** (Auth, PostgreSQL + RLS, Storage, Realtime, Edge Functions) serta server **WebSocket (`server.ts`)**.
+<p align="center">
+  <img src="android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png" alt="Logo Resmi WargaKITA 17" width="112" />
+</p>
 
-> **Sorotan Rilis `v1.17.0` (`Version Code: 30`):**
-> - **Unduh & Pasang Update APK Langsung Di Dalam Aplikasi + Sub-APK `Version Code`:** Menekan tombol update tidak lagi melempar ke browser — APK terunduh langsung di dalam aplikasi dengan **progress bar persentase & MB real-time**. Mendukung sub-APK bernomor (`WargaKITA-RT17-v1.17.0-VersionCode-30.apk`, dst.), mengarahkan seluruh versi lama (`v1.15.x`, `v1.16.x`, hingga build `v1.17.0` sebelumnya) ke rilis terbaru, popup otomatis di **Dashboard**, serta notifikasi latar belakang bagi perangkat yang belum dibuka.
-> - **Android 17 (Material 3 Expressive) + 4 Palet Material You & Dark Mode:** Redesign menyeluruh di 5 tab utama, *Desktop Navigation Rail*, mode **Terang / Gelap / Otomatis**, ikon *pull-to-refresh* selaras warna tema aktif, serta 4 palet warna dinamis (*Samudra RT 17, Zamrud Asri, Violet Senja, Koral Hangat*).
-> - **Aturan Iuran Tahunan (1×/Tahun per Kategori) & Tunggakan Manual Lintas Tahun (`010`):** Cicilan lintas bulan, rincian piutang per tahun & kategori, pelunasan otomatis FIFO tahun terlama, navigasi tahun (`2026 ↔ 2027`), serta koreksi tunggakan historis (`>= 2020`).
-> - **Stabilitas Gulir, Tombol Back Dropdown & 14 Hak Akses Granular:** Perbaikan anti-loncat ke atas saat menggulir daftar ke bawah, tombol Back Android menutup dropdown blur terbuka lebih dulu, dropdown anti-salah pencet saat scroll, siaran info warga *real-time* WebSocket, laporan kas per petugas PDF, serta 14 izin granular di Panel Developer.
+<p align="center">
+  <strong>Administrasi Kependudukan, Keuangan Kas, Iuran Warga &amp; Asisten Cerdas RT 17 dalam Satu Aplikasi Android 17 Material You</strong>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Version-1.17.9%20(VC%2039)-0E7C66?style=for-the-badge" alt="Version 1.17.9 (VC 39)" />
+  <img src="https://img.shields.io/badge/App%20ID-id.kebonagung.rt17.wargakita-1B6B52?style=for-the-badge" alt="App ID" />
+  <img src="https://img.shields.io/badge/Design-Android%2017%20Material%20You-4A635D?style=for-the-badge" alt="Design" />
+  <img src="https://img.shields.io/badge/Platform-Android%20%2B%20Web%20PWA-2E6B5C?style=for-the-badge" alt="Platform" />
+  <img src="https://img.shields.io/badge/Languages-3%20Active%20(ID%20%C2%B7%20EN%20%C2%B7%20JV)-6B5B95?style=for-the-badge" alt="Languages" />
+</p>
+
+> **RT 17 / RW 03 Kebonagung, Pakisaji, Malang**
+>
+> *Platform digital terpadu untuk tata kelola warga RT 17—mulai dari pendataan KK & warga, iuran tahunan & kas RT transparan, notifikasi real-time Android 17, hingga asisten cerdas NawakAI dalam satu aplikasi.*
+>
+> *(Deskripsi singkat: Tata kelola warga & keuangan RT 17 dalam satu aplikasi. Memudahkan pengurus, transparan bagi setiap keluarga.)*
+
+---
+
+> **Sorotan Rilis `v1.17.9` (`Version Code: 39`):**
+> - **Pusat Notifikasi Full Android 17 & Carry-Over Saldo Kas RT:** Laci notifikasi Material 3 Expressive dengan badge jumlah proporsional, gestur **swipe hapus satu per satu**, serta tombol **Bersihkan**; ditambah perhitungan otomatis **Saldo Awal Carry-Over** lintas bulan dari saldo approved periode sebelumnya.
+> - **Keamanan WebView Origin Bridge, WebSocket & Hardening SQL (`015`):** Aset Android disajikan dari origin tepercaya `https://appassets.androidplatform.net` (`WebViewAssetLoader`) + protokol terketik `WKNative`, autentikasi WebSocket berbasis frame JSON pasca-koneksi, bundel aset vendor lokal terverifikasi SHA-256, serta migrasi `015_security_and_financial_hardening.sql` dengan penguncian `FOR UPDATE` dan validasi duplikasi batch.
+> - **Unduh & Pasang Update APK Langsung Di Dalam Aplikasi + Sub-APK `Version Code`:** APK terunduh langsung di dalam aplikasi dengan **progress bar persentase & MB real-time**, dukungan multi build `VersionCode` (`WargaKITA-RT17-v1.17.9-VersionCode-39.apk`), serta popup & notifikasi pembaruan otomatis.
+> - **Android 17 Material You (4 Palet & Dark Mode), Iuran Tahunan FIFO & 14 Hak Akses Granular:** Redesign 5 tab + *Desktop Navigation Rail*, iuran tahunan 1×/tahun (`010`) & tunggakan manual (`>= 2020`), asisten AI **NawakAI** + OCR lokal, laporan Multi-PNG/PDF/Excel, serta 14 izin granular PostgreSQL RLS di Panel Developer.
 
 ---
 
 ## Daftar Isi (Menu, Sub-Menu & Kegunaan)
 
 <details open>
-<summary><strong>Navigasi Lengkap Menu & Sub-Menu WargaKITA v1.17.0</strong></summary>
+<summary><strong>Navigasi Lengkap Menu & Sub-Menu WargaKITA v1.17.9 (VC 39)</strong></summary>
 
 1. [**Tab 1 — Dashboard & Pusat Kendali**](#1-tab-1--dashboard--pusat-kendali)
    - **1.1 Ringkasan KPI & Grafik Tren 6 Bulan:** Pantau total KK aktif, warga aktif, saldo kas approved, piutang iuran, dan grafik batang pemasukan 6 bulan (Desktop Navigation Rail & Mobile).
@@ -44,7 +66,7 @@
    - **6.2 Laporan Keuangan 1 Bulan (Multi-PNG & PDF) & Rekap Kas Tahunan:** Rincian saldo, daftar lengkap KK belum lunas, dan *highlight* Bulan Aktif di rekap 12 bulan.
    - **6.3 Import & Export Excel Database Warga + Riwayat Aktivitas:** Template Excel terformat, Export Global, Import massal anti-duplikat, dan log audit berpaginasi.
    - **6.4 Tema Dinamis Material You (4 Palet & Mode Terang/Gelap/Otomatis) + Bahasa:** Pratinjau langsung *Samudra RT 17, Zamrud Asri, Violet Senja, Koral Hangat* dan bahasa `ID / EN / JV`.
-   - **6.5 Info Aplikasi & Pengunduh APK Dalam Aplikasi (`v1.17.0`):** Unduhan APK native dengan *progress bar* langsung di aplikasi, deteksi pembaruan pada versi yang sama, dan pemicu pemasang Android.
+   - **6.5 Info Aplikasi & Pengunduh APK Dalam Aplikasi (`v1.17.9`):** Unduhan APK native dengan *progress bar* langsung di aplikasi, deteksi pembaruan pada versi yang sama, dan pemicu pemasang Android.
 7. [**Panel Khusus Developer & 14 Hak Akses Granular**](#7-panel-khusus-developer--14-hak-akses-granular)
    - **7.1 Kelola User Login & 14 Centang Izin Granular (`custom_permissions`):** Manajemen akun penuh yang tersinkron langsung ke PostgreSQL RLS.
    - **7.2 Ubah Password User & Reset Data Periode Berjalan:** Pemulihan akses akun pengurus dan utilitas pembersihan periode pengujian.
@@ -191,7 +213,7 @@ Tab **Dashboard** adalah pusat kendali utama bagi pengurus dan warga untuk meman
   <img src="docs/screenshots/lain_1.jpg" width="170" alt="Edit Profil Akun Pengguna" />
   <img src="docs/screenshots/lain_2.jpg" width="170" alt="Preview & Share Laporan Multi-PNG 1 Bulan" />
   <img src="docs/screenshots/lain_3.jpg" width="170" alt="Rekap Kas Tahunan, Import/Export Excel & Audit" />
-  <img src="docs/screenshots/lain_8.jpg" width="170" alt="Kartu Info Aplikasi v1.17.0 & Update Dalam Aplikasi" />
+  <img src="docs/screenshots/lain_8.jpg" width="170" alt="Kartu Info Aplikasi & Update Dalam Aplikasi" />
 </p>
 <p align="center">
   <img src="docs/screenshots/lain_4.jpg" width="190" alt="Tema Terang — Palet Samudra RT 17" />
@@ -206,7 +228,7 @@ Tab **Dashboard** adalah pusat kendali utama bagi pengurus dan warga untuk meman
 - **6.4 Tema Material You: 4 Palet Warna & Mode Terang/Gelap (`lain_4.jpg` – `lain_7.jpg`):**
   - Mendukung 3 mode (**Terang**, **Gelap**, **Otomatis Sistem**) serta 4 palet warna (*Samudra RT 17*, *Zamrud Asri*, *Violet Senja*, *Koral Hangat*) + 3 pilihan bahasa (`ID / EN / JV`) dan pengaman dropdown anti-salah pencet saat *scroll*.
 - **6.5 Info Aplikasi & Pengunduh APK Dalam Aplikasi (`lain_8.jpg`):**
-  - Menekan **Unduh APK Terbaru** atau **Cek Update Aplikasi** mengunduh file `.apk` terbaru **langsung di dalam aplikasi** dengan *progress bar* persentase & ukuran MB hingga pemasangan otomatis (`PackageInstaller`) tanpa mengalihkan pengguna keluar ke browser, serta mendeteksi pembaruan build baru meski masih menggunakan versi `v1.17.0`.
+  - Menekan **Unduh APK Terbaru** atau **Cek Update Aplikasi** mengunduh file `.apk` terbaru **langsung di dalam aplikasi** dengan *progress bar* persentase & ukuran MB hingga pemasangan otomatis (`PackageInstaller`) tanpa mengalihkan pengguna keluar ke browser, serta mendeteksi pembaruan build baru meski masih menggunakan nomor versi utama yang sama melalui perbandingan `Version Code`.
 
 ---
 
@@ -257,11 +279,11 @@ Khusus akun `developer@wargakita.id`, tersedia **Panel Khusus Developer (`SUPERU
 *(Seluruh izin bawaan di atas dapat dikustomisasi per akun oleh **Developer Admin** melalui **14 centang `custom_permissions`** di menu **Kelola User Login**).*
 
 ### Arsitektur Teknis
-1. **Autentikasi, RLS & Migrasi Terstruktur (`supabase/005`–`010`):** Login Supabase Auth + proteksi *Row Level Security (RLS)* melalui `user_has_permission()`, view berkeamanan `security_invoker = true` (`v_residents_kk_ordered`), dan konsolidasi tagihan tahunan (`ensure_period_dues`, `upsert_manual_household_due`).
+1. **Autentikasi, RLS & Migrasi Terstruktur (`supabase/005`–`015`):** Login Supabase Auth + proteksi *Row Level Security (RLS)* melalui `user_has_permission()`, view berkeamanan `security_invoker = true` (`v_residents_kk_ordered`), konsolidasi tagihan tahunan (`ensure_period_dues`, `upsert_manual_household_due`), serta hardening `FOR UPDATE`, validasi duplikasi batch, dan hak `EXECUTE` RPC (`015`).
 2. **Backend Express & WebSocket (`server.ts` + Supabase Realtime):** Kanal WebSocket `/ws` dan endpoint `/api/notifications/*` + saluran `wk_realtime_dashboard_v1` untuk siaran info lingkungan serta sinyal pembaruan APK ke perangkat aktif.
-3. **Updater APK Native Dalam Aplikasi (`MainActivity.kt` & `UpdateCheckReceiver.kt`):** Pengunduhan APK berbasis `HttpURLConnection` + pelaporan progres *real-time* ke WebView + instalasi via `FileProvider` & `REQUEST_INSTALL_PACKAGES`, serta deteksi pembaruan build terbaru berdasarkan `BuildConfig.BUILD_EPOCH_MS`.
+3. **WebView Origin Bridge & Updater APK Native (`MainActivity.kt` & `UpdateCheckReceiver.kt`):** Penyajian aset terisolasi melalui `WebViewAssetLoader` (`https://appassets.androidplatform.net`) dengan jembatan pesan terketik `WKNative` (`WebMessageCompat`), pengunduhan APK `HttpURLConnection` + pelaporan progres *real-time* + instalasi via `FileProvider` & `REQUEST_INSTALL_PACKAGES`, serta bundel dependensi vendor lokal terverifikasi SHA-256.
 4. **Asisten AI Hibrida & Offline Assets:** Supabase Edge Function `nawak-ai` + *silent fallback* NLU 5 lapis lokal + OCR & pembaca dokumen lokal (`Tesseract.js`, `PDF.js`, `Mammoth.js`, `SheetJS`, `jsPDF`) + 7 audio ElevenLabs MP3 *offline*.
-5. **Build & Rilis APK Otomatis:** GitHub Actions (`.github/workflows/build-apk.yml`) membangun APK Android (`versionCode = 29`, `versionName = "1.17.0"`), menandatanganinya dengan *keystore* rilis, dan mempublikasikan rilis ke **GitHub Releases**.
+5. **Build, Pengujian & Rilis APK Otomatis:** GitHub Actions (`.github/workflows/android-feature-validation.yml`, `android-webview-vendor.yml`, dan `build-apk.yml`) memvalidasi unit test, uji instrumentasi emulator Android, integritas aset vendor, serta membangun APK Android (`versionCode = 39`, `versionName = "1.17.9"`) untuk dipublikasikan ke **GitHub Releases**.
 
 ---
 

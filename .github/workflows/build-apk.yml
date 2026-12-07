@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -31,11 +31,10 @@ jobs:
               exit 1
             fi
           fi
-          cat << 'PROPS' > extracted_repo/android/gradle.properties
-          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
-          android.useAndroidX=true
-          kotlin.code.style=official
-          PROPS
+          printf '%s\n' \
+            'org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' \
+            'android.useAndroidX=true' \
+            'kotlin.code.style=official' > extracted_repo/android/gradle.properties
 
       - name: Setup Java 21
         uses: actions/setup-java@v4
@@ -43,17 +42,48 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      - name: Install Android SDK 37
+      - name: Setup Android Base Tools
         uses: android-actions/setup-android@v3
         with:
-          packages: 'platforms;android-37.0 build-tools;37.0.0'
+          packages: 'platform-tools'
+
+      - name: Install Android SDK 37 & Build Tools 37
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +e
+          set +o pipefail
+          yes 2>/dev/null | sdkmanager --licenses
+          sdkmanager_status=${PIPESTATUS[1]}
+          set -e
+          if [[ "$sdkmanager_status" -ne 0 ]]; then
+            echo "::error::sdkmanager --licenses failed with exit code $sdkmanager_status"
+            exit "$sdkmanager_status"
+          fi
+          sdkmanager --install "cmdline-tools;latest" --channel=3
+          sdkmanager --list --channel=3 | tee /tmp/android-sdk-packages.txt
+          PLATFORM_PACKAGE="$(
+            sed -nE 's/^[[:space:]]*(platforms;android-37([.][0-9]+)?).*/\1/p' /tmp/android-sdk-packages.txt |
+              sort -Vu |
+              tail -n 1
+          )"
+          BUILD_TOOLS_PACKAGE="$(
+            sed -nE 's/^[[:space:]]*(build-tools;37[.][0-9]+[.][0-9]+).*/\1/p' /tmp/android-sdk-packages.txt |
+              sort -Vu |
+              tail -n 1
+          )"
+          if [[ -z "$PLATFORM_PACKAGE" || -z "$BUILD_TOOLS_PACKAGE" ]]; then
+            echo "::error::Android API 37 platform/build-tools package not available."
+            exit 1
+          fi
+          sdkmanager --install "$PLATFORM_PACKAGE" "$BUILD_TOOLS_PACKAGE" --channel=3
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.6.1'
 
-      - name: Siapkan Keystore & Build APK
+      - name: Siapkan Keystore, Uji Keamanan & Build Release APK
         working-directory: extracted_repo/android
         env:
           WK_KEYSTORE_B64: ${{ secrets.WK_KEYSTORE_BASE64 }}
@@ -61,25 +91,31 @@ jobs:
           WK_KEY_ALIAS: ${{ secrets.WK_KEY_ALIAS || secrets.WK_KEYSTORE_ALIAS }}
           WK_KEY_PASS: ${{ secrets.WK_KEY_PASS || secrets.WK_KEYSTORE_PASS }}
         run: |
+          set -euo pipefail
+          trap 'rm -f release.keystore' EXIT
           VER_NAME=$(grep -E 'versionName[[:space:]]*=' app/build.gradle.kts | head -n1 | sed -E 's/.*"(.*)".*/\1/' | tr -d '\r')
           VER_CODE=$(grep -E 'versionCode[[:space:]]*=' app/build.gradle.kts | head -n1 | sed -E 's/.*=[[:space:]]*([0-9]+).*/\1/' | tr -d '\r')
           APK_OUT="WargaKITA-RT17-v${VER_NAME}-VersionCode-${VER_CODE}.apk"
           echo "VER_NAME=${VER_NAME}" >> "$GITHUB_ENV"
           echo "VER_CODE=${VER_CODE}" >> "$GITHUB_ENV"
           echo "APK_OUT=${APK_OUT}" >> "$GITHUB_ENV"
-          if [ -n "$WK_KEYSTORE_B64" ]; then
-            echo "$WK_KEYSTORE_B64" | base64 -d > release.keystore
-            export WK_KEYSTORE_PATH="$(pwd)/release.keystore"
-            if [ -z "$WK_KEY_ALIAS" ]; then
-              WK_KEY_ALIAS=$(keytool -list -keystore release.keystore -storepass "$WK_KEYSTORE_PASS" 2>/dev/null | grep -i "Alias name:" | head -n1 | sed 's/.*Alias name:[[:space:]]*//I' | tr -d '\r' || true)
-              export WK_KEY_ALIAS
-            fi
-            gradle assembleRelease --no-daemon
-            cp app/build/outputs/apk/release/app-release.apk "../../${APK_OUT}"
-          else
-            gradle assembleDebug --no-daemon
-            cp app/build/outputs/apk/debug/app-debug.apk "../../${APK_OUT}"
+          if [ -z "$WK_KEYSTORE_B64" ] || [ -z "$WK_KEYSTORE_PASS" ]; then
+            echo "::error::Signing secrets (WK_KEYSTORE_BASE64 / WK_KEYSTORE_PASS) are required for release publishing. Debug fallback is disabled."
+            exit 1
           fi
+          echo "$WK_KEYSTORE_B64" | base64 -d > release.keystore
+          export WK_KEYSTORE_PATH="$(pwd)/release.keystore"
+          if [ -z "$WK_KEY_ALIAS" ]; then
+            WK_KEY_ALIAS=$(keytool -list -keystore release.keystore -storepass "$WK_KEYSTORE_PASS" 2>/dev/null | grep -i "Alias name:" | head -n1 | sed 's/.*Alias name:[[:space:]]*//I' | tr -d '\r' || true)
+            export WK_KEY_ALIAS
+          fi
+          if [ -z "$WK_KEY_ALIAS" ] || [ -z "$WK_KEY_PASS" ]; then
+            echo "::error::WK_KEY_ALIAS and WK_KEY_PASS are required for release signing."
+            exit 1
+          fi
+          gradle :app:testDebugUnitTest --no-daemon --stacktrace
+          gradle assembleRelease --no-daemon --stacktrace
+          cp app/build/outputs/apk/release/app-release.apk "../../${APK_OUT}"
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
@@ -97,15 +133,16 @@ jobs:
           body: |
             ## WargaKITA RT 17 — v${{ env.VER_NAME }} (Version Code: ${{ env.VER_CODE }})
 
-            ### Sub-APK Tersedia
-            - **WargaKITA RT-17 v${{ env.VER_NAME }} Version Code: ${{ env.VER_CODE }}** (`${{ env.APK_OUT }}`) — *Build Terbaru*
+            ### APK Rilis Resmi (Siap Update Langsung Dari Aplikasi)
+            - **WargaKITA RT-17 v${{ env.VER_NAME }} (Version Code: ${{ env.VER_CODE }})** — `${{ env.APK_OUT }}` *(Signed Release Build)*
 
-            ### Pembaruan Version Code ${{ env.VER_CODE }} (v${{ env.VER_NAME }})
-            - **Pusat Notifikasi Full Android 17:** Desain *bottom sheet* Material 3 Expressive yang lebih bersih (badge jumlah proporsional, tanpa tombol siaran ganda), gestur **swipe kiri/kanan** untuk hapus notifikasi satu per satu, dan tombol **Bersihkan** untuk menghapus semua notifikasi.
-            - **Saldo Awal Cash RT Lanjutan Otomatis (*Carry-Over*):** Saldo awal bulan berjalan otomatis menghitung saldo akhir bulan sebelumnya (dari saldo awal terakhir + kas masuk/keluar *approved*) serta menyelaraskan rincian donat Pemasukan per Kategori per bulan.
-            - **Perbaikan Menu Dropdown, NawakAI Sheet & Pemilih Tema:** Sentuhan menu dropdown responsif, tombol `Enter` NawakAI menjadi baris baru, pemilih Tema ringkas dalam satu kartu, serta perbaikan error Kas RT & Iuran (`supabase/012` & `supabase/013`).
+            ### Pembaruan Rilis v${{ env.VER_NAME }} (Version Code ${{ env.VER_CODE }})
+            - **Keamanan Android WebView & Origin Bridge:** Penyajian aset lokal melalui `WebViewAssetLoader` (`https://appassets.androidplatform.net`), jembatan pesan terketik `WKNative` (`WebMessageCompat`) ber-origin ketat, pemblokiran skema `intent://` tidak tepercaya, serta bundel aset vendor lokal terverifikasi SHA-256. *(Catatan: setelah pembaruan dari versi <= 38, cukup login ulang 1× karena peningkatan keamanan origin WebView).*
+            - **Keamanan Backend WebSocket & Integritas Finansial SQL (`015`):** Autentikasi WebSocket pasca-koneksi tanpa query parameter `?token=`, pembatasan payload & rate limit, idempotensi pembayaran deterministik, serta kesiapan migrasi `015_security_and_financial_hardening.sql`.
+            - **Pusat Notifikasi Android 17 & Carry-Over Saldo Kas RT:** Gestur swipe hapus notifikasi satuan + tombol **Bersihkan**, badge proporsional, serta Saldo Awal Kas RT lanjutan otomatis lintas bulan.
+            - **Pembaruan Dokumentasi & CI Validasi:** Desain ulang `README.md` bergaya Material You, sinkronisasi `CHANGELOG.md`, dan validasi otomatis unit test + emulator Android KVM API 33.
 
-            ### Fitur Utama v1.17.0
-            - **Desain Android 17 (Material 3 Expressive) & Dark Mode Dinamis:** Redesign 5 tab utama, *Desktop Navigation Rail*, dan palet Material You adaptif perangkat.
-            - **Iuran Tahunan (`010`) & Urutan KK Baku (`009`):** Konsolidasi 1 tagihan/tahun/kategori, cicilan lintas bulan, rollover tahunan (`2026 ↔ 2027`), pelunasan FIFO, dan koreksi tunggakan manual tahun sebelumnya.
-            - **Notifikasi Real-Time WebSocket, Laporan Petugas & 14 Hak Akses:** Siaran Info Warga *real-time* `/ws`, kontrol siaran & kartu ulang tahun khusus pengurus inti, serta unduh & pasang APK langsung di dalam aplikasi.
+            ### Fitur Utama Seri v1.17
+            - **Desain Android 17 (Material 3 Expressive) & Dark Mode Dinamis:** 5 tab utama, *Desktop Navigation Rail*, dan 4 palet Material You adaptif perangkat.
+            - **Iuran Tahunan (`010`) & Urutan KK Baku (`009`):** Cicilan lintas bulan, pelunasan FIFO, rollover tahunan (`2026 ↔ 2027`), dan koreksi tunggakan historis (`>= 2020`).
+            - **Asisten Cerdas NawakAI, Laporan Multi-PNG/PDF & 14 Hak Akses:** OCR & pembaca dokumen lokal, siaran info warga *real-time*, serta unduh & pasang update APK langsung di dalam aplikasi.

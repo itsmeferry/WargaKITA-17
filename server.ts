@@ -336,10 +336,18 @@ function normalizeNotification(
 
 async function startServer() {
   const app = express();
+  app.disable("x-powered-by");
+  app.use((_req, res, next) => {
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("X-Frame-Options", "SAMEORIGIN");
+    res.setHeader("Referrer-Policy", "no-referrer");
+    res.setHeader("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
+    next();
+  });
   app.use(express.json({ limit: "1mb" }));
 
   const server = http.createServer(app);
-  const wss = new WebSocketServer({ server, path: "/ws" });
+  const wss = new WebSocketServer({ server, path: "/ws", maxPayload: 64 * 1024 });
   const authSockets = new Map<WebSocket, VerifiedUser>();
 
   function broadcastJson(payload: unknown) {
@@ -373,35 +381,49 @@ async function startServer() {
   }
 
   wss.on("connection", (ws, req) => {
-    let queryToken = "";
+    // Reject tokens passed via query strings to prevent URL/proxy credential leakage.
     try {
       const u = new URL(req.url || "/ws", "http://localhost");
-      queryToken = String(u.searchParams.get("token") || "").trim();
+      if (u.searchParams.has("token")) {
+        ws.close(4001, "Use post-connect auth frame");
+        return;
+      }
     } catch {
-      queryToken = "";
+      ws.close(4001, "Invalid request");
+      return;
     }
 
-    if (queryToken) {
-      verifySupabaseUser(queryToken).then((user) => {
-        if (ws.readyState !== WebSocket.OPEN) return;
-        if (!user) {
-          ws.close(4001, "Unauthorized");
-          return;
-        }
-        sendInitAndPresence(ws, user);
-      });
-    }
+    let msgWindowStart = Date.now();
+    let msgCount = 0;
+    const authTimer = setTimeout(() => {
+      if (!authSockets.has(ws) && ws.readyState === WebSocket.OPEN) {
+        ws.close(4001, "Authentication timeout");
+      }
+    }, 10000);
 
     ws.on("message", async (raw) => {
       try {
+        const now = Date.now();
+        if (now - msgWindowStart > 10000) {
+          msgWindowStart = now;
+          msgCount = 0;
+        }
+        msgCount += 1;
+        if (msgCount > 40) {
+          ws.close(4008, "Rate limit exceeded");
+          return;
+        }
+
         const msg = JSON.parse(String(raw || "{}"));
         if (msg.event === "auth" && typeof msg.token === "string") {
           const user = await verifySupabaseUser(msg.token);
           if (ws.readyState !== WebSocket.OPEN) return;
           if (!user) {
+            clearTimeout(authTimer);
             ws.close(4001, "Unauthorized");
             return;
           }
+          clearTimeout(authTimer);
           sendInitAndPresence(ws, user);
           return;
         }
@@ -456,6 +478,7 @@ async function startServer() {
     });
 
     ws.on("close", () => {
+      clearTimeout(authTimer);
       if (authSockets.delete(ws)) {
         broadcastPresence();
       }
