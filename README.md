@@ -259,7 +259,7 @@ Tab **Dashboard** adalah pusat kendali utama bagi pengurus dan warga untuk meman
   <img src="docs/screenshots/dev_6.jpg" width="170" alt="Reset Data Periode Berjalan" />
 </p>
 
-Khusus akun `developer@wargakita.id`, tersedia **Panel Khusus Developer (`SUPERUSER`)**:
+Khusus akun dengan peran **Developer Admin (`SUPERUSER`)**, tersedia **Panel Khusus Developer**:
 
 - **7.1 Kelola User Login & 14 Centang Izin Granular (`dev_1.jpg` – `dev_4.jpg`):**
   - Pembuatan, penyuntingan, dan penghapusan akun aman lintas tabel (`developer_list_users`, `developer_create_user`, `developer_update_user`, `developer_delete_user`).
