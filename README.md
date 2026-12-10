@@ -1,34 +1,36 @@
-# WargaKITA — Your RT 17 Neighborhood Companion
-
 <p align="center">
-  <img src="android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png" alt="Logo Resmi WargaKITA 17" width="112" />
+  <img src="docs/branding/readme/header.svg" alt="WargaKITA — Neighborhood, connected" width="100%" />
 </p>
 
 <p align="center">
-  <strong>Administrasi Kependudukan, Keuangan Kas, Iuran Warga &amp; Asisten Cerdas RT 17 dalam Satu Aplikasi Android 17 Material You</strong>
+  <strong>Platform digital terpadu untuk administrasi warga, iuran, kas RT, kegiatan lingkungan, dan asisten cerdas NawakAI.</strong>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-1.17.9%20(VC%2039)-0E7C66?style=for-the-badge" alt="Version 1.17.9 (VC 39)" />
-  <img src="https://img.shields.io/badge/App%20ID-id.kebonagung.rt17.wargakita-1B6B52?style=for-the-badge" alt="App ID" />
-  <img src="https://img.shields.io/badge/Design-Android%2017%20Material%20You-4A635D?style=for-the-badge" alt="Design" />
-  <img src="https://img.shields.io/badge/Platform-Android%20%2B%20Web%20PWA-2E6B5C?style=for-the-badge" alt="Platform" />
-  <img src="https://img.shields.io/badge/Languages-3%20Active%20(ID%20%C2%B7%20EN%20%C2%B7%20JV)-6B5B95?style=for-the-badge" alt="Languages" />
+  <img src="https://img.shields.io/badge/Version-1.17.9%20%7C%20VC%2039-0D6B65?style=for-the-badge" alt="Version 1.17.9 (VC 39)" />
+  <img src="https://img.shields.io/badge/Android-17%20%7C%20Material%203%20Expressive-315C75?style=for-the-badge" alt="Android 17 Material 3 Expressive" />
+  <img src="https://img.shields.io/badge/Platform-Android%20%2B%20Web%20PWA-3E806F?style=for-the-badge" alt="Android and Web PWA" />
+  <img src="https://img.shields.io/badge/Languages-ID%20%C2%B7%20EN%20%C2%B7%20JV-7565A8?style=for-the-badge" alt="Indonesian English Javanese" />
 </p>
 
 > **RT 17 / RW 03 Kebonagung, Pakisaji, Malang**
 >
-> *Platform digital terpadu untuk tata kelola warga RT 17—mulai dari pendataan KK & warga, iuran tahunan & kas RT transparan, notifikasi real-time Android 17, hingga asisten cerdas NawakAI dalam satu aplikasi.*
->
-> *(Deskripsi singkat: Tata kelola warga & keuangan RT 17 dalam satu aplikasi. Memudahkan pengurus, transparan bagi setiap keluarga.)*
+> WargaKITA membantu pengurus dan warga mengelola informasi lingkungan dalam satu tempat: data keluarga, kalender kegiatan, iuran tahunan, kas RT, laporan, notifikasi real-time, dan NawakAI.
+
+### Satu aplikasi, banyak kebutuhan lingkungan
+
+| 🏘️ Administrasi warga | 💬 NawakAI | 💳 Iuran & kas | 🔔 Informasi real-time |
+| :---: | :---: | :---: | :---: |
+| Direktori KK dan warga | Asisten operasional RT | Pembayaran dan laporan | Agenda dan notifikasi |
 
 ---
 
-> **Sorotan Rilis `v1.17.9` (`Version Code: 39`):**
-> - **Pusat Notifikasi Full Android 17 & Carry-Over Saldo Kas RT:** Laci notifikasi Material 3 Expressive dengan badge jumlah proporsional, gestur **swipe hapus satu per satu**, serta tombol **Bersihkan**; ditambah perhitungan otomatis **Saldo Awal Carry-Over** lintas bulan dari saldo approved periode sebelumnya.
-> - **Keamanan WebView Origin Bridge, WebSocket & Hardening SQL (`015`):** Aset Android disajikan dari origin tepercaya `https://appassets.androidplatform.net` (`WebViewAssetLoader`) + protokol terketik `WKNative`, autentikasi WebSocket berbasis frame JSON pasca-koneksi, bundel aset vendor lokal terverifikasi SHA-256, serta migrasi `015_security_and_financial_hardening.sql` dengan penguncian `FOR UPDATE` dan validasi duplikasi batch.
-> - **Unduh & Pasang Update APK Langsung Di Dalam Aplikasi + Sub-APK `Version Code`:** APK terunduh langsung di dalam aplikasi dengan **progress bar persentase & MB real-time**, dukungan multi build `VersionCode` (`WargaKITA-RT17-v1.17.9-VersionCode-39.apk`), serta popup & notifikasi pembaruan otomatis.
-> - **Android 17 Material You (4 Palet & Dark Mode), Iuran Tahunan FIFO & 14 Hak Akses Granular:** Redesign 5 tab + *Desktop Navigation Rail*, iuran tahunan 1×/tahun (`010`) & tunggakan manual (`>= 2020`), asisten AI **NawakAI** + OCR lokal, laporan Multi-PNG/PDF/Excel, serta 14 izin granular PostgreSQL RLS di Panel Developer.
+**Sorotan rilis v1.17.9 (Version Code: 39)**
+
+- **Pusat Notifikasi Android 17 & Carry-Over Saldo:** Notifikasi Material 3 Expressive, swipe untuk menghapus, serta saldo awal kas otomatis lintas bulan.
+- **Keamanan WebView, WebSocket & SQL:** Trusted origin melalui WebViewAssetLoader, protokol WKNative, autentikasi WebSocket, dan migrasi hardening SQL 015.
+- **Pembaruan APK dalam aplikasi:** Unduh dengan progres persentase dan ukuran real-time, deteksi build melalui versionCode, serta alur pemasangan Android.
+- **Ekosistem Material You:** Lima tab, Desktop Navigation Rail, empat palet tema, dark mode, NawakAI + OCR lokal, laporan multi-format, dan 14 hak akses granular.
 
 ---
 
@@ -78,6 +80,8 @@
 
 ## 1. Tab 1 — Dashboard & Pusat Kendali
 
+<p align="center"><img src="docs/branding/readme/section-01-dashboard.svg" alt="01 — Dashboard & Pusat Kendali" width="100%" /></p>
+
 <p align="center">
   <img src="docs/screenshots/dash_desktop.jpg" width="680" alt="Desktop Navigation Rail & Dashboard Dark Mode Samudra RT 17" />
 </p>
@@ -105,6 +109,8 @@ Tab **Dashboard** adalah pusat kendali utama bagi pengurus dan warga untuk meman
 ---
 
 ## 2. Asisten Cerdas — NawakAI (Panduan Khusus & Fitur Lengkap)
+
+<p align="center"><img src="docs/branding/readme/section-02-nawakai.svg" alt="02 — NawakAI" width="100%" /></p>
 
 <p align="center">
   <img src="docs/screenshots/nawak_1.jpg" width="170" alt="Beranda Cepat NawakAI & 6 Ekspresi" />
@@ -139,6 +145,8 @@ Tab **Dashboard** adalah pusat kendali utama bagi pengurus dan warga untuk meman
 
 ## 3. Tab 2 — Data Warga
 
+<p align="center"><img src="docs/branding/readme/section-03-data-warga.svg" alt="03 — Data Warga" width="100%" /></p>
+
 <p align="center">
   <img src="docs/screenshots/warga_1.jpg" width="165" alt="Direktori Data Warga Terurut KK (Palet Zamrud Asri)" />
   <img src="docs/screenshots/warga_2.jpg" width="165" alt="Filter Status Kependudukan & Agama" />
@@ -158,6 +166,8 @@ Tab **Dashboard** adalah pusat kendali utama bagi pengurus dan warga untuk meman
 ---
 
 ## 4. Tab 3 — Data KK & Iuran Tahunan
+
+<p align="center"><img src="docs/branding/readme/section-04-iuran.svg" alt="04 — Data KK & Iuran Tahunan" width="100%" /></p>
 
 <p align="center">
   <img src="docs/screenshots/kk_1.jpg" width="170" alt="Daftar KK & Progres Iuran Tahunan (Palet Koral Hangat)" />
@@ -186,6 +196,8 @@ Tab **Dashboard** adalah pusat kendali utama bagi pengurus dan warga untuk meman
 
 ## 5. Tab 4 — Cash RT & Pelaporan Petugas
 
+<p align="center"><img src="docs/branding/readme/section-05-cash-rt.svg" alt="05 — Cash RT & Pelaporan" width="100%" /></p>
+
 <p align="center">
   <img src="docs/screenshots/cash_1.jpg" width="170" alt="Saldo Kas Approved & KPI (Palet Violet Senja)" />
   <img src="docs/screenshots/cash_2.jpg" width="170" alt="Grafik Donat Material You & Filter Riwayat" />
@@ -208,6 +220,8 @@ Tab **Dashboard** adalah pusat kendali utama bagi pengurus dan warga untuk meman
 ---
 
 ## 6. Tab 5 — Lainnya, Tema Material You & Update In-App
+
+<p align="center"><img src="docs/branding/readme/section-06-pengaturan.svg" alt="06 — Pengaturan & Pengalaman" width="100%" /></p>
 
 <p align="center">
   <img src="docs/screenshots/lain_1.jpg" width="170" alt="Edit Profil Akun Pengguna" />
@@ -233,6 +247,8 @@ Tab **Dashboard** adalah pusat kendali utama bagi pengurus dan warga untuk meman
 ---
 
 ## 7. Panel Khusus Developer & 14 Hak Akses Granular
+
+<p align="center"><img src="docs/branding/readme/section-07-developer.svg" alt="07 — Panel Developer" width="100%" /></p>
 
 <p align="center">
   <img src="docs/screenshots/dev_1.jpg" width="170" alt="Panel Khusus Developer SUPERUSER" />
@@ -268,13 +284,15 @@ Khusus akun `developer@wargakita.id`, tersedia **Panel Khusus Developer (`SUPERU
 
 ## 8. Matriks Hak Akses & Arsitektur Sistem
 
-| Role Database | Email Contoh | Warga (Lihat/Tambah/Edit/Hapus) | Bayar Iuran & Kas RT | Approval Kas | Tunggakan Manual | Siaran Info & Edit Ultah | Agenda & Saldo Awal | Unduh Laporan | Lihat NIK Penuh | Panel Developer |
+<p align="center"><img src="docs/branding/readme/section-08-arsitektur.svg" alt="08 — Arsitektur & Keamanan" width="100%" /></p>
+
+| Role Database | Cakupan Akun | Warga (Lihat/Tambah/Edit/Hapus) | Bayar Iuran & Kas RT | Approval Kas | Tunggakan Manual | Siaran Info & Edit Ultah | Agenda & Saldo Awal | Unduh Laporan | Lihat NIK Penuh | Panel Developer |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Developer Admin** | `developer@wargakita.id` | Penuh | Auto-Approved | Ya | Ya | Ya | Penuh | Ya | Ya | Ya |
-| **Pak RT** | `pakrt17@wargakita.id` | Penuh | Auto-Approved | Ya | Ya | Ya | Penuh | Ya | Ya | Tidak |
-| **Wakil RT** | `wakilrt17@wargakita.id` | Lihat, Tambah, Hapus | Tidak | Ya | Ya | Ya | Agenda saja | Ya | Tidak | Tidak |
-| **Bendahara RT** | `novan@wargakita.id`, `ahmadabin@wargakita.id`, `teguh@wargakita.id`, `jodik@wargakita.id` | Lihat saja | Pending Approval | Tidak | Ya | Tidak | Tidak | Ya | Tidak | Tidak |
-| **Sekretaris RT** | `sekretaris17@wargakita.id` | Lihat & Tambah | Tidak | Tidak | Tidak | Tidak | Tidak | Ya | Ya | Tidak |
+| **Developer Admin** | Akun developer berwenang | Penuh | Auto-Approved | Ya | Ya | Ya | Penuh | Ya | Ya | Ya |
+| **Pak RT** | Akun Ketua RT | Penuh | Auto-Approved | Ya | Ya | Ya | Penuh | Ya | Ya | Tidak |
+| **Wakil RT** | Akun Wakil RT | Lihat, Tambah, Hapus | Tidak | Ya | Ya | Ya | Agenda saja | Ya | Tidak | Tidak |
+| **Bendahara RT** | Akun petugas bendahara | Lihat saja | Pending Approval | Tidak | Ya | Tidak | Tidak | Ya | Tidak | Tidak |
+| **Sekretaris RT** | Akun sekretaris | Lihat & Tambah | Tidak | Tidak | Tidak | Tidak | Tidak | Ya | Ya | Tidak |
 
 *(Seluruh izin bawaan di atas dapat dikustomisasi per akun oleh **Developer Admin** melalui **14 centang `custom_permissions`** di menu **Kelola User Login**).*
 
@@ -289,3 +307,14 @@ Khusus akun `developer@wargakita.id`, tersedia **Panel Khusus Developer (`SUPERU
 
 ## Riwayat Perubahan
 Lihat rincian lengkap pembaruan fitur, antarmuka, skema SQL, dan perbaikan bug pada [CHANGELOG.md](CHANGELOG.md).
+
+
+---
+
+## Lisensi & Hak Penggunaan
+
+WargaKITA-17 berstatus **Proprietary / All Rights Reserved**. Source code, desain, dokumentasi, branding, dan materi orisinal yang dimiliki pemegang hak cipta tidak diberikan sebagai lisensi open-source. Penggunaan ulang, modifikasi, distribusi, atau pembuatan karya turunan memerlukan izin tertulis terlebih dahulu.
+
+Pemberitahuan ini **tidak mencakup** materi pihak ketiga yang tunduk pada lisensi masing-masing maupun data pribadi, data warga, dan informasi rahasia. Data pribadi bukan aset berlisensi dan tidak boleh diekstrak, dipublikasikan, atau digunakan ulang tanpa dasar hukum dan otorisasi yang sesuai.
+
+Baca [LICENSE](LICENSE) untuk ketentuan lengkap.
